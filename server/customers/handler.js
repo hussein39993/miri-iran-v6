@@ -21,7 +21,7 @@ function createAccountsHandler(o = {}) {
   function build() {
     limiter = limiter || createLimiter({ redis, pepper: cfg.pepper, logger });
     const mailer = o.mailer || createMailer({ cfg, repo, logger });
-    service = service || createService({ db, repo, mailer, limiter, cfg, logger });
+    service = service || createService({ db, repo, mailer, limiter, cfg, logger, wallets: o.wallets || null });
   }
   // Connects, migrates and marks the module ready. Never throws: a database problem must never stop flights, hotels, taxis or the wallet.
   async function init() {
@@ -95,6 +95,6 @@ function createAccountsHandler(o = {}) {
       default: throw new AppError(404, 'NOT_FOUND', 'Unknown API route.');
     }
   }
-  return { handle, owns, init, state, cfg, get service() { return service; } };
+  return { handle, owns, init, state, cfg, get service() { return service; }, get db() { return db; } };
 }
 module.exports = { createAccountsHandler, OWNED };

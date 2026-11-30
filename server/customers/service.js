@@ -12,7 +12,7 @@ const adminCustomer = r => ({ id: r.id, ...publicCustomer(r), statusReason: r.st
 const VERIFY_TTL_MIN = 24 * 60, RESET_TTL_MIN = 60;
 const LOGIN_OK = new Set(['active', 'restricted']);
 
-function createService({ db, repo, mailer, limiter, cfg, logger = {}, now = () => new Date() }) {
+function createService({ db, repo, mailer, limiter, cfg, logger = {}, now = () => new Date(), wallets = null }) {
   const log = (l, m, x) => { try { if (logger[l]) logger[l](m, x); } catch (_) { /* ignore */ } };
   const ipHash = ctx => S.hashIp(cfg.pepper, ctx.ip);
   const audit = (c, ctx, e) => writeAudit(c, { ipHash: ipHash(ctx), ...e }, now);
@@ -40,6 +40,10 @@ function createService({ db, repo, mailer, limiter, cfg, logger = {}, now = () =
             return;
           }
           const cust = await repo.insertCustomer(c, { customerNo: S.newCustomerNo(), email: v.email, passwordHash, fullName: v.fullName, phone: v.phone, lang: v.lang });
+          if (wallets) { // Stage 3B: every new customer gets an empty wallet in the same transaction. A wallet problem must never block registration (it is then created on first use), hence the savepoint.
+            try { await c.query('SAVEPOINT wallet_provision'); await wallets.provision(c, cust.id, { ipHash: ipHash(ctx) }); await c.query('RELEASE SAVEPOINT wallet_provision'); }
+            catch (e) { await c.query('ROLLBACK TO SAVEPOINT wallet_provision'); log('error', 'wallet provisioning failed; it will be created on first use', { code: e && e.code, message: String(e && e.message || '').slice(0, 120) }); }
+          }
           const token = await issueToken(c, cust.id, 'verify_email', VERIFY_TTL_MIN);
           await mailer.send(c, { to: cust.email, lang: cust.preferred_lang, template: 'verify', token });
           await audit(c, ctx, { actorType: 'customer', actorId: cust.id, action: 'register', entityType: 'customer', entityId: cust.id, meta: { lang: v.lang } });

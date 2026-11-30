@@ -9,8 +9,11 @@ const { Charter724Adapter } = require('./charter724/adapter');
 const { createCors } = require('./cors');
 const { createAccountsHandler } = require('./customers/handler'); // customer accounts (PostgreSQL, sandbox only); inactive until DATABASE_URL is configured
 const { createWalletHandler } = require('./wallet/handler'); // wallet exchange rates (public read + protected admin); no balances, payments or conversions
+const { createLedgerHandler } = require('./ledger/handler'); // Stage 3B: wallet ledger (PostgreSQL, SANDBOX only): customer wallet API + finance admin API
+const { createLedgerService } = require('./ledger/service'); // used only for the registration hook (provision)
+const { repo: ledgerRepo } = require('./ledger/repo');
 const { createRechargeHandler } = require('./recharge/handler'); // read-only recharge catalog (no recharge, payment or wallet)
-const BUILD = '2026-11-28-wallet-3a'; // shown by /api/health so you can confirm which version Render is running
+const BUILD = '2026-11-28-wallet-3b-part1'; // shown by /api/health so you can confirm which version Render is running
 const ROOT = path.resolve(__dirname, '..');
 const STATIC_OK = /^\/(index\.html|styles\.css|wallet\.css|js\/[A-Za-z0-9_.-]+\.js)$/; // allowlist: nothing else is ever served
 const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8' };
@@ -23,7 +26,10 @@ function createApp(cfg, deps = {}) {
   const cors = createCors({ origins: deps.corsOrigins });
   const recharge = deps.rechargeHandler || createRechargeHandler();
   const wallet = deps.walletHandler || createWalletHandler({ logger });
-  const accounts = deps.accountsHandler || createAccountsHandler({ logger, adminAuth: wallet.auth });
+  // Registration hook: the wallet is created inside the registration transaction (provision only needs the transaction client).
+  const walletHook = { provision: (c, customerId, ctx) => createLedgerService({ db: null, repo: ledgerRepo, cfg: {}, logger }).provision(c, customerId, ctx) };
+  const accounts = deps.accountsHandler || createAccountsHandler({ logger, adminAuth: wallet.auth, wallets: deps.walletHook || walletHook });
+  const ledger = deps.ledgerHandler || createLedgerHandler({ logger, accounts, adminAuth: wallet.auth, ...(deps.ledgerOptions || {}) });
   const isAdminPath = u => /^\/(admin(\/|$|\?)|api\/admin\/)/.test(u); // admin is same-origin only: it never gets CORS headers
   // Behind Render's proxy every visitor shares the proxy's IP, so the rate limit would be shared by ALL visitors. On Render (or TRUST_PROXY=true) use the visitor IP from X-Forwarded-For.
   const trustProxy = deps.trustProxy !== undefined ? deps.trustProxy : (process.env.TRUST_PROXY === 'true' || process.env.RENDER === 'true');
@@ -73,6 +79,10 @@ function createApp(cfg, deps = {}) {
         for (const k in SEC) res.setHeader(k, SEC[k]);
         if (await accounts.handle(req, res, { json, readJson, ip: clientIp(req) })) return;
       }
+      if (ledger.owns(p)) { // /api/wallet/me*, /api/health/wallet, /api/admin/wallet(s)*  (must run before the rates handler below)
+        for (const k in SEC) res.setHeader(k, SEC[k]);
+        if (await ledger.handle(req, res, { json, readJson, ip: clientIp(req) })) return;
+      }
       if (p.startsWith('/api/wallet/') || p.startsWith('/api/admin/')) { // public rates + protected admin API (see server/wallet/handler.js)
         for (const k in SEC) res.setHeader(k, SEC[k]);
         if (await wallet.handle(req, res, { json, readJson, ip: clientIp(req) })) return;
@@ -90,6 +100,6 @@ function createApp(cfg, deps = {}) {
     if (!(e instanceof AppError)) logger.error('unhandled error', { name: e && e.name, message: e && e.message });
     if (!res.headersSent) json(res, err.status, toBody(err));
   }); };
-  return { handler, accounts, state: { liveReady, problems, corsOrigins: cors.origins, corsIgnored: cors.ignored } };
+  return { handler, accounts, ledger, state: { liveReady, problems, corsOrigins: cors.origins, corsIgnored: cors.ignored } };
 }
 module.exports = { createApp };

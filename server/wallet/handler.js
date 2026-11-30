@@ -9,7 +9,9 @@ const { createAuth } = require('./auth');
 const { createStore } = require('./store');
 
 const UI_DIR = path.join(__dirname, 'ui');
-const UI_FILES = { '/admin': ['admin.html', 'text/html; charset=utf-8'], '/admin/': ['admin.html', 'text/html; charset=utf-8'], '/admin/app.js': ['admin.js', 'text/javascript; charset=utf-8'], '/admin/admin.css': ['admin.css', 'text/css; charset=utf-8'] };
+const UI_FILES = { '/admin': ['admin.html', 'text/html; charset=utf-8'], '/admin/': ['admin.html', 'text/html; charset=utf-8'], '/admin/app.js': ['admin.js', 'text/javascript; charset=utf-8'], '/admin/admin.css': ['admin.css', 'text/css; charset=utf-8'],
+  // Stage 3B Part 2: wallet management screens. wallet-core.js is the SAME file the customer site uses (one source of truth for amount parsing and idempotency rules).
+  '/admin/wallets.js': ['admin-wallets.js', 'text/javascript; charset=utf-8'], '/admin/wallet-core.js': [path.join('..', '..', '..', 'js', 'wallet-me-core.js'), 'text/javascript; charset=utf-8'] };
 const UI_HEADERS = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer', 'X-Robots-Tag': 'noindex, nofollow',
   'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'" };
 

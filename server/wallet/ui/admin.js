@@ -100,7 +100,8 @@
       h('section', { class: 'card' }, h('h2', null, 'العمولات والحدود'), h('div', { class: 'grid' }, FIELDS2.map(fieldEl))),
       h('section', { class: 'card' }, preview, h('div', { class: 'row' }, save), saveMsg),
       h('section', { class: 'card' }, h('h2', null, 'سجل تغييرات الأسعار'), hist),
-      customersCard(), mailboxCard()].filter(Boolean)); // filter: a null child would be printed as the text "null"
+      customersCard(), mailboxCard(),
+      window.AdminWallets && window.MIWM ? AdminWallets.mount({ onLoggedOut: () => loginView('انتهت الجلسة. سجّل الدخول من جديد.') }) : null].filter(Boolean)); // filter: a null child would be printed as the text "null"
     Object.values(inputs).forEach(i => { i.oninput = () => { clearTimeout(timer); timer = setTimeout(doPreview, 450); }; }); // attached after the fields exist
     doPreview();
   }

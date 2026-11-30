@@ -19,3 +19,28 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px 6px;b
 .hist{overflow-x:auto}
 select{height:46px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);color:var(--ink);font-size:16px;width:100%}
 a{color:var(--ink);overflow-wrap:anywhere}
+
+/* ===== Stage 3B Part 2: wallet management. Classes only (CSP style-src 'self' forbids inline styles). Logical properties: works RTL and LTR. ===== */
+.aw h3{font-size:16px;margin:16px 0 6px}
+.aw .aw-search input{flex:1;min-width:200px}
+.aw-bals{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:8px 0}
+.aw-bal{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.aw-bal strong{font-size:20px;overflow-wrap:anywhere}
+.aw-chip{display:inline-block;border-radius:99px;padding:2px 10px;font-size:12px;font-weight:700;background:#eceff3;color:#4a5a6c}
+.aw-st-active{background:#d9f4e8;color:#0b5d46}.aw-st-frozen{background:#e3edff;color:#1f4a99}.aw-st-closed{background:#fde3e0;color:#9b2417}
+@media(prefers-color-scheme:dark){.aw-chip{background:#24405f;color:#e8eef5}.aw-st-active{background:#0f4a3a;color:#bff0dc}.aw-st-frozen{background:#1f3a6b;color:#cfe0ff}.aw-st-closed{background:#5a2420;color:#ffd2cc}}
+.aw-ops,.aw-btnrow,.aw-row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;align-items:center}
+.aw-ops button{min-height:40px;padding:0 12px;font-size:14px}
+.aw-form{background:var(--bg)}
+.aw-field{margin:10px 0}
+.aw-field input,.aw-field select{width:100%}
+.aw-danger{background:var(--bad);color:#fff}
+.aw-scroll{overflow-x:auto}
+.aw-scroll table{min-width:760px}
+.aw-in{color:var(--ok)}.aw-out{color:var(--bad)}
+.aw-id{font-size:11px;overflow-wrap:anywhere}.aw-key{font-size:12px}
+.aw-dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:8px 0}.aw-dl dt{color:var(--muted);font-size:13px}.aw-dl dd{margin:0;font-weight:700;overflow-wrap:anywhere}
+.aw-back{position:fixed;inset:0;background:rgba(5,15,30,.62);display:grid;place-items:center;z-index:1000;padding:16px}
+.aw-modal{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:18px;max-width:480px;width:100%;box-shadow:0 12px 40px rgba(0,0,0,.35)}
+.aw-modal h2{margin:0 0 6px}
+.aw select#aw-lang{width:auto;min-width:120px}
