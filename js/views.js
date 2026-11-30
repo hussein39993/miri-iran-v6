@@ -39,10 +39,31 @@
   }
 
   // V6 Stage 1: multi-currency wallet preview (see js/wallet.js). Falls back to the legacy demo if the module is missing.
-  function wallet(root) {
+  function ratesWallet(root) {
     if (!window.Wallet || !window.MIW) return legacyWallet(root);
     if (!root.querySelector('.svc-head')) root.append(el('h1', t('svc').wallet));
     return Wallet.run(root);
+  }
+  // Stage 3B Part 2: two SEPARATE areas under one navigation entry.
+  //   "My wallet (toman)" = the real customer wallet (sandbox money, balances from the server: js/wallet-me.js)
+  //   "Exchange rates"    = the Stage 2 rates / conversion preview, unchanged (js/wallet.js); its balances are demo examples
+  // If wallet-me.js failed to load, the page behaves exactly as before (rates preview only).
+  let walletTab = 'mine';
+  function wallet(root) {
+    if (!window.WalletMe || !window.MIWM) return ratesWallet(root);
+    if (!root.querySelector('.svc-head')) root.append(el('h1', t('svc').wallet));
+    const seg = el('div', undefined, 'w3-seg', { role: 'tablist', 'aria-label': t('w3_switchLabel') }), pane = el('div'), btn = {}; let stop = noop;
+    const show = id => {
+      try { stop(); } catch (e) { try { console.error('wallet cleanup failed', e); } catch (_) { /* ignore */ } } stop = noop; walletTab = id; pane.replaceChildren();
+      Object.keys(btn).forEach(k => { btn[k].setAttribute('aria-selected', String(k === id)); btn[k].tabIndex = k === id ? 0 : -1; });
+      try {
+        if (id === 'mine') stop = WalletMe.mount(pane) || noop;
+        else { pane.append(el('p', t('w3_rateSeparate'), 'note w3-rate-note')); stop = ratesWallet(pane) || noop; }
+      } catch (e) { stop = noop; UI.showCrash(pane, e); }
+    };
+    [['mine', 'w3_tabMine'], ['rates', 'w3_tabRates']].forEach(([id, k]) => { const b = el('button', t(k), undefined, { role: 'tab', id: 'w3seg-' + id }); b.type = 'button'; b.onclick = () => show(id); btn[id] = b; seg.append(b); });
+    root.append(seg, pane); show(walletTab === 'rates' ? 'rates' : 'mine');
+    return () => { try { stop(); } catch (_) { /* ignore */ } stop = noop; };
   }
 
   function profile(root) {
