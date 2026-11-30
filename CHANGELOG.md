@@ -1,5 +1,34 @@
 # Changelog
 
+## 6.0.0-wallet3b2 (sandbox) — Stage 3B Part 2: customer wallet UI, administration, integration
+**Scope:** front end and admin screens only. The Part 1 wallet backend, the API contract, the financial rules and migrations 0001-0004 are untouched. All money is SANDBOX test money; no real payment is possible. Nothing is deployed automatically.
+- **Customer wallet ("My wallet (toman)")** under the existing "Digital wallet" navigation entry: available / reserved / pending / total balances (copied from the server, never calculated in the browser), wallet status, sandbox banner, refresh.
+- **Add funds:** sandbox test deposit and deposit intent (simulated gateway payment) with live validation (Persian/Arabic digits, separators, no decimals), confirmation dialog, loading / retry / success / error states and receipt.
+- **Safe browser-side idempotency:** one key per intention, sent in the JSON body; same key and same body on every automatic retry (network, timeout, 5xx, WALLET_BUSY, CONCURRENT_UPDATE, IDEMPOTENCY_IN_PROGRESS); unknown answers lock the form on the original request until it is retried or deliberately replaced; the pending request survives a page reload in the same tab; `IDEMPOTENCY_KEY_REUSED` creates a new key only after a warning; double clicks are ignored.
+- **History:** pages of 25 (`before` / `nextBefore`), filters (type, direction, date range; applied to loaded rows, documented), transaction details view. **Reservations:** active financial reservations with remaining / captured / released / expiry.
+- **Payment methods (future):** sandbox deposit available; Iranian bank cards (Shetab), Toman Cash and manual bank transfer shown as not connected / planned. No inputs, no data sent, no credentials.
+- **Exchange-rate feature preserved and separate:** the Stage 2 rates / conversion preview (js/wallet.js, unchanged) is the second tab "Exchange rates & conversion" with an explicit note that it is independent of the toman wallet balance.
+- **Administration (`/admin`):** new wallet management card — customer / wallet search, balances, wallet status, reservations table, admin ledger view (actor, reason, idempotency key, provider) with pagination, all financial operations (deposit, debit, reserve, release, capture, refund, pending deposit / confirm / cancel, deposit intent create / resolve, freeze / unfreeze / close), **mandatory reason (3-200 characters) and confirmation dialog for every operation** (danger dialogs focus "Cancel"), integrity check for one wallet and for all wallets, expired-reservation release. Read-only banner when `WALLET_ADMIN_MONEY_OPS=false`.
+- **Translations:** Arabic, Persian and English for the customer wallet (222 keys) and the admin wallet card (204 keys); RTL/LTR, light/dark, mobile and desktop.
+- **No white screens:** route error boundary (`UI.showCrash`), per-pane error cards, wallet script failure falls back to the old behaviour, storage blocked (private mode), `crypto.randomUUID` / `window.crypto` missing, missing translation file.
+- **Bugs found by the new tests and fixed before delivery:** forms stayed disabled after a definite refusal (customer and admin); nested dialog rows rendered as "[object HTMLElement]" in the admin dialog.
+- **Documented backend change (the only one):** `server/wallet/handler.js` UI allowlist gains `/admin/wallets.js` and `/admin/wallet-core.js` (the latter serves `js/wallet-me-core.js`, so amount parsing and idempotency rules have ONE source of truth). Reason: the admin page CSP is `script-src 'self'` and the page may only load files from this allowlist. No endpoint, rule or migration changed.
+- **Other modified files:** index.html (3 script tags), js/app.js (error boundary), js/ui.js (`showCrash`), js/views.js (two wallet areas), wallet.css (appended), admin.html / admin.js / admin.css (wallet card hook, styles), package.json (version, scripts).
+- **Tests added:** 129 UI core + static-safety, 2,939 translation checks, 141 preservation checks, 25 customer browser tests, 17 admin browser tests, 7 legacy regression browser tests. See docs/STAGE3B-PART2-TEST-REPORT.md and docs/test-logs/.
+- **Not verified:** live PostgreSQL (deployment blocker, see docs/STAGE3B-PART2-KNOWN-ISSUES.md); the legacy suites of the Part 0 repo are missing from the upload.
+
+## 6.0.0-wallet3b1 (sandbox) — Stage 3B Part 1: wallet backend, database, financial security
+- Wallet per customer, created automatically at registration (savepoint-protected), back-filled for existing customers by migration 0003, and created on first access as a fallback.
+- Currency: Iranian Toman (IRT) only; integer amounts; every money field is named `...Toman`; rial and fractions are refused.
+- PostgreSQL: `wallets` (available / reserved / pending), append-only `wallet_transactions` ledger (fixed effect per kind, balances after each row), `wallet_reservations`, `wallet_idempotency_keys`, `wallet_payment_intents`, `wallet_provider_events` (migrations 0003, 0004; 0001/0002 untouched, checksums pinned).
+- Sandbox operations: deposit, debit, reserve, release, capture, refund, pending deposit / confirm / cancel, deposit intents, freeze / unfreeze / close, reservation expiry.
+- Safety: one DB transaction per operation, wallet row lock, idempotency keys (replay / reuse detection, failed requests not cached), unique business references, optimistic version check, CHECK constraints, deferred "balances = ledger" trigger, immutable ledger, hash-chained audit row per operation, integrity verification.
+- APIs: `GET/POST /api/wallet/me*` (customer, Bearer) and `/api/admin/wallet*` (finance admin, same-origin cookie + CSRF header); `/api/health/wallet`. See WALLET-API-CONTRACT.md.
+- Fail-closed configuration: `WALLET_ENV` must be sandbox; any payment provider other than sandbox switches the wallet off; kill switch `WALLET_LEDGER_ENABLED`; admin read-only switch `WALLET_ADMIN_MONEY_OPS`.
+- Prepared for Toman Cash (provider seam, intent / webhook-inbox tables) without any credentials, calls or activation.
+- Tools: `wallet:verify`, guarded `db:rollback-wallet` with rollback scripts. Tests: 299 new mocked tests; a 50-check live PostgreSQL test (not executed in this stage).
+- No frontend change. Flight, hotel, taxi and mobile services untouched. Restored `.github/workflows/keep-warm.yml` from the Stage 3A patch.
+
 ## 6.0.0-wallet3a (sandbox)
 - Customer accounts on PostgreSQL (schema "sandbox"): register, e-mail activation, login/logout, password recovery, profile, unique customer ID, account status (active / restricted / suspended).
 - Opaque bearer sessions (only a fingerprint stored), idle + absolute expiry, revocation, rate limiting (Upstash Redis, memory fallback), hash-chained append-only audit log.
@@ -27,3 +56,10 @@
 
 ## Not in 5.0.0
 Next.js, backend, database, real authentication, admin dashboard, hotel detail pages with images/maps, seat selection, internet packages.
+
+## 6.0.0-wallet3b-fix1 (2026-11-30) - Stage 3B fix
+- pool.js: per-connection setup is awaited (fixes the node-postgres concurrent client.query() deprecation warning).
+- live accounts test: verification/reset mail is selected by recipient (the old lookup verified the wrong customer).
+- live wallet test: RESTRICT check reports the real SQLSTATE and proves the customer and wallet survive; both live tests assert no DeprecationWarning.
+- optional installed-Chrome switch (MIRI_LOCAL_CHROME / CHROME_PATH) without editing test files; db:diagnose-restrict tool; mocked regression tests.
+- No schema change, no new migration. Everything stays sandbox.

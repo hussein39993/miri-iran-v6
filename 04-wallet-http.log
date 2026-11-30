@@ -1,0 +1,5 @@
+$ node tests/test_wallet_http.js
+[local-chrome] browser tests will use the installed Google Chrome
+ALL 113 WALLET HTTP / AUTHORIZATION TESTS PASSED (SQL not executed: see tests/live)
+
+[exit code 0]

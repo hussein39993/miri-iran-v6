@@ -1,8 +1,8 @@
 {
   "name": "miri-iran-v6",
-  "version": "6.0.0-wallet3a",
+  "version": "6.0.0-wallet3b-fix1",
   "private": true,
-  "description": "Miri Iran V6 - static front end (demo data) + Node backend with a Charter724 flight-search adapter (search only; no bookings, payments, tickets or refunds)",
+  "description": "Miri Iran V6 - static front end (demo data) + Node backend with a Charter724 flight-search adapter (search only; no bookings, payments, tickets or refunds) + sandbox customer wallet (Stage 3B)",
   "scripts": {
     "start": "node server/index.js",
     "test": "node tests/test.js && node tests/test_v5.js && node tests/test_server.js && node tests/test_charter724.js && node tests/test_wallet.js",
@@ -13,7 +13,22 @@
     "test:live": "node tests/live/test_accounts_live.js",
     "db:migrate": "node tools/migrate.js",
     "db:status": "node tools/migrate.js --status",
-    "db:drop-sandbox": "node tools/db-drop-sandbox.js"
+    "db:drop-sandbox": "node tools/db-drop-sandbox.js",
+    "test:wallet": "node tests/test_wallet_ledger.js && node tests/test_wallet_http.js && node tests/test_wallet_migrations.js",
+    "test:wallet-live": "node tests/live/test_wallet_live.js",
+    "test:available": "node tests/test_accounts.js && node tests/test_airport_combobox.js && npm run test:wallet && npm run test:part2 && npm run test:fix",
+    "wallet:verify": "node tools/wallet-verify.js",
+    "db:rollback-wallet": "node tools/rollback-wallet-3b.js",
+    "test:wallet-ui-core": "node tests/test_wallet_ui_core.js",
+    "test:wallet-i18n": "node tests/test_wallet_i18n.js",
+    "test:preservation": "node tests/test_preservation.js",
+    "test:wallet-ui": "node tests/test_wallet_ui_browser.js",
+    "test:wallet-admin-ui": "node tests/test_wallet_admin_browser.js",
+    "test:legacy-ui": "node tests/test_legacy_regression.js",
+    "test:part2": "node tests/test_wallet_ui_core.js && node tests/test_wallet_i18n.js && node tests/test_preservation.js && node tests/test_wallet_ui_browser.js && node tests/test_wallet_admin_browser.js && node tests/test_legacy_regression.js",
+    "db:diagnose-restrict": "node tools/diagnose-restrict.js",
+    "test:fix": "node tests/test_fix_stage3b.js && node tests/test_local_chrome_config.js",
+    "test:all": "node tools/run-all-tests.js"
   },
   "dependencies": {
     "pg": "^8.13.0"

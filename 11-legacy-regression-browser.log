@@ -1,0 +1,26 @@
+$ node tests/test_legacy_regression.js
+[local-chrome] browser tests will use the installed Google Chrome
+node:internal/modules/cjs/loader:1607
+  throw err;
+  ^
+
+Error: Cannot find module 'C:UsersOMENDesktopmiri-iran-v6-wallet-stage3b-fixedmiri-iran-v6toolsplaywright-local-chrome.js'
+Require stack:
+- internal/preload
+    at Module._resolveFilename (node:internal/modules/cjs/loader:1603:15)
+    at wrapResolveFilename (node:internal/modules/cjs/loader:1145:27)
+    at defaultResolveImplForCJSLoading (node:internal/modules/cjs/loader:1169:10)
+    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1196:12)
+    at Module._load (node:internal/modules/cjs/loader:1370:5)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)
+    at Module.require (node:internal/modules/cjs/loader:1713:12)
+    at node:internal/modules/cjs/loader:2269:12
+    at loadPreloadModules (node:internal/process/pre_execution:823:5)
+    at initializeModuleLoaders (node:internal/process/pre_execution:318:5) {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [ 'internal/preload' ]
+}
+
+Node.js v26.13.1
+
+[exit code 1]

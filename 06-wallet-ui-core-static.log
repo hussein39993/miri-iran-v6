@@ -1,0 +1,5 @@
+$ node tests/test_wallet_ui_core.js
+[local-chrome] browser tests will use the installed Google Chrome
+ALL 129 WALLET UI CORE + STATIC SAFETY TESTS PASSED
+
+[exit code 0]

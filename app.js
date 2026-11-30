@@ -9,16 +9,19 @@
   S.theme = store.get('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
 
   function route() {
-    cleanup(); cleanup = () => { };
+    try { cleanup(); } catch (e) { try { console.error('cleanup failed', e); } catch (_) { /* ignore */ } } cleanup = () => { };
     const h = location.hash.replace(/^#\/?/, '') || 'home', [a, b] = h.split('/');
     const view = document.getElementById('view'); view.replaceChildren();
-    if (a === 's') cleanup = Views.service(view, b) || cleanup;
-    else if (Views[a] && a !== 'service') Views[a](view);
-    else Views.home(view);
-    document.querySelectorAll('.navbar a').forEach(x => x.toggleAttribute('aria-current', x.getAttribute('href') === '#/' + h));
-    window.scrollTo(0, 0);
+    // Error boundary: a failing page shows a small error card, never a blank screen (normal or private browsing).
+    try {
+      if (a === 's') cleanup = Views.service(view, b) || cleanup;
+      else if (Views[a] && a !== 'service') Views[a](view);
+      else Views.home(view);
+    } catch (e) { cleanup = () => { }; UI.showCrash(view, e); }
+    try { document.querySelectorAll('.navbar a').forEach(x => x.toggleAttribute('aria-current', x.getAttribute('href') === '#/' + h)); window.scrollTo(0, 0); } catch (_) { /* cosmetic only */ }
   }
-  function chrome() {
+  function chrome() { try { chromeUnsafe(); } catch (e) { try { console.error('chrome failed', e); } catch (_) { /* ignore */ } } }
+  function chromeUnsafe() {
     const L = LANGS[S.lang];
     document.documentElement.lang = S.lang; document.documentElement.dir = L.dir; document.documentElement.dataset.theme = S.theme;
     document.querySelectorAll('[data-i18n]').forEach(n => { n.textContent = t(n.dataset.i18n); });

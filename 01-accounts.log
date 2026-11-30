@@ -1,0 +1,5 @@
+$ node tests/test_accounts.js
+[local-chrome] browser tests will use the installed Google Chrome
+ALL 91 MOCKED ACCOUNT TESTS PASSED (SQL not executed: see tests/live)
+
+[exit code 0]

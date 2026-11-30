@@ -1,0 +1,5 @@
+$ node tests/test_wallet_migrations.js
+[local-chrome] browser tests will use the installed Google Chrome
+ALL 55 MIGRATION / ROLLBACK TESTS PASSED (SQL not executed on PostgreSQL: see tests/live)
+
+[exit code 0]

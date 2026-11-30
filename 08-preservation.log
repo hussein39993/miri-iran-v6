@@ -1,0 +1,5 @@
+$ node tests/test_preservation.js
+[local-chrome] browser tests will use the installed Google Chrome
+ALL 149 PRESERVATION CHECKS PASSED (123 Part 1 files compared; 14 documented modifications)
+
+[exit code 0]

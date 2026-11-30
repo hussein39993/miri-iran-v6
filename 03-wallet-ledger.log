@@ -1,0 +1,5 @@
+$ node tests/test_wallet_ledger.js
+[local-chrome] browser tests will use the installed Google Chrome
+ALL 131 MOCKED WALLET LEDGER TESTS PASSED (SQL not executed: see tests/live)
+
+[exit code 0]

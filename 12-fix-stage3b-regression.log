@@ -1,0 +1,5 @@
+$ node tests/test_fix_stage3b.js
+[local-chrome] browser tests will use the installed Google Chrome
+ALL 21 STAGE 3B FIX REGRESSION TESTS PASSED (MOCKED: no PostgreSQL contacted; see tests/live)
+
+[exit code 0]

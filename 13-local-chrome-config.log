@@ -1,0 +1,5 @@
+$ node tests/test_local_chrome_config.js
+[local-chrome] browser tests will use the installed Google Chrome
+ALL 8 LOCAL-CHROME CONFIG TESTS PASSED (MOCKED)
+
+[exit code 0]

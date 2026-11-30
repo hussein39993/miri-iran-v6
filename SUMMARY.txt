@@ -1,0 +1,21 @@
+Miri Iran V6 - Stage 3B Part 2 - test run
+Started: 2026-11-30T10:45:08.206Z
+Node v26.13.1 on win32 10.0.26300
+
+PASSED   01-accounts                    exit 0  5.0 s  | ALL 91 MOCKED ACCOUNT TESTS PASSED (SQL not executed: see tests/live)
+FAILED   02-airport-combobox            exit 1  0.6 s  | Node.js v26.13.1
+PASSED   03-wallet-ledger               exit 0  0.7 s  | ALL 131 MOCKED WALLET LEDGER TESTS PASSED (SQL not executed: see tests/live)
+PASSED   04-wallet-http                 exit 0  2.7 s  | ALL 113 WALLET HTTP / AUTHORIZATION TESTS PASSED (SQL not executed: see tests/live)
+PASSED   05-wallet-migrations           exit 0  0.6 s  | ALL 55 MIGRATION / ROLLBACK TESTS PASSED (SQL not executed on PostgreSQL: see tests/live)
+PASSED   06-wallet-ui-core-static       exit 0  0.6 s  | ALL 129 WALLET UI CORE + STATIC SAFETY TESTS PASSED
+PASSED   07-wallet-i18n                 exit 0  0.6 s  | ALL 2939 TRANSLATION CHECKS PASSED
+PASSED   08-preservation                exit 0  0.6 s  | ALL 149 PRESERVATION CHECKS PASSED (123 Part 1 files compared; 14 documented modifications)
+FAILED   09-wallet-ui-browser           exit 1  0.6 s  | Node.js v26.13.1
+FAILED   10-wallet-admin-browser        exit 1  0.6 s  | Node.js v26.13.1
+FAILED   11-legacy-regression-browser   exit 1  0.6 s  | Node.js v26.13.1
+PASSED   12-fix-stage3b-regression      exit 0  0.6 s  | ALL 21 STAGE 3B FIX REGRESSION TESTS PASSED (MOCKED: no PostgreSQL contacted; see tests/live)
+PASSED   13-local-chrome-config         exit 0  0.6 s  | ALL 8 LOCAL-CHROME CONFIG TESTS PASSED (MOCKED)
+
+4 SUITE(S) FAILED
+Finished: 2026-11-30T10:45:22.493Z
+NOT RUN HERE: tests/live/* (they need a real PostgreSQL: run npm run test:live and npm run test:wallet-live); legacy suites tests/test*.js of the Part 0 repo (missing from the uploaded ZIP).
