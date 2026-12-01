@@ -1,0 +1,13 @@
+$ node tests/test_legacy_regression.js
+PASS  navigation, brand, language (ar / fa / en direction) and theme toggle keep working (727 ms)
+PASS  flights: form with the two airport comboboxes, passengers, cabin and the search button is present and interactive (390 ms)
+PASS  hotels: demo search works and shows results (1044 ms)
+PASS  taxi page: search box, quick destinations and location button present; a quick destination reacts (884 ms)
+PASS  mobile recharge: phone + operator + amount wizard still advances (945 ms)
+PASS  exchange rates page and the wallet "Exchange rates" tab (Stage 2 preview) still render with rates and tabs (850 ms)
+PASS  profile / account screen and offers / bookings pages render (309 ms)
+
+7 tests passed, 0 failed; 34 assertions (Chromium 157.0.8103.78)
+[recharge] catalog failed: IranSupplierAdapter NOT_INTEGRATED
+
+[exit code 0]

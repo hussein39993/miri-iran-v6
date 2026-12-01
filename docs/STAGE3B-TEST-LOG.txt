@@ -1,0 +1,14 @@
+$ node tests/test_accounts.js  (exit 0)
+ALL 91 MOCKED ACCOUNT TESTS PASSED (SQL not executed: see tests/live)
+$ node tests/test_airport_combobox.js  (exit 0)
+43 passed, 0 failed (Chromium 157.0.8103.78, local mock API)
+$ node tests/test_wallet_ledger.js  (exit 0)
+ALL 131 MOCKED WALLET LEDGER TESTS PASSED (SQL not executed: see tests/live)
+$ node tests/test_wallet_http.js  (exit 0)
+ALL 113 WALLET HTTP / AUTHORIZATION TESTS PASSED (SQL not executed: see tests/live)
+$ node tests/test_wallet_migrations.js  (exit 0)
+ALL 55 MIGRATION / ROLLBACK TESTS PASSED (SQL not executed on PostgreSQL: see tests/live)
+$ node tests/live/test_wallet_live.js (exit 2)
+SKIPPED: DATABASE_URL is not set (this is a live test; nothing was verified).
+$ npm test (exit 1)
+Error: Cannot find module '/home/claude/out/miri-iran-v6/tests/test.js'

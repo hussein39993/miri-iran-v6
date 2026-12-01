@@ -1,0 +1,4 @@
+$ node tests/test_booking_domain.js
+ALL 44 BOOKING DOMAIN TESTS PASSED (MOCKED: no PostgreSQL, no network; see tests/live/test_booking_live.js)
+
+[exit code 0]

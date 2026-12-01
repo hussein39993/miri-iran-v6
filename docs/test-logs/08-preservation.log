@@ -1,0 +1,4 @@
+$ node tests/test_preservation.js
+ALL 151 PRESERVATION CHECKS PASSED (123 Part 1 files compared; 15 documented modifications)
+
+[exit code 0]

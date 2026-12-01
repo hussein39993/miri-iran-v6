@@ -1,0 +1,22 @@
+$ node tests/test_wallet_admin_browser.js
+PASS  static files: wallets.js and wallet-core.js are served with the strict CSP; the core is the same file the customer site uses; no path traversal (53 ms)
+PASS  login -> existing admin sections intact (rates, customers) + new wallet card; no "null" text; no CSP violations; no JS errors (576 ms)
+PASS  search + open: finds by customer number, shows 4 balances, status chip, reservations and ledger (806 ms)
+PASS  MANDATORY REASON: empty or 2-character reason is refused in the browser, nothing is sent, field error shown (909 ms)
+PASS  deposit: confirmation dialog lists wallet, amount and reason; cancel sends nothing; confirm moves money once; ledger shows reason, actor and key (1140 ms)
+PASS  IDEMPOTENCY (admin): response lost after the server processed -> automatic retry, SAME key, ONE ledger row; exhausted -> locked, retry-same -> still one row (1441 ms)
+PASS  debit: reference required, danger dialog focuses CANCEL by default, INSUFFICIENT_FUNDS translated; then a valid debit (1113 ms)
+PASS  reserve -> partial capture -> release the rest -> refund the capture (reservation buttons and ledger buttons prefill the forms) (1456 ms)
+PASS  pending deposit: confirm and cancel from ledger rows; intent create + resolve with the id shown in the result (2323 ms)
+PASS  wallet status: freeze (customer is blocked), unfreeze, close with money (refused: WALLET_NOT_EMPTY, with danger dialog) (1249 ms)
+PASS  integrity: one wallet and all wallets report OK; a tampered balance is detected and listed (913 ms)
+PASS  expired reservations job: confirmation then result counts (672 ms)
+PASS  read-only server (WALLET_ADMIN_MONEY_OPS=false): banner, submit disabled; FINANCE_NOT_AUTHORIZED message for an admin not on the finance list (456 ms)
+PASS  admin not on WALLET_FINANCE_ADMINS gets a translated refusal and nothing is written (557 ms)
+PASS  languages: Arabic / Persian / English switch changes direction, labels, dialogs and errors; reason + confirm stay mandatory (2289 ms)
+PASS  mobile + dark theme: wallet card usable at 390 px, tables scroll inside their container, no horizontal page scroll (711 ms)
+PASS  XSS: a reason with HTML / script text is shown as plain text in the ledger and in the dialog (939 ms)
+
+17 tests passed, 0 failed; 116 assertions (Chromium 157.0.8103.78, real backend code + in-memory DB emulation, SQL not executed)
+
+[exit code 0]

@@ -1,0 +1,4 @@
+$ node tests/test_local_chrome_config.js
+ALL 14 LOCAL-CHROME CONFIG TESTS PASSED (MOCKED)
+
+[exit code 0]
