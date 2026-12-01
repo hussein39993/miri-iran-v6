@@ -9,6 +9,7 @@ const { Charter724Adapter } = require('./charter724/adapter');
 const { createCors } = require('./cors');
 const { createAccountsHandler } = require('./customers/handler'); // customer accounts (PostgreSQL, sandbox only); inactive until DATABASE_URL is configured
 const { createWalletHandler } = require('./wallet/handler'); // wallet exchange rates (public read + protected admin); no balances, payments or conversions
+const { createBookingHandler } = require('./booking/handler'); // Stage 3C: flight bookings paid from the wallet (SANDBOX, OFF unless BOOKINGS_ENABLED=true)
 const { createLedgerHandler } = require('./ledger/handler'); // Stage 3B: wallet ledger (PostgreSQL, SANDBOX only): customer wallet API + finance admin API
 const { createLedgerService } = require('./ledger/service'); // used only for the registration hook (provision)
 const { repo: ledgerRepo } = require('./ledger/repo');
@@ -29,6 +30,7 @@ function createApp(cfg, deps = {}) {
   // Registration hook: the wallet is created inside the registration transaction (provision only needs the transaction client).
   const walletHook = { provision: (c, customerId, ctx) => createLedgerService({ db: null, repo: ledgerRepo, cfg: {}, logger }).provision(c, customerId, ctx) };
   const accounts = deps.accountsHandler || createAccountsHandler({ logger, adminAuth: wallet.auth, wallets: deps.walletHook || walletHook });
+  const bookings = deps.bookingHandler || createBookingHandler({ logger, accounts, ...(deps.bookingOptions || {}) });
   const ledger = deps.ledgerHandler || createLedgerHandler({ logger, accounts, adminAuth: wallet.auth, ...(deps.ledgerOptions || {}) });
   const isAdminPath = u => /^\/(admin(\/|$|\?)|api\/admin\/)/.test(u); // admin is same-origin only: it never gets CORS headers
   // Behind Render's proxy every visitor shares the proxy's IP, so the rate limit would be shared by ALL visitors. On Render (or TRUST_PROXY=true) use the visitor IP from X-Forwarded-For.
@@ -70,6 +72,10 @@ function createApp(cfg, deps = {}) {
         if (!liveReady || !c724.isAirportsConfigured()) throw new AppError(503, 'PROVIDER_NOT_CONFIGURED', 'Live airport list is not configured.');
         return json(res, 200, { source: 'charter724', fictional: false, airports: await c724.getAirports() });
       }
+      if (bookings.owns(p)) { // /api/bookings* (only when BOOKINGS_ENABLED=true; otherwise the placeholder below answers as before)
+        for (const k in SEC) res.setHeader(k, SEC[k]);
+        if (await bookings.handle(req, res, { json, readJson, ip: clientIp(req) })) return;
+      }
       if (['/api/bookings', '/api/tickets/issue', '/api/refunds'].includes(p)) { if (m !== 'POST') throw new AppError(405, 'METHOD_NOT_ALLOWED', 'Use POST.'); return txGuard(); }
       if (p === '/api/recharge' || p.startsWith('/api/recharge/')) { // GET /api/recharge/catalog only; runs after the rate limit, CORS was applied in handler()
         for (const k in SEC) res.setHeader(k, SEC[k]);
@@ -100,6 +106,6 @@ function createApp(cfg, deps = {}) {
     if (!(e instanceof AppError)) logger.error('unhandled error', { name: e && e.name, message: e && e.message });
     if (!res.headersSent) json(res, err.status, toBody(err));
   }); };
-  return { handler, accounts, ledger, state: { liveReady, problems, corsOrigins: cors.origins, corsIgnored: cors.ignored } };
+  return { handler, accounts, ledger, bookings, state: { liveReady, problems, corsOrigins: cors.origins, corsIgnored: cors.ignored } };
 }
 module.exports = { createApp };
