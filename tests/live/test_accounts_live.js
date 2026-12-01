@@ -14,11 +14,13 @@ const { createMailer } = require('../../server/customers/mailer');
 const { loadAccountsConfig } = require('../../server/customers/config');
 const { verifyChain } = require('../../server/customers/audit');
 const { AppError } = require('../../server/errors');
+const { tokenFromOutbox } = require('../helpers/outbox');
 
 let fails = 0, n = 0; const ok = (name, c, x) => { n++; console.log((c ? 'PASS ' : 'FAIL ') + name + (c || x === undefined ? '' : ' -> ' + x)); if (!c) fails++; };
 const code = async p => { try { await p; return 'none'; } catch (e) { return e.code || e.message; } };
 const schema = 'sandbox_test_' + crypto.randomBytes(4).toString('hex'), PEPPER = crypto.randomBytes(32).toString('hex');
 const res0 = { setHeader() { } };
+const warnings = []; process.on('warning', w => warnings.push(w.name + ': ' + w.message));   // Stage 3B: catches the node-postgres concurrent-query deprecation
 
 (async () => {
   const db = createDb({ url: process.env.DATABASE_URL, schema, ssl: process.env.DATABASE_SSL || 'auto', logger: { error: m => console.log('  db error:', m) } });
@@ -33,7 +35,9 @@ const res0 = { setHeader() { } };
     const cfg = loadAccountsConfig({ DATABASE_URL: process.env.DATABASE_URL, SESSION_PEPPER: PEPPER, DB_SCHEMA: schema });
     const limiter = createLimiter({ redis: null, pepper: PEPPER }), mailer = createMailer({ cfg, repo });
     const svc = createService({ db, repo, mailer, limiter, cfg });
-    const mail = async tpl => { const m = (await repo.listOutbox(db, 20)).find(x => x.template === tpl); return m && m.body.match(/#\/[a-z]+\/([A-Za-z0-9_-]{43})/)[1]; };
+    // Stage 3B fix: listOutbox() returns the NEWEST mail first, so the old lookup (newest mail of a template) returned the race user's
+    // verification mail instead of the mail of EMAIL. The mail is now chosen by template AND recipient (tests/helpers/outbox.js).
+    const mail = async (tpl, to) => tokenFromOutbox(await repo.listOutbox(db, 50), tpl, to);
     const EMAIL = 'live.' + crypto.randomBytes(3).toString('hex') + '@example.com', PW = 'live-test-password-1';
 
     await svc.register(res0, { ip: '10.0.0.1' }, { fullName: 'Live Tester', email: EMAIL, password: PW, lang: 'en' });
@@ -49,7 +53,7 @@ const res0 = { setHeader() { } };
     await Promise.all(Array.from({ length: 8 }, (_, i) => svc.register(res0, { ip: '10.0.1.' + i }, { fullName: 'Race User', email: E2, password: PW }).catch(e => e)));
     ok('8 parallel registrations of one e-mail create exactly one customer', (await db.query('SELECT count(*)::int AS n FROM customers WHERE email_norm = $1', [E2])).rows[0].n === 1);
 
-    const tok = await mail('verify'); ok('sandbox outbox received the verification mail', !!tok);
+    const tok = await mail('verify', EMAIL); ok('sandbox outbox received the verification mail', !!tok);
     // single-use token under concurrency: 10 parallel verifications -> exactly one success
     const out = await Promise.all(Array.from({ length: 10 }, () => svc.verifyEmail(res0, { ip: '10.0.2.1' }, { token: tok }).then(() => 'ok', e => e.code)));
     ok('10 parallel uses of one verification link: exactly one succeeds', out.filter(x => x === 'ok').length === 1, JSON.stringify(out));
@@ -67,10 +71,10 @@ const res0 = { setHeader() { } };
     await db.query("UPDATE customer_sessions SET idle_expires_at = now() - interval '1 second' WHERE revoked_at IS NULL"); ok('idle expiry enforced by SQL', await svc.authenticate(L.token).then(() => false, e => e.code === 'SESSION_INVALID'));
 
     // password reset flow
-    await svc.forgotPassword(res0, { ip: '10.0.4.1' }, { email: EMAIL }); const rt = await mail('reset');
+    await svc.forgotPassword(res0, { ip: '10.0.4.1' }, { email: EMAIL }); const rt = await mail('reset', EMAIL);
     await svc.resetPassword(res0, { ip: '10.0.4.1' }, { token: rt, password: 'live-test-password-3' }); ok('reset works and the link is single use', await svc.resetPassword(res0, { ip: '10.0.4.1' }, { token: rt, password: 'live-test-password-4' }).then(() => false, e => e.code === 'INVALID_OR_EXPIRED_TOKEN'));
     ok('login with the reset password', !!(await svc.login(res0, { ip: '10.0.4.2' }, { email: EMAIL, password: 'live-test-password-3' })));
-    await db.query("UPDATE auth_tokens SET expires_at = now() - interval '1 second'"); await svc.forgotPassword(res0, { ip: '10.0.4.3' }, { email: EMAIL }); const rt2 = await mail('reset'); await db.query("UPDATE auth_tokens SET expires_at = now() - interval '1 second' WHERE used_at IS NULL");
+    await db.query("UPDATE auth_tokens SET expires_at = now() - interval '1 second'"); await svc.forgotPassword(res0, { ip: '10.0.4.3' }, { email: EMAIL }); const rt2 = await mail('reset', EMAIL); await db.query("UPDATE auth_tokens SET expires_at = now() - interval '1 second' WHERE used_at IS NULL");
     ok('expired reset link refused (database clock)', await svc.resetPassword(res0, { ip: '10.0.4.4' }, { token: rt2, password: 'live-test-password-5' }).then(() => false, e => e.code === 'INVALID_OR_EXPIRED_TOKEN'));
 
     // admin status control + search SQL
@@ -92,6 +96,8 @@ const res0 = { setHeader() { } };
     await Promise.all(Array.from({ length: 12 }, (_, i) => db.tx(c => require('../../server/customers/audit').writeAudit(c, { actorType: 'system', action: 'live_parallel', meta: { i } }))));
     ok('parallel audit writers keep the chain intact', (await verifyChain(db)).ok);
     ok('transaction rollback leaves nothing behind', await (async () => { try { await db.tx(async c => { await repo.insertCustomer(c, { customerNo: 'MI-ROLLBACK', email: 'rb@x.com', passwordHash: 'h', fullName: 'Rollback', phone: null, lang: 'en' }); throw new Error('boom'); }); } catch (_) { /* expected */ } return (await db.query("SELECT count(*)::int AS n FROM customers WHERE customer_no = 'MI-ROLLBACK'")).rows[0].n === 0; })());
+    await new Promise(r => setImmediate(r));
+    ok('no node-postgres deprecation / concurrent-query warning was raised', warnings.filter(w => /DeprecationWarning|already executing/i.test(w)).length === 0, warnings.join(' | '));
   } catch (e) { console.log('FAIL unexpected error: ' + (e && e.stack || e)); fails++; }
   finally { try { await db.query('DROP SCHEMA IF EXISTS ' + schema + ' CASCADE'); console.log('cleanup: dropped schema ' + schema); } catch (e) { console.log('cleanup failed: ' + e.message); } await db.close(); }
   console.log(fails ? 'LIVE TESTS FAILED: ' + fails + ' of ' + n : 'ALL ' + n + ' LIVE TESTS PASSED'); process.exit(fails ? 1 : 0);

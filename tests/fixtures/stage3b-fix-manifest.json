@@ -1,0 +1,13 @@
+{
+  "note": "SHA-256 of the three files corrected by the Stage 3B fix; originalChecks = number of ok() checks in the live suites before the fix.",
+  "originalChecks": {
+    "accounts": 33,
+    "wallet": 50
+  },
+  "sha256": {
+    "server/db/pool.js": "4028ce7c5cb1cf601b3822948575ced64b8fee4f87f78b352cc83e103d482818",
+    "tests/live/test_accounts_live.js": "b0a98997c629870553f85820201ce7b5723d75eeea8c20b43acb9ef63790f2be",
+    "tests/live/test_wallet_live.js": "22dfe3ce8c6d429243ca945ead8126bd4c9187c0349a579b749734fcb144c222",
+    "server/app.js": "ab682f79c62202d6cabecbaeb4b09f36a45b8341fcc467e8135579065b614732"
+  }
+}
