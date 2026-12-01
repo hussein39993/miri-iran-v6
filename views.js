@@ -26,8 +26,7 @@
     root.append(el('h2', t('rideHistory')), rowsList(P.store.rides, r => line(r.id + ' · ' + fmtDate(r.at), num(r.quote.price) + ' ' + t('toman'), t('tx_stages')[STG[r.status]]), 'noRides'));
   }
 
-  // Legacy single-balance demo kept as a fallback if wallet.js fails to load.
-  function legacyWallet(root) {
+  function wallet(root) {
     const W = P.WALLET;
     const c = el('section', undefined, 'wcard'); c.append(el('small', t('wBalance')), el('p', num(W.balance) + ' ' + t('toman'), 'bal'));
     const sub = el('div', undefined, 'wsub'); sub.append(el('span', t('wAvail') + ': ' + num(W.available)), el('span', t('wPending') + ': ' + num(W.pending))); c.append(sub, el('small', t('balanceNote')));
@@ -38,38 +37,8 @@
     root.append(acts, el('p', t('wHint'), 'muted'), el('h2', t('wActivity')), hist); paint();
   }
 
-  // V6 Stage 1: multi-currency wallet preview (see js/wallet.js). Falls back to the legacy demo if the module is missing.
-  function ratesWallet(root) {
-    if (!window.Wallet || !window.MIW) return legacyWallet(root);
-    if (!root.querySelector('.svc-head')) root.append(el('h1', t('svc').wallet));
-    return Wallet.run(root);
-  }
-  // Stage 3B Part 2: two SEPARATE areas under one navigation entry.
-  //   "My wallet (toman)" = the real customer wallet (sandbox money, balances from the server: js/wallet-me.js)
-  //   "Exchange rates"    = the Stage 2 rates / conversion preview, unchanged (js/wallet.js); its balances are demo examples
-  // If wallet-me.js failed to load, the page behaves exactly as before (rates preview only).
-  let walletTab = 'mine';
-  function wallet(root) {
-    if (!window.WalletMe || !window.MIWM) return ratesWallet(root);
-    if (!root.querySelector('.svc-head')) root.append(el('h1', t('svc').wallet));
-    const seg = el('div', undefined, 'w3-seg', { role: 'tablist', 'aria-label': t('w3_switchLabel') }), pane = el('div'), btn = {}; let stop = noop;
-    const show = id => {
-      try { stop(); } catch (e) { try { console.error('wallet cleanup failed', e); } catch (_) { /* ignore */ } } stop = noop; walletTab = id; pane.replaceChildren();
-      Object.keys(btn).forEach(k => { btn[k].setAttribute('aria-selected', String(k === id)); btn[k].tabIndex = k === id ? 0 : -1; });
-      try {
-        if (id === 'mine') stop = WalletMe.mount(pane) || noop;
-        else { pane.append(el('p', t('w3_rateSeparate'), 'note w3-rate-note')); stop = ratesWallet(pane) || noop; }
-      } catch (e) { stop = noop; UI.showCrash(pane, e); }
-    };
-    [['mine', 'w3_tabMine'], ['rates', 'w3_tabRates']].forEach(([id, k]) => { const b = el('button', t(k), undefined, { role: 'tab', id: 'w3seg-' + id }); b.type = 'button'; b.onclick = () => show(id); btn[id] = b; seg.append(b); });
-    root.append(seg, pane); show(walletTab === 'rates' ? 'rates' : 'mine');
-    return () => { try { stop(); } catch (_) { /* ignore */ } stop = noop; };
-  }
-
   function profile(root) {
-    root.append(el('h1', t('profileTitle')), el('p', t('profileNote'), 'note'));
-    if (window.Account) Account.mount(root); // Stage 3A: sign in / register / profile (sandbox)
-    root.append(el('h2', t('supportTitle')), el('p', t('supportNote'), 'muted'));
+    root.append(el('h1', t('profileTitle')), el('p', t('profileNote'), 'note'), el('h2', t('supportTitle')), el('p', t('supportNote'), 'muted'));
     const f = el('form'), a = el('input'), m = el('input'), out = el('p', '', 'positive', { 'aria-live': 'polite' }); a.id = 'tk1'; m.id = 'tk2';
     const w = (id, lab, c) => { const d = el('div', undefined, 'field'), l = el('label', lab); l.htmlFor = id; d.append(l, c); return d; };
     const send = el('button', t('ticketSend'), 'cta'); send.type = 'submit'; f.append(w('tk1', t('ticketSubject'), a), w('tk2', t('ticketMsg'), m), send, out);
@@ -82,13 +51,10 @@
     const head = el('div', undefined, 'svc-head'); head.append(svg(id), el('h1', t('svc')[id])); root.append(head);
     if (s.flow === 'travel' || s.flow === 'fin') { root.append(el('p', t('demo'), 'note')); if (t('finDesc')[id]) root.append(el('p', t('finDesc')[id], 'muted')); Wizard.run(root, id, s.flow); }
     else if (s.flow === 'taxi') return Taxi.run(root);
-    else if (s.flow === 'wallet') return wallet(root) || noop;
+    else if (s.flow === 'wallet') wallet(root);
     else if (s.flow === 'rates') root.append(el('p', t('ratesNote'), 'note'), el('p', t('irrNote'), 'muted'));
     else root.append(el('p', t('needPartner'), 'note'));
     return noop;
   }
-  // E-mail links: #/verify/<token> and #/reset/<token> (the token stays in the hash, so it is never sent to any server by the browser).
-  function verify(root) { root.append(el('h1', t('profileTitle'))); if (window.Account) Account.verify(root); else location.hash = '#/profile'; }
-  function reset(root) { root.append(el('h1', t('profileTitle'))); if (window.Account) Account.reset(root); else location.hash = '#/profile'; }
-  window.Views = { home, offers, notifications, bookings, wallet, profile, verify, reset, service };
+  window.Views = { home, offers, notifications, bookings, wallet, profile, service };
 })();

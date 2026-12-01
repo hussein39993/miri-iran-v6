@@ -1,6 +1,6 @@
 {
   "name": "miri-iran-v6",
-  "version": "6.0.0-wallet3b-fix1",
+  "version": "6.0.0-stage3c-m2",
   "private": true,
   "description": "Miri Iran V6 - static front end (demo data) + Node backend with a Charter724 flight-search adapter (search only; no bookings, payments, tickets or refunds) + sandbox customer wallet (Stage 3B)",
   "scripts": {
@@ -16,7 +16,7 @@
     "db:drop-sandbox": "node tools/db-drop-sandbox.js",
     "test:wallet": "node tests/test_wallet_ledger.js && node tests/test_wallet_http.js && node tests/test_wallet_migrations.js",
     "test:wallet-live": "node tests/live/test_wallet_live.js",
-    "test:available": "node tests/test_accounts.js && node tests/test_airport_combobox.js && npm run test:wallet && npm run test:part2 && npm run test:fix",
+    "test:available": "node tests/test_accounts.js && node tests/test_airport_combobox.js && npm run test:wallet && npm run test:part2 && npm run test:fix && npm run test:booking && npm run test:booking-m2",
     "wallet:verify": "node tools/wallet-verify.js",
     "db:rollback-wallet": "node tools/rollback-wallet-3b.js",
     "test:wallet-ui-core": "node tests/test_wallet_ui_core.js",
@@ -27,7 +27,13 @@
     "test:legacy-ui": "node tests/test_legacy_regression.js",
     "test:part2": "node tests/test_wallet_ui_core.js && node tests/test_wallet_i18n.js && node tests/test_preservation.js && node tests/test_wallet_ui_browser.js && node tests/test_wallet_admin_browser.js && node tests/test_legacy_regression.js",
     "db:diagnose-restrict": "node tools/diagnose-restrict.js",
-    "test:fix": "node tests/test_fix_stage3b.js && node tests/test_local_chrome_config.js",
+    "db:migrate-3c": "node tools/migrate-3c.js",
+    "db:rollback-3c": "node tools/rollback-bookings-3c.js",
+    "test:booking-m2": "node tests/test_booking_m2.js",
+    "test:booking-m2-live": "node tests/live/test_booking_m2_live.js",
+    "test:booking": "node tests/test_booking_domain.js",
+    "test:booking-live": "node tests/live/test_booking_live.js",
+    "test:fix": "node tests/test_fix_stage3b.js && node tests/test_local_chrome_config.js && node tests/test_stage3b_polish.js",
     "test:all": "node tools/run-all-tests.js"
   },
   "dependencies": {
