@@ -7,7 +7,7 @@
   const FIELDS = [['buyIQD', 'سعر شراء الدولار بالدينار', 'كم دينار يستلم الزبون عندما يحوّل 100 دولار إلى دينار.'], ['sellIQD', 'سعر بيع الدولار بالدينار', 'كم دينار يدفع الزبون عندما يحوّل دينار إلى 100 دولار.'], ['buyIRT', 'سعر شراء الدولار بالتومان', 'كم تومان يستلم الزبون مقابل 100 دولار. التومان وليس الريال.'], ['sellIRT', 'سعر بيع الدولار بالتومان', 'كم تومان يدفع الزبون مقابل 100 دولار. التومان وليس الريال.']];
   const FIELDS2 = [['fundingPct', 'عمولة شحن المحفظة %', 'اكتب 0 لإلغاء العمولة.'], ['exchangePct', 'عمولة تحويل العملات %', 'اكتب 0 لإلغاء العمولة.'], ['minUSD', 'أقل مبلغ للعملية (بالدولار)', ''], ['maxUSD', 'أكبر مبلغ للعملية (بالدولار)', ''], ['validHours', 'مدة صلاحية الأسعار (ساعات)', 'بعدها تتوقف التحويلات تلقائياً حتى تنشر أسعاراً جديدة. من 1 إلى 168.']];
   const fmtNum = n => new Intl.NumberFormat('en-US', { maximumFractionDigits: 6 }).format(n);
-  const fmtDate = iso => { try { return new Intl.DateTimeFormat('ar-IQ-u-nu-latn', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso)); } catch (_) { return ''; } };
+  const fmtDate = iso => { try { return new Intl.DateTimeFormat('ar-IQ-u-nu-latn', { timeZone: 'Asia/Baghdad', dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso)); } catch (_) { return ''; } };
   async function api(path, body) {
     const r = await fetch('/api/admin/' + path, { method: body ? 'POST' : 'GET', credentials: 'same-origin', cache: 'no-store', headers: { 'Content-Type': 'application/json', 'X-Miri-Admin': '1' }, body: body ? JSON.stringify(body) : undefined });
     let j = {}; try { j = await r.json(); } catch (_) { /* empty */ }
@@ -39,11 +39,11 @@
       const sel = h('select', { 'aria-label': 'الحالة' }); ['active', 'restricted', 'suspended', 'closed'].forEach(s => { const o = h('option', { value: s }, ST[s]); sel.append(o); }); sel.value = c.status === 'pending_verification' ? 'active' : c.status;
       const why = h('input', { type: 'text', maxlength: '300', placeholder: 'السبب (مطلوب عند التقييد أو الإيقاف)' }), go = h('button', { type: 'button', class: 'ghost' }, 'تطبيق');
       go.onclick = async () => {
-        if (!confirm('تغيير حالة حساب ' + c.email + ' إلى: ' + ST[sel.value] + '؟')) return; go.disabled = true;
+        if (!confirm('تغيير حالة حساب ' + c.email + ' إلى: ' + (ST[sel.value] || sel.value) + '؟')) return; go.disabled = true;
         const r2 = await api('customers/status', { customerId: c.id, status: sel.value, reason: why.value });
         go.disabled = false; msg.className = r2.ok ? 'banner good' : 'banner bad'; msg.textContent = r2.ok ? 'تم تغيير الحالة (وسُجّل في سجل التدقيق).' : (r2.j && r2.j.error && r2.j.error.fields ? 'تحقق من الحقول: السبب مطلوب عند التقييد أو الإيقاف.' : errText(r2.j)); if (r2.ok) load();
       };
-      return h('div', { class: 'card' }, h('div', { class: 'row' }, h('strong', null, c.fullName), h('span', { class: 'ltr' }, c.customerNo)), h('div', { class: 'muted' }, h('span', { class: 'ltr' }, c.email), ' · ' + ST[c.status] + (c.emailVerified ? ' · البريد مفعّل' : ' · البريد غير مفعّل')), h('div', { class: 'grid' }, sel, why, go));
+      return h('div', { class: 'card' }, h('div', { class: 'row' }, h('strong', null, c.fullName), h('span', { class: 'ltr' }, c.customerNo)), h('div', { class: 'muted' }, h('span', { class: 'ltr' }, c.email), ' · ' + (ST[c.status] || c.status || '—') + (c.emailVerified ? ' · البريد مفعّل' : ' · البريد غير مفعّل')), h('div', { class: 'grid' }, sel, why, go));
     }
     find.onclick = load; q.onkeydown = e => { if (e.key === 'Enter') load(); };
     load();
@@ -63,7 +63,7 @@
     const r = await api('rates'); if (r.status === 401) return loginView('انتهت الجلسة. سجّل الدخول من جديد.'); if (!r.ok) return loginView(errText(r.j));
     const d = r.j, cur = d.current, inputs = {}, errBox = {};
     const status = h('div', { class: 'banner ' + (d.status === 'ok' ? 'good' : 'warn'), role: 'status' },
-      d.status === 'ok' ? 'الأسعار الحالية سارية. آخر تحديث: ' + fmtDate(cur.updatedAt) + ' بواسطة ' + cur.updatedBy + '. تنتهي: ' + fmtDate(cur.validUntil) : d.status === 'expired' ? 'الأسعار منتهية. التحويلات متوقفة عند الزبائن حتى تنشر أسعاراً جديدة.' : 'لم يتم نشر أسعار بعد. التحويلات متوقفة عند الزبائن.');
+      d.status === 'ok' ? 'الأسعار الحالية سارية. آخر تحديث: ' + fmtDate(cur.updatedAt) + ' بواسطة ' + (cur.updatedBy || '—') + '. تنتهي: ' + fmtDate(cur.validUntil) : d.status === 'expired' ? 'الأسعار منتهية. التحويلات متوقفة عند الزبائن حتى تنشر أسعاراً جديدة.' : 'لم يتم نشر أسعار بعد. التحويلات متوقفة عند الزبائن.');
     const store = d.storage.durable ? null : h('div', { class: 'banner bad', role: 'alert' }, 'تنبيه: التخزين الحالي مؤقت وقد تضيع الأسعار عند إعادة تشغيل Render. اربط Upstash Redis (انظر التعليمات).');
     const def = { fundingPct: '0', exchangePct: '0', minUSD: '1', maxUSD: '10000', validHours: '24' };
     const val = k => cur ? ({ buyIQD: cur.buy.IQD, sellIQD: cur.sell.IQD, buyIRT: cur.buy.IRT, sellIRT: cur.sell.IRT, fundingPct: cur.fees.fundingPct, exchangePct: cur.fees.exchangePct, minUSD: cur.limits.minUSD, maxUSD: cur.limits.maxUSD, validHours: cur.hours || 24 })[k] : (def[k] || '');

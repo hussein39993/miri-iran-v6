@@ -1,0 +1,4 @@
+$ node tests/test_wallet_ui_core.js
+ALL 129 WALLET UI CORE + STATIC SAFETY TESTS PASSED
+
+[exit code 0]

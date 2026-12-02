@@ -1,0 +1,24 @@
+Miri Iran V6 - Stage 3B Part 2 - test run
+Started: 2026-12-01T22:06:21.717Z
+Node v22.23.5 on linux 6.18.44-fc-v1045
+
+PASSED   01-accounts                    exit 0  2.2 s  | ALL 91 MOCKED ACCOUNT TESTS PASSED (SQL not executed: see tests/live)
+SKIPPED  02-airport-combobox (SKIP_BROWSER)
+PASSED   03-wallet-ledger               exit 0  0.3 s  | ALL 131 MOCKED WALLET LEDGER TESTS PASSED (SQL not executed: see tests/live)
+PASSED   04-wallet-http                 exit 0  1.7 s  | ALL 113 WALLET HTTP / AUTHORIZATION TESTS PASSED (SQL not executed: see tests/live)
+PASSED   05-wallet-migrations           exit 0  0.0 s  | ALL 55 MIGRATION / ROLLBACK TESTS PASSED (SQL not executed on PostgreSQL: see tests/live)
+PASSED   06-wallet-ui-core-static       exit 0  0.1 s  | ALL 129 WALLET UI CORE + STATIC SAFETY TESTS PASSED
+PASSED   07-wallet-i18n                 exit 0  0.1 s  | ALL 2939 TRANSLATION CHECKS PASSED
+PASSED   08-preservation                exit 0  0.0 s  | ALL 151 PRESERVATION CHECKS PASSED (123 Part 1 files compared; 15 documented modifications)
+SKIPPED  09-wallet-ui-browser (SKIP_BROWSER)
+SKIPPED  10-wallet-admin-browser (SKIP_BROWSER)
+SKIPPED  11-legacy-regression-browser (SKIP_BROWSER)
+PASSED   12-fix-stage3b-regression      exit 0  0.0 s  | ALL 21 STAGE 3B FIX REGRESSION TESTS PASSED (MOCKED: no PostgreSQL contacted; see tests/live)
+PASSED   13-local-chrome-config         exit 0  0.0 s  | ALL 14 LOCAL-CHROME CONFIG TESTS PASSED (MOCKED)
+PASSED   14-stage3b-polish              exit 0  0.1 s  | ALL 19 STAGE 3B POLISH TESTS PASSED (MOCKED, no browser)
+PASSED   15-stage3c-booking-domain      exit 0  0.1 s  | ALL 44 BOOKING DOMAIN TESTS PASSED (MOCKED: no PostgreSQL, no network; see tests/live/test_booking_live.js)
+PASSED   16-stage3c-m2-booking-service  exit 0  0.2 s  | ALL 93 BOOKING M2 TESTS PASSED (MOCKED: no PostgreSQL, no network; real SQL: tests/live/test_booking_m2_live.js NOT RUN by the author)
+
+ALL SUITES PASSED
+Finished: 2026-12-01T22:06:26.599Z
+NOT RUN HERE: tests/live/* (they need a real PostgreSQL: npm.cmd run test:live, test:wallet-live, test:booking-live, test:booking-m2-live); legacy suites tests/test*.js of the Part 0 repo (missing from the uploaded ZIP).

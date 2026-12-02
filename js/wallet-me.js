@@ -13,7 +13,7 @@
   const M = window.MIWM;
   // Arabic uses Latin digits for money: the Arabic-Indic zero looks like a bullet (a zero would read as a dot), which is dangerous for amounts. Persian keeps Persian digits.
   const loc = () => (S.lang === 'ar' ? 'ar-IQ-u-nu-latn' : (LANGS[S.lang] || LANGS.en).loc);
-  const fill = (s, v) => String(s).replace(/\{(\w+)\}/g, (m, k) => (v && v[k] !== undefined ? String(v[k]) : m));
+  const fill = (s, v) => String(s).replace(/\{(\w+)\}/g, (m, k) => (v && v[k] !== undefined ? (v[k] === null ? '' : String(v[k])) : m));
   const tf = (key, v) => fill(t(key), v);
   const has = key => t(key) !== key;
   const fmt = n => M.formatToman(n, loc());

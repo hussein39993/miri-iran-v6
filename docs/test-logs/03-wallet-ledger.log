@@ -1,0 +1,4 @@
+$ node tests/test_wallet_ledger.js
+ALL 131 MOCKED WALLET LEDGER TESTS PASSED (SQL not executed: see tests/live)
+
+[exit code 0]

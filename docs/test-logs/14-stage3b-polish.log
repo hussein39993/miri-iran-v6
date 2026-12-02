@@ -1,0 +1,4 @@
+$ node tests/test_stage3b_polish.js
+ALL 19 STAGE 3B POLISH TESTS PASSED (MOCKED, no browser)
+
+[exit code 0]

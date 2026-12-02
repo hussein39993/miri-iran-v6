@@ -13,13 +13,13 @@
   const LI = { ar: 0, fa: 1, en: 2 }, DIR = { ar: 'rtl', fa: 'rtl', en: 'ltr' };
   let lang = 'ar';
   try { const s = localStorage.getItem('mi_admin_lang'); if (LI[s] !== undefined) lang = s; } catch (_) { /* private mode */ }
-  const fill = (s, v) => String(s).replace(/\{(\w+)\}/g, (m, k) => (v && v[k] !== undefined ? String(v[k]) : m));
+  const fill = (s, v) => String(s).replace(/\{(\w+)\}/g, (m, k) => (v && v[k] !== undefined ? (v[k] === null ? '' : String(v[k])) : m));
   const t = (k, v) => { const e = D[k]; return fill(e ? (e[LI[lang]] || e[2]) : k, v); };
   const hasKey = k => !!D[k];
   const fmt = n => M.formatToman(n, 'en-US');
   const h = (tag, props, ...kids) => { const e = document.createElement(tag); if (props) for (const k in props) { const v = props[k]; if (v === undefined || v === null || v === false) continue; if (k === 'class') e.className = v; else if (k.startsWith('on')) e[k] = v; else e.setAttribute(k, v === true ? '' : String(v)); } kids.flat(Infinity).forEach(c => { if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(String(c))); }); return e; };
   const ltr = txt => h('span', { class: 'ltr' }, txt);
-  const when = iso => { try { return new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso)); } catch (_) { return ''; } };
+  const when = iso => { try { return new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Baghdad', dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso)); } catch (_) { return ''; } };
   const errText = e => { const code = e && e.code, k = 'aw_e_' + code; let m = hasKey(k) ? t(k) : t('aw_e_generic'); if (e && e.fields && M.money(e.fields.maxToman) && (code === 'LIMIT_EXCEEDED')) m += ' (' + t('aw_cap') + ': ' + fmt(e.fields.maxToman) + ')'; if (e && e.fields && M.money(e.fields.refundableToman)) m += ' (' + fmt(e.fields.refundableToman) + ')'; if (e && e.fields && code === 'INSUFFICIENT_FUNDS' && M.money(e.fields.availableToman)) m += ' (' + fmt(e.fields.availableToman) + ')'; return m; };
   const fieldText = c => (hasKey('aw_f_' + c) ? t('aw_f_' + c) : t('aw_f_invalid'));
 
@@ -131,7 +131,7 @@
       b2.onclick = async () => {
         const yes = await confirmBox({ title: t('aw_releaseExpired'), lines: [[t('aw_op'), t('aw_releaseExpired')]], confirmLabel: t('aw_confirm') }); if (!yes) return;
         b2.disabled = true; const r = await call('wallet/reservations/release-expired', {}); b2.disabled = false; if (guard(r)) return;
-        out.replaceChildren(r.ok ? h('p', { class: 'banner good', id: 'aw-expired-result', role: 'status' }, t('aw_expiredDone', { found: (r.data || {}).found, released: (r.data || {}).released, skipped: (r.data || {}).skipped })) : h('p', { class: 'banner bad', role: 'alert' }, errText(r.error)));
+        out.replaceChildren(r.ok ? h('p', { class: 'banner good', id: 'aw-expired-result', role: 'status' }, t('aw_expiredDone', { found: (r.data || {}).found || 0, released: (r.data || {}).released || 0, skipped: (r.data || {}).skipped || 0 })) : h('p', { class: 'banner bad', role: 'alert' }, errText(r.error)));
       };
       box.append(h('h3', null, t('aw_tools')), h('div', { class: 'aw-btnrow' }, b1, b2), out); return box;
     }

@@ -1,0 +1,4 @@
+$ node tests/test_wallet_i18n.js
+ALL 2939 TRANSLATION CHECKS PASSED
+
+[exit code 0]

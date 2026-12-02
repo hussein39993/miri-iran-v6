@@ -63,3 +63,24 @@ Next.js, backend, database, real authentication, admin dashboard, hotel detail p
 - live wallet test: RESTRICT check reports the real SQLSTATE and proves the customer and wallet survive; both live tests assert no DeprecationWarning.
 - optional installed-Chrome switch (MIRI_LOCAL_CHROME / CHROME_PATH) without editing test files; db:diagnose-restrict tool; mocked regression tests.
 - No schema change, no new migration. Everything stays sandbox.
+
+## 6.0.0-wallet3b-final (2026-11-30) - Stage 3B final polish
+- All customer and administrator timestamps are displayed in Asia/Baghdad (UTC+3) via Intl `timeZone`; PostgreSQL storage stays timestamptz/UTC. History day filters use Baghdad days.
+- No stray "null" text: translation placeholders given null render empty (customer + admin), release-expired counts default to 0, admin status/updatedBy fall back to a dash.
+- tools/run-all-tests.js: the preload path put into NODE_OPTIONS now uses forward slashes (Windows backslashes were eaten as escapes).
+- No financial logic, migration or server data code changed.
+
+## 6.0.0-stage3c-m1 (2026-12-01) - Stage 3C milestone 1 (SANDBOX, provider-independent)
+- Runner: the Playwright/Chrome preload is passed as `node --require <file> <test>` (no NODE_OPTIONS any more); Playwright is located through NODE_PATH, the project folder and the current folder.
+- New server/booking/*: state machine, integer money rules (platform fee, price-increase confirmation, airline fee, partial-passenger refund), provider port, mock provider (+assisted mode), safe submit with crash recovery and unknown outcomes, SQL repository.
+- New migration track server/db/migrations-3c (0005_bookings) + rollback + tools/migrate-3c.js, tools/rollback-bookings-3c.js. Migrations 0001-0004 and their tests are untouched.
+- Database: real-provider mode cannot be stored; booking status guard; append-only booking events; refund cap enforced by row lock + constraint trigger.
+- Tests: tests/test_booking_domain.js (44, mocked), tests/live/test_booking_live.js (real PostgreSQL, NOT RUN by the author).
+- docs/STAGE3C-DESIGN-V2.md: corrected C2 table, accounting/reconciliation design (design only).
+
+## 6.0.0-stage3c-m2 (2026-12-02) - Stage 3C milestone 2 (SANDBOX): wallet-paid bookings
+- server/booking: config, PII encryption (AES-256-GCM), validation (passport validity), SQL store, booking service (reserve -> submit -> ticket/capture, release, unknown outcomes, recovery, full/partial refunds), HTTP API (/api/bookings*, off by default).
+- Booking, wallet movement and audit row share one transaction; the provider is never called inside a transaction; unknown outcomes keep the money held (hold extended in the same transaction).
+- Migration 0006 (booking_passengers, encrypted document numbers, cancel-once trigger) in the 3C track; rollback tool supports 0006 and `--all`.
+- Fix: platform fee was deducted from the fare in the refund math (M1 defect, unreachable in M1); concurrent cancellation race; booking whose hold expired is never submitted.
+- Tests: tests/test_booking_m2.js (93, mocked); tests/live/test_booking_m2_live.js (real PostgreSQL, NOT RUN by the author).

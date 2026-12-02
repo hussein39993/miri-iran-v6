@@ -1,0 +1,4 @@
+$ node tests/test_wallet_migrations.js
+ALL 55 MIGRATION / ROLLBACK TESTS PASSED (SQL not executed on PostgreSQL: see tests/live)
+
+[exit code 0]

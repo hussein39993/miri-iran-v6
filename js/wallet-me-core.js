@@ -178,7 +178,7 @@
     return { bucket: 'availableToman', value: 0 };
   }
   const direction = tx => { const h = headline(tx); return h.value > 0 ? 'in' : h.value < 0 ? 'out' : 'none'; };
-  function dayStart(ymd) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ymd || '')); return m ? new Date(+m[1], +m[2] - 1, +m[3], 0, 0, 0, 0).getTime() : NaN; }
+  function dayStart(ymd) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ymd || '')); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3], 0, 0, 0, 0) - 3 * 3600000 : NaN; }   // start of that day in Asia/Baghdad (UTC+3, no DST)
   // Client-side filters over the rows that are already loaded (the API pages by `before` only). { kind, dir:'in'|'out'|'', from:'YYYY-MM-DD', to:'YYYY-MM-DD' }
   function filterTx(list, f) {
     f = f || {}; const from = f.from ? dayStart(f.from) : NaN, to = f.to ? dayStart(f.to) + 86400000 : NaN;

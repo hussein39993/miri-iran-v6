@@ -1,0 +1,48 @@
+$ node tests/test_airport_combobox.js
+PASS  page has exactly two airport fields: 2 comboboxes, 0 <select>, 2 hidden code inputs
+PASS  airports are loaded dynamically from GET /api/airports (cross-origin), invalid codes ignored, one request shared by both fields
+PASS  works with a nested airport shape too ({iata, name:{fa,ar,en}})
+PASS  search: English name "kish"
+PASS  search: English partial, mixed case "MaShHaD"
+PASS  search: IATA code lower "kih"
+PASS  search: IATA code upper "NJF"
+PASS  search: Persian name "کیش"
+PASS  search: Arabic keyboard (ك ي) for Persian name "كيش"
+PASS  search: Persian with diacritic "مَشهد"
+PASS  search: Arabic name with ال "النجف"
+PASS  search: Arabic hamza forms (الأشرف) "الاشرف"
+PASS  search: Arabic إ/أ vs ا (الإمام) "الامام"
+PASS  search: Persian آ vs Arabic ا (آبادان / ابادان) "ابادان"
+PASS  search: Persian گ typed with Arabic ك (كركان) "كركان"
+PASS  search: Persian چ typed as Arabic ج (جابهار) "جابهار"
+PASS  search: Persian name with ZWNJ stripped (بین المللی کیش) "بین المللی کیش"
+PASS  search: two words in any order (Imam Tehran) "imam tehran"
+PASS  search: Arabic city (البصرة) "البصرة"
+PASS  search: Arabic ة vs Persian ه (البصره) "البصره"
+PASS  search: no match for unrelated digits "۹۹۹"
+PASS  digits: Persian and Arabic-Indic digits normalise to ASCII; Latin diacritics and case are ignored
+PASS  "tehran" finds both Tehran airports (IKA, THR); unknown text shows the empty message
+PASS  mouse: choosing shows "name (CODE)" in the same field, hidden value = IATA code, list closes
+PASS  Arabic page shows the Arabic-script name + code; English page shows the English name + code
+PASS  typing after a selection clears the old code at once (a stale code can never be sent)
+PASS  focusing a selected field selects its text and shows the FULL list (typing replaces, not appends)
+PASS  blur with an exact IATA code selects it; blur with a unique match selects it; blur with junk reverts to the last empty/valid state
+PASS  clear (×) button empties the field and the code
+PASS  same airport is blocked: disabled in the other list, click does nothing, keyboard skips it, setValue refuses
+PASS  after the departure changes, the old departure becomes selectable again in the arrival list
+PASS  keyboard: ArrowDown opens + moves, ArrowUp moves back, Enter selects, Esc closes, Tab leaves, aria attributes follow
+PASS  keyboard: typing then Enter picks the best (first) match; Enter with a closed list does not break the form
+PASS  Escape on an empty/closed field with text clears it
+PASS  validate(): empty fields -> false + aria-invalid + focus on the first empty field; both set and different -> true
+PASS  airport text from the API is inserted as text (no HTML/script execution)
+PASS  API failure: error + retry button shown; retry succeeds without reloading the page
+PASS  no JavaScript errors in the console during all of the above flows (checked on a fresh run)
+PASS  MOBILE touch: tap field, type Arabic, tap suggestion -> selected; tap other field and pick; same airport blocked
+PASS  MOBILE: input font is >= 16px (no iOS zoom), touch targets >= 44px, page does not scroll sideways, list stays inside the viewport width
+PASS  MOBILE: dragging/scrolling inside the list does not select anything and keeps the list open
+PASS  tap/click outside closes the list and reverts unfinished text
+PASS  screenshots: desktop RTL, mobile RTL, mobile LTR dark (saved only when SHOTS_DIR is set)
+
+43 passed, 0 failed (Chromium 157.0.8103.78, local mock API)
+
+[exit code 0]

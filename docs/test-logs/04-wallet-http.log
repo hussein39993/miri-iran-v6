@@ -1,0 +1,4 @@
+$ node tests/test_wallet_http.js
+ALL 113 WALLET HTTP / AUTHORIZATION TESTS PASSED (SQL not executed: see tests/live)
+
+[exit code 0]

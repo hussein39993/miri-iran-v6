@@ -1,0 +1,4 @@
+$ node tests/test_booking_m2.js
+ALL 93 BOOKING M2 TESTS PASSED (MOCKED: no PostgreSQL, no network; real SQL: tests/live/test_booking_m2_live.js NOT RUN by the author)
+
+[exit code 0]
