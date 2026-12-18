@@ -1,12 +1,8 @@
 'use strict';
-// Read-only flight/airport API client. No provider credentials are ever sent from the browser.
+// Isolated R5.3.2 public preview: local sample airport catalog and synthetic flights. No network.
 // Exposes window.LiveFlights = { airports, search, displayed, normalize, filter, label, apiBase }.
 (function () {
-  const RENDER = 'https://miri-iran-v6.onrender.com';
-  const host = typeof location !== 'undefined' ? location.hostname : '';
-  // Same-origin when served by the Render server itself or locally; Render URL for GitHub Pages / anything else.
-  const API = (host === 'miri-iran-v6.onrender.com' || host === 'localhost' || host === '127.0.0.1') ? '' : RENDER;
-  const TIMEOUT_MS = 65000; // Render free instances can need ~1 minute to wake up.
+  const API = ''; // no remote provider or network access in this preview
 
   // Arabic display names (the backend only returns English + Persian). Display labels only; unknown codes fall back to Persian.
   const AR = {
@@ -70,48 +66,52 @@
     return scored.sort((x, y) => x[0] - y[0]).map(x => x[1]);
   }
 
-  async function request(path, options) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
-    let response;
-    try {
-      response = await fetch(API + path, { ...options, signal: controller.signal, headers: { Accept: 'application/json', ...(options && options.headers) } });
-    } catch (e) {
-      clearTimeout(timer);
-      const err = new Error(e && e.name === 'AbortError'
-        ? 'The server did not answer in time (it may be waking up). Please try again.'
-        : 'Could not reach the server. Check your internet connection, or the server may be starting up / blocked by CORS.');
-      err.code = e && e.name === 'AbortError' ? 'TIMEOUT' : 'NETWORK'; throw err;
-    }
-    clearTimeout(timer);
-    let body = null;
-    try { body = await response.json(); } catch (_) { /* non-JSON answer (for example a proxy error page) */ }
-    if (!response.ok) {
-      const err = new Error((body && body.error && body.error.message) || 'Server answered HTTP ' + response.status);
-      err.code = (body && body.error && body.error.code) || 'HTTP_' + response.status; err.status = response.status; throw err;
-    }
-    if (body === null) { const err = new Error('The server answer was not valid JSON.'); err.code = 'BAD_JSON'; throw err; }
-    return body;
+  // A small illustrative catalog, not supplier inventory or flight availability.
+  const DEMO_AIRPORTS = Object.freeze([
+    ['THR','Tehran Mehrabad','تهران مهرآباد','طهران مهرآباد'],
+    ['IKA','Tehran Imam Khomeini','تهران امام خمینی','طهران الإمام الخميني'],
+    ['MHD','Mashhad','مشهد','مشهد'],
+    ['KIH','Kish','کیش','كيش'],
+    ['SYZ','Shiraz','شیراز','شيراز'],
+    ['IFN','Isfahan','اصفهان','أصفهان'],
+    ['AWZ','Ahvaz','اهواز','الأهواز'],
+    ['TBZ','Tabriz','تبریز','تبريز'],
+    ['KSH','Kermanshah','کرمانشاه','كرمانشاه'],
+    ['AFZ','Sabzevar','سبزوار','سبزوار'],
+    ['BGW','Baghdad','بغداد','بغداد'],
+    ['NJF','Najaf','نجف','النجف'],
+    ['BSR','Basra','بصره','البصرة'],
+    ['EBL','Erbil','اربیل','أربيل'],
+    ['ISU','Sulaymaniyah','سلیمانیه','السليمانية']
+  ]);
+  async function airports() {
+    return { source: 'demo-local', fictional: true, airports: normalize(DEMO_AIRPORTS.map(([code,nameEn,nameFa,nameAr]) => ({code,nameEn,nameFa,nameAr}))) };
   }
-
-  let cache = null;
-  function airports() {
-    if (cache) return cache;
-    cache = request('/api/airports').then(r => {
-      const list = normalize(r.airports);
-      if (!list.length) throw new Error('The server returned no usable airports.');
-      return { source: r.source || 'unknown', fictional: r.fictional === true, airports: list };
-    }).catch(e => { cache = null; throw e; }); // failed loads are never cached, so "retry" really retries
-    return cache;
-  }
-
+  const validDate = d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && Number.isFinite(Date.parse(d+'T00:00:00Z')) && new Date(d+'T00:00:00Z').toISOString().slice(0,10)===d;
+  const hash = s => [...s].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7);
   async function search(f) {
-    return request('/api/flights/search', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
-      from: f.from, to: f.to, date: f.date, trip: f.trip,
-      ...(f.trip === 'round' ? { returnDate: f.ret } : {}),
-      adults: Number(f.adults), children: Number(f.children), infants: Number(f.infants),
-      cabin: f.cabin === '1' ? 'business' : 'economy'
-    }) });
+    const codes = new Set(DEMO_AIRPORTS.map(a=>a[0]));
+    const a = Number(f.adults), c = Number(f.children), i = Number(f.infants);
+    if (!codes.has(f.from) || !codes.has(f.to) || f.from === f.to ||
+        !['oneway','round'].includes(f.trip) || !['0','1'].includes(String(f.cabin)) ||
+        !validDate(f.date) || MI.rules.pastDate(f.date) ||
+        (f.trip === 'round' && (!validDate(f.ret) || !MI.rules.returnDate(f.date,f.ret))) ||
+        !MI.rules.pax(a,c,i)) throw new Error('Invalid demo flight search.');
+    const cabin = String(f.cabin) === '1' ? 'business' : 'economy';
+    const eq = MI.paxEquivalent(a,c,i), cab = cabin === 'business' ? 2.2 : 1;
+    function leg(from,to,date) {
+      const h=hash(from+to+date);
+      return ['Demo Air A','Demo Air B','Demo Air C'].map((airline,n)=>({
+        id: ['DEMO',from,to,date,n].join('-'), source:'demo-local', fictional:true,
+        airline, flightNumber:'DM'+(100+((h+n*37)%900)),
+        from,to,departureDate:date,routeVerified:true,
+        departure:['07:30','13:10','19:45'][n], arrival:['09:05','14:50','23:20'][n],
+        durationMinutes:[95,100,215][n], stops:[0,0,1][n],
+        baggage:['20kg','20kg','25kg'][n], cabin,
+        price:{amountToman:Math.round((1800000+((h+n*91)%9)*150000)*eq*cab/1000)*1000,currency:'IRT',example:true}
+      }));
+    }
+    return {source:'demo-local',fictional:true,results:leg(f.from,f.to,f.date),returnResults:f.trip==='round'?leg(f.to,f.from,f.ret):[],meta:{excluded:{}}};
   }
 
   function cancellationLine(rule) {
@@ -119,7 +119,7 @@
     return [percent, rule.description].filter(Boolean).join(' · ');
   }
   const displayed = r => ({
-    id: r.id, fictional: false, title: (r.airline || 'Airline') + (r.flightNumber ? ' · ' + r.flightNumber : ''),
+    id: r.id, fictional: r.fictional === true, title: (r.airline || 'Airline') + (r.flightNumber ? ' · ' + r.flightNumber : ''),
     price: r.price && Number.isFinite(Number(r.price.amountToman)) ? Number(r.price.amountToman) : null, // never invent a price
     rows: { depAirport: r.from, arrAirport: r.to, dep: r.departure || '-', arr: r.arrival || '-',
       duration: r.durationMinutes == null ? '-' : (Math.floor(r.durationMinutes / 60) + ':' + String(r.durationMinutes % 60).padStart(2, '0')),
@@ -128,7 +128,7 @@
     details: r
   });
 
-  const api = { airports, search, displayed, normalize, filter, label, norm, apiBase: API };
+  const api = { airports, search, displayed, normalize, filter, label, norm, apiBase: API, previewOnly: true };
   if (typeof window !== 'undefined') window.LiveFlights = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })();

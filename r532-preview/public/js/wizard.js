@@ -668,8 +668,8 @@ c.onchange = () => {
             if (service === 'flight') {
               const answer = await LiveFlights.search(st.form);
               fictional = answer.fictional === true;
-              all = fictional ? (answer.results || []).map(r => ({id:r.id, fictional:true, title:r.airline, price:r.price.amountToman, rows:{depAirport:r.from, arrAirport:r.to, dep:r.departure, arr:r.arrival||'-', duration:'-', stops:r.stops, baggage:r.baggage, fare:r.cabin, cancel:'-'}})) : (answer.results || []).map(LiveFlights.displayed);
-              inbound = (answer.returnResults || []).map(LiveFlights.displayed);
+              all = (answer.results || []).map(r => LiveFlights.displayed(fictional ? { ...r, fictional: true } : r));
+              inbound = (answer.returnResults || []).map(r => LiveFlights.displayed(fictional ? { ...r, fictional: true } : r));
               // Safety net: never show a live flight whose verified route/date conflicts with the search (the server already filters; this guards against any other source).
               const okLeg = (r, a, b, d) => { const x = r.details || {}; if (x.routeVerified === false) return true; const dd = /^\d{4}-\d{2}-\d{2}/.test(x.departureDate || '') ? String(x.departureDate).slice(0, 10) === d : true; return x.from === a && x.to === b && dd; };
               const n0 = all.length + inbound.length;
@@ -686,7 +686,7 @@ c.onchange = () => {
           if (fictional) body.append(el('p', (service === 'flight' ? L('demoBanner') + ' — ' : '') + t('fictional'), 'note warn src-demo'));
           else body.append(el('p', L('liveBanner'), 'note src-live'));
           if (service === 'flight' && routeHidden > 0) body.append(el('p', L('routeWarn')(routeHidden), 'note warn', { role: 'status' }));
-          if (service === 'flight') body.append(el('p', t('paxNote'), 'muted'));
+          if (service === 'flight') { body.append(el('p', t('paxNote'), 'muted')); if (LiveFlights.previewOnly) body.append(el('p', ({ ar: 'هذه النتائج للعرض فقط، والسعر التجريبي لكل اتجاه. لا يمكن اختيار رحلة لإتمام الحجز.', fa: 'نتایج فقط نمایشی است؛ قیمت نمونه برای هر مسیر است. رزرو امکان‌پذیر نیست.', en: 'Display only. Example price for each direction. Booking is unavailable.' })[S.lang] || 'Display only; booking unavailable.', 'note warn')); }
           const view = { sort: 'price', nonstop: false }, bar = el('div', undefined, 'fields'), list = el('div');
           const sw = el('div', undefined, 'field'), sl = el('label', t('sortBy')), ss = el('select'); sl.htmlFor = 'f_sort'; ss.id = 'f_sort';
           [['price', 'sort_price'], ['duration', 'sort_duration'], ['dep', 'sort_dep']].forEach(([v, k]) => { const o = el('option', t(k)); o.value = v; ss.append(o); });
@@ -701,7 +701,7 @@ c.onchange = () => {
             Object.entries(r.rows).forEach(([k, v]) => rows.append(el('dt', TXT['r_' + k] ? L('r_' + k) : t('r_' + k)), el('dd', String(fmtRow(k, v)))));
             c.append(rows);
             const f = el('div', undefined, 'rf'); f.append(el('strong', Number.isFinite(Number(r.price)) && r.price !== null ? num(r.price) + ' ' + t('toman') : L('noPrice')));
-            if (r.fictional) { const b = el('button', t('selectBtn'), 'cta small'); b.type = 'button'; b.onclick = () => { st.pick = r; st.i++; draw(); }; f.append(b); } c.append(f); return c;
+            if (r.fictional && !(service === 'flight' && LiveFlights.previewOnly)) { const b = el('button', t('selectBtn'), 'cta small'); b.type = 'button'; b.onclick = () => { st.pick = r; st.i++; draw(); }; f.append(b); } c.append(f); return c;
           };
           const paint = () => {
             const rows = MI.sortResults(MI.filterResults(all, { nonstop: view.nonstop }), view.sort);
