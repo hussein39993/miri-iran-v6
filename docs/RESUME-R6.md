@@ -1,12 +1,12 @@
 # RESUME POINT — R6 (for the next session / next account)
 
-Last updated: 2026-12-21 (Asia/Baghdad). **Nothing pushed:** the owner's GitHub account is not linked to Claude.
+Last updated: 2026-12-21 (Asia/Baghdad), after R6.3. **Nothing pushed:** the owner's GitHub account is not linked to Claude (add_repo: "link your GitHub account").
 Branches (local; shipped as `R6.2.bundle`):
 - `r6-integration` = PR #2 head `c543b5c` + R6.1 (0701668, 44a073f, ceafa8c, 10ab9fa) + R6.2 commits. Target: PR #2 branch `unified-admin-sandbox-candidate-20261221` (fast-forward, no force push).
 - `backup-workflow` = `main` `955e86d` + one commit with only the backup tool/workflow/docs (`f4e979f`; refresh it from r6-integration before pushing). Target: merge to `main` (workflow_dispatch needs the file on the default branch).
 
 ## Verified (raw logs: docs/test-logs/r6.1, docs/test-logs/r6.2)
-- test:all 21/22 suites (only failure: preservation 1/157 = keep-warm.yml, owner decision). Suites 17-22: 13+3+4+11+4+6 tests, 0 skipped.
+- test:all 23/23 suites, 0 skipped (R6.3). keep-warm retired (owner-approved). Live PG18: accounts, wallet, booking, booking M2, unified, staff, staff browser (Chrome) all pass.
 - PostgreSQL 18.7 live: accounts 34/34, wallet 52/52, booking 36/36, booking M2 38/38, unified-postgres 1/1.
 - Backup round trip (counts, money totals, migration checksums) on PG16 and into PG18; refusal cases; encryption.
 - Security fixed: X-Forwarded-For spoofing (lockout bypass); CP4-B boolean confirmation; allowlist expansion guard.
@@ -27,8 +27,9 @@ node tools/run-all-tests.js
 DATABASE_SSL=disable DATABASE_URL=postgres://postgres:x@127.0.0.1:5434/<fresh_db> node tests/live/test_booking_m2_live.js
 ```
 
-## Next work, in order (not started)
-1. Central admin panel: today `server/ops/handler.js` has 3 routes (read-only operations summary, VPN catalogue GET/POST with audit). Missing with DB + tests: user/role management, staff/agent roles, booking actions, wallet/transaction screens in the unified panel, provider status, reports, notifications, system health.
-2. VPN CP7: orders table + wallet reservation/capture with idempotency (reuse booking pattern), delivery outbox, admin order screen; sales flag stays false.
-3. Live booking: Charter724/SnappTrip need official docs, credentials and contract; keep MockProvider clearly labelled sandbox.
-4. Go/No-Go for PR #2 merge + Render: check Render start command (`npm start` runs r532-preview/server.cjs), env vars (WALLET_ADMIN_*, SESSION_PEPPER, DATABASE_URL direct), admin provisioning, rollback = redeploy previous commit + old DATABASE_URL.
+## Next work, in order
+1. DONE in R6.3: roles (Super Admin/Admin/Employee/Agent/Customer), MFA, revocation, central admin API + UI (server/staff/*, migration 0007).
+   Still missing in the panel: booking actions (resolve stuck bookings with evidence - M2 service supports operator actions only via code), hotel management, wallet operations for staff (owner-only by design).
+2. VPN CP7: `vpn_orders` table + wallet reserve/capture with idempotency (reuse booking pattern), delivery outbox, admin order screen; sales flag stays false.
+3. Live booking: see docs/PROVIDER-REQUIREMENTS.md.
+4. Staging on a second free Render service: docs/GO-NO-GO-R6.3.md.

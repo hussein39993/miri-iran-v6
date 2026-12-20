@@ -1,5 +1,20 @@
 # Changelog
 
+## R6.3 (sandbox) — roles, MFA, central admin panel; keep-warm retired
+Nothing deployed, no production database touched, no real payment/booking/VPN sale enabled. GitHub write access still not linked: bundle/patch.
+- **keep-warm.yml retired (owner-approved):** the preservation guard now requires it to stay ABSENT (157 checks, all pass; re-adding it fails).
+- **Trusted proxy review:** `CF-Connecting-IP` (always set by Cloudflare, client value overwritten) now comes before `True-Client-IP` (only set when the transform is enabled).
+- **Staff access (candidate):** Super Admin = the owner `WALLET_ADMIN_*` account; Admin / Employee / Agent accounts in PostgreSQL (migration 0007, `npm run db:migrate-ops`).
+  Server-side permission ceilings per role; owner-only rights (staff management, money operations, exchange rates, owner session revocation) are never grantable.
+  Mandatory TOTP MFA for staff (secret AES-256-GCM encrypted, replay-safe, parallel replay -> one session), optional owner MFA (`WALLET_ADMIN_TOTP_SECRET`, `npm run make:owner-totp`),
+  per-account lockout (5 failures / 15 min) + per-IP throttle, DB sessions (`mi_staff` cookie, fingerprint only), automatic revocation when rights are reduced or the account is disabled,
+  owner "end all my sessions" (epoch checked by every owner-only route), password change, credentials reset, full audit trail.
+- **Central admin API + UI:** staff management (one-time MFA key), customers (existing service, permission-gated), bookings, reports, audit log, notifications (counts only), system health/migrations, providers, VPN prices (`vpn.manage`), security card.
+  Unified sign-in shows a 6-digit code field only for usernames (Arabic/Persian digits accepted); customers unchanged.
+- **Robustness:** candidate without `SESSION_PEPPER` keeps running (owner only, staff access off) instead of crashing.
+- **Tests:** `test_staff_unit` (RFC 6238 vectors, ceilings, encryption) in test:all (23 suites); `tests/live/test_staff_live.js` and `test_staff_browser_live.js` (Chrome) on PostgreSQL 18. Mutation-checked.
+- Docs: `docs/PROVIDER-REQUIREMENTS.md`, `docs/OWNER-MFA-AR.md`, `docs/GO-NO-GO-R6.3.md` (NO-GO for commercial deploy until backup, Neon, owner MFA and staging are done).
+
 ## R6.2 (sandbox) — security fixes, backup hardening, PostgreSQL 18 / Neon readiness
 Nothing deployed, no production database touched, no real payment or booking enabled. GitHub write access was still not linked: delivered as bundle/patch.
 - **Security (fixed before deployment): admin login lockout and API rate limit could be bypassed.** Render forwards a client-supplied `X-Forwarded-For` and only appends to it; the app used the FIRST entry. New `server/lib/client-ip.js`: Cloudflare `True-Client-IP` / `CF-Connecting-IP`, else the LAST entry. `tests/test_client_ip.js` reproduces the bypass on the old code (7 wrong passwords, no lockout) and passes on the new code (lockout after 5). The live `r532-preview` server has no login and no IP logic, so it was not exposed.
