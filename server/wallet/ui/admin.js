@@ -48,7 +48,7 @@
         const r2 = await api('customers/status', { customerId: c.id, status: sel.value, reason: why.value });
         go.disabled = false; msg.className = r2.ok ? 'banner good' : 'banner bad'; msg.textContent = r2.ok ? 'تم تغيير الحالة (وسُجّل في سجل التدقيق).' : (r2.j && r2.j.error && r2.j.error.fields ? 'تحقق من الحقول: السبب مطلوب عند التقييد أو الإيقاف.' : errText(r2.j)); if (r2.ok) load();
       };
-      return h('div', { class: 'card' }, h('div', { class: 'row' }, h('strong', null, c.fullName), h('span', { class: 'ltr' }, c.customerNo)), h('div', { class: 'muted' }, h('span', { class: 'ltr' }, c.email), ' · ' + (ST[c.status] || c.status || '—') + (c.emailVerified ? ' · البريد مفعّل' : ' · البريد غير مفعّل')), h('div', { class: 'grid' }, sel, why, go));
+      return h('div', { class: 'card' }, h('div', { class: 'row' }, h('strong', null, c.fullName), h('span', { class: 'ltr' }, c.customerNo)), h('div', { class: 'muted' }, h('span', { class: 'ltr' }, c.email), ' · ' + (ST[c.status] || c.status || '—') + (c.emailVerified ? ' · البريد مفعّل' : ' · البريد غير مفعّل')), ...(window.MI_UNIFIED_CANDIDATE && ME && !can('customers.manage') ? [] : [h('div', { class: 'grid' }, sel, why, go)]));   // R6.3: no controls without customers.manage (the server refuses anyway)
     }
     find.onclick = load; q.onkeydown = e => { if (e.key === 'Enter') load(); };
     load();
@@ -113,12 +113,89 @@
     return h('section',{class:'card'},h('div',{class:'row'},h('h2',null,'إدارة العمليات المركزية'),reload),body,vpn);
   }
 
+  // ---- R6.3 central administration (candidate): every card is shown only with its permission; the server checks it again ----
+  let ME = null; const can = p => !!(ME && ME.permissions && ME.permissions.includes(p));
+  const ROLE_AR = { super_admin: 'المدير الرئيسي', admin: 'مدير', employee: 'موظف', agent: 'وكيل' };
+  const PERM_AR = { 'customers.read': 'عرض العملاء', 'customers.manage': 'تغيير حالة العملاء', 'bookings.read': 'عرض الحجوزات', 'bookings.manage': 'إدارة الحجوزات', 'wallets.read': 'عرض مجاميع المحافظ',
+    'vpn.manage': 'أسعار VPN', 'providers.read': 'حالة المزودين', 'reports.read': 'التقارير', 'audit.read': 'سجل العمليات', 'notifications.read': 'الإشعارات', 'system.read': 'حالة النظام' };
+  const table = (cols, rows) => { const t = h('table', null, h('tr', null, cols.map(c => h('th', null, c[0])))); rows.forEach(r => t.append(h('tr', null, cols.map(c => h('td', null, String(c[1](r) == null ? '—' : c[1](r))))))); return t; };
+  function simpleCard(title, path, render) {
+    const body = h('div'), reload = h('button', { type: 'button', class: 'ghost' }, 'تحديث');
+    async function load() { const r = await api(path); if (r.status === 401) return loginView('انتهت الجلسة.'); body.replaceChildren(r.ok ? render(r.j) : h('p', { class: 'err' }, errText(r.j))); }
+    reload.onclick = load; load(); return h('section', { class: 'card' }, h('div', { class: 'row' }, h('h2', null, title), reload), body);
+  }
+  const bookingsCard = () => simpleCard('حجوزات الطيران (تجريبي)', 'bookings?limit=50', j => !j.available ? h('p', { class: 'muted' }, 'جداول الحجز غير مهيأة.') :
+    j.bookings.length ? table([['رقم الحجز', b => b.booking_no], ['العميل', b => b.customer_no], ['الحالة', b => b.status], ['المبلغ (تومان)', b => b.total_toman], ['التاريخ', b => fmtDate(b.created_at)]], j.bookings) : h('p', { class: 'muted' }, 'لا توجد حجوزات.'));
+  const reportsCard = () => simpleCard('التقارير', 'reports/summary', j => h('div', null, h('h3', null, 'العملاء حسب الحالة'), table([['الحالة', r => ST[r.status] || r.status], ['العدد', r => r.n]], j.customers),
+    h('h3', null, 'الحجوزات حسب الحالة'), j.bookings.length ? table([['الحالة', r => r.status], ['العدد', r => r.n], ['المجموع (تومان)', r => r.total_toman]], j.bookings) : h('p', { class: 'muted' }, 'لا توجد حجوزات.'),
+    j.wallets ? h('p', null, 'المحافظ: ' + j.wallets.wallets + ' · المتاح ' + j.wallets.available_toman + ' · المحجوز ' + j.wallets.reserved_toman + ' · المعلّق ' + j.wallets.pending_toman + ' تومان') : null));
+  const auditCard = () => simpleCard('سجل العمليات', 'audit?limit=100', j => table([['الوقت', a => fmtDate(a.at)], ['المنفّذ', a => a.actor_id || a.actor_type], ['العملية', a => a.action], ['الكيان', a => (a.entity_type || '') + ' ' + (a.entity_id || '')]], j.audit));
+  const notificationsCard = () => simpleCard('الإشعارات (بريد تجريبي)', 'notifications', j => j.outbox.length ? table([['النوع', r => r.template], ['العدد', r => r.n], ['آخر رسالة', r => fmtDate(r.last)]], j.outbox) : h('p', { class: 'muted' }, 'لا توجد رسائل.'));
+  const systemCard = () => simpleCard('حالة النظام', 'system', j => h('div', null, h('p', null, 'قاعدة البيانات: ' + j.database + ' · المخطط ' + j.schema + ' · وقت التشغيل ' + j.uptimeSec + ' ث · ' + j.node),
+    h('p', null, 'المصادقة الثنائية للمدير الرئيسي: ' + (j.ownerMfa ? 'مفعّلة' : 'غير مفعّلة — مطلوبة قبل النشر')),
+    table([['مسار الترحيلات', r => r[0]], ['معلّقة', r => r[1].pending.join(', ') || 'لا'], ['معدّلة', r => r[1].changed.join(', ') || 'لا']], Object.entries(j.migrations)),
+    h('p', { class: 'muted' }, 'الحجز الحقيقي: ' + (j.flags.bookingsEnabled ? 'مفعّل' : 'معطّل') + ' · المعاملات الحقيقية: ' + (j.flags.liveTransactions ? 'مفعّلة' : 'معطّلة') + ' · بيع VPN: معطّل')));
+  function staffCard() {
+    const list = h('div'), msg = h('p', { role: 'status' }), secretBox = h('div');
+    const showSecret = (title, mfa) => secretBox.replaceChildren(h('div', { class: 'banner warn' }, h('strong', null, title), h('p', null, 'أدخل هذا المفتاح في تطبيق المصادقة (Google Authenticator أو Microsoft Authenticator). يظهر مرة واحدة فقط:'),
+      h('p', { class: 'ltr' }, mfa.secret), h('p', { class: 'ltr muted' }, mfa.otpauth)));
+    async function load() {
+      const r = await api('staff'); if (!r.ok) { list.replaceChildren(h('p', { class: 'err' }, errText(r.j))); return; }
+      list.replaceChildren(...(r.j.staff.length ? r.j.staff.map(row) : [h('p', { class: 'muted' }, 'لا يوجد موظفون بعد.')]));
+    }
+    function row(sf) {
+      const st = h('select', { 'aria-label': 'الحالة' }, h('option', { value: 'active' }, 'نشط'), h('option', { value: 'disabled' }, 'معطّل')); st.value = sf.status;
+      const save = h('button', { type: 'button', class: 'ghost' }, 'حفظ الحالة'), revoke = h('button', { type: 'button', class: 'ghost' }, 'إنهاء الجلسات'), reset = h('button', { type: 'button', class: 'ghost' }, 'إعادة تعيين كلمة المرور والمصادقة');
+      save.onclick = async () => { const x = await api('staff/update', { id: sf.id, status: st.value }); msg.className = x.ok ? 'banner good' : 'banner bad'; msg.textContent = x.ok ? 'تم الحفظ.' : errText(x.j); load(); };
+      revoke.onclick = async () => { if (!confirm('إنهاء كل جلسات ' + sf.username + '؟')) return; const x = await api('staff/revoke-sessions', { id: sf.id }); msg.className = x.ok ? 'banner good' : 'banner bad'; msg.textContent = x.ok ? 'تم إنهاء ' + x.j.revoked + ' جلسة.' : errText(x.j); load(); };
+      reset.onclick = async () => { const pw = prompt('كلمة مرور جديدة (16 حرفاً على الأقل):'); if (!pw) return; const x = await api('staff/reset-credentials', { id: sf.id, password: pw }); if (x.ok) showSecret('مفتاح المصادقة الجديد لـ ' + sf.username, x.j.mfa); else { msg.className = 'banner bad'; msg.textContent = errText(x.j); } };
+      return h('div', { class: 'card' }, h('div', { class: 'row' }, h('strong', null, sf.display_name), h('span', { class: 'ltr' }, sf.username), h('span', null, ROLE_AR[sf.role] || sf.role)),
+        h('p', { class: 'muted' }, (sf.permissions.map(p => PERM_AR[p] || p).join('، ') || 'بدون صلاحيات') + ' · جلسات نشطة: ' + sf.active_sessions + (sf.locked_until && new Date(sf.locked_until) > new Date() ? ' · مقفل مؤقتاً' : '')),
+        h('div', { class: 'row' }, st, save, revoke, reset));
+    }
+    const u = h('input', { type: 'text', autocomplete: 'off', placeholder: 'اسم المستخدم (a-z, 0-9)' }), n = h('input', { type: 'text', placeholder: 'الاسم الظاهر' }), pw = h('input', { type: 'password', autocomplete: 'new-password', placeholder: 'كلمة المرور (16 حرفاً على الأقل)' });
+    const role = h('select', null, h('option', { value: 'employee' }, 'موظف'), h('option', { value: 'agent' }, 'وكيل'), h('option', { value: 'admin' }, 'مدير')), perms = h('div', { class: 'grid' });
+    let ceiling = {};
+    const drawPerms = () => perms.replaceChildren(...((ceiling[role.value] || []).map(p => h('label', null, h('input', { type: 'checkbox', value: p }), ' ' + (PERM_AR[p] || p)))));
+    role.onchange = drawPerms;
+    api('permissions').then(r => { if (r.ok) { ceiling = r.j.ceiling; drawPerms(); } });
+    const add = h('button', { type: 'button' }, 'إضافة');
+    add.onclick = async () => {
+      const chosen = [...perms.querySelectorAll('input:checked')].map(i => i.value);
+      const x = await api('staff/create', { username: u.value.trim(), displayName: n.value.trim(), role: role.value, permissions: chosen, password: pw.value });
+      pw.value = ''; if (!x.ok) { msg.className = 'banner bad'; msg.textContent = errText(x.j); return; }
+      msg.className = 'banner good'; msg.textContent = 'تمت إضافة ' + x.j.staff.username + '.'; showSecret('مفتاح المصادقة الثنائية لـ ' + x.j.staff.username, x.j.mfa); u.value = ''; n.value = ''; load();
+    };
+    load();
+    return h('section', { class: 'card' }, h('h2', null, 'الموظفون والوكلاء والصلاحيات'), h('p', { class: 'help' }, 'العمليات المالية وأسعار الصرف وإدارة الموظفين للمدير الرئيسي فقط. المصادقة الثنائية إجبارية لكل موظف.'),
+      h('div', { class: 'grid' }, u, n, pw, role), perms, add, msg, secretBox, list);
+  }
+  function securityCard() {
+    const msg = h('p', { role: 'status' });
+    if (ME && ME.role === 'super_admin') {
+      const b = h('button', { type: 'button', class: 'ghost' }, 'إنهاء كل جلسات المدير الرئيسي (على كل الأجهزة)');
+      b.onclick = async () => { if (!confirm('سيتم تسجيل خروجك من كل الأجهزة. متابعة؟')) return; const x = await api('staff/revoke-sessions', { owner: true }); if (x.ok) location.assign('/#/profile'); else { msg.className = 'banner bad'; msg.textContent = errText(x.j); } };
+      return h('section', { class: 'card' }, h('h2', null, 'الأمان'), b, msg);
+    }
+    const cur = h('input', { type: 'password', autocomplete: 'current-password', placeholder: 'كلمة المرور الحالية' }), nw = h('input', { type: 'password', autocomplete: 'new-password', placeholder: 'كلمة المرور الجديدة (16 حرفاً على الأقل)' }), go = h('button', { type: 'button' }, 'تغيير كلمة المرور');
+    go.onclick = async () => { const x = await api('session/password', { currentPassword: cur.value, newPassword: nw.value }); cur.value = ''; nw.value = ''; msg.className = x.ok ? 'banner good' : 'banner bad'; msg.textContent = x.ok ? 'تم تغيير كلمة المرور وإنهاء جلساتك الأخرى.' : errText(x.j); };
+    return h('section', { class: 'card' }, h('h2', null, 'الأمان'), h('div', { class: 'grid' }, cur, nw), go, msg);
+  }
+  const logoutBtn = () => { const b = h('button', { type: 'button', class: 'ghost' }, 'تسجيل الخروج'); b.onclick = async () => { await api('session/logout', {}); location.assign('/#/profile'); }; return b; };
+  // Owner extras shown under the existing rates screens; staff get only the cards their permissions allow.
+  const centralCards = () => [can('staff.manage') ? staffCard() : null, can('bookings.read') ? bookingsCard() : null, can('reports.read') ? reportsCard() : null,
+    can('audit.read') ? auditCard() : null, can('notifications.read') ? notificationsCard() : null, can('system.read') ? systemCard() : null, securityCard()].filter(Boolean);
+  function staffView() {
+    app.replaceChildren(...[h('div', { class: 'row' }, h('h1', null, 'لوحة الإدارة المركزية — Miri Iran'), h('div', null, h('span', { class: 'muted' }, (ME.displayName || ME.user) + ' · ' + (ROLE_AR[ME.role] || ME.role) + ' '), logoutBtn())),
+      can('reports.read') ? operationsCard() : null, can('customers.read') ? customersCard() : null].concat(centralCards()).filter(Boolean));
+  }
+
   async function mainView(user) {
     const r = await api('rates'); if (r.status === 401) return loginView('انتهت الجلسة. سجّل الدخول من جديد.'); if (!r.ok) {
       if (!window.MI_UNIFIED_CANDIDATE) return loginView(errText(r.j));
       const logout=h('button',{type:'button',class:'ghost'},'تسجيل الخروج');
-      logout.onclick=async()=>{await api('logout',{});location.assign('/#/profile');};
-      app.replaceChildren(h('div',{class:'row'},h('h1',null,'لوحة الإدارة المركزية — Miri Iran'),logout),h('p',{class:'err'},'أسعار العملات غير متاحة: '+errText(r.j)),operationsCard(),customersCard());
+      logout.onclick=async()=>{await api('session/logout',{});location.assign('/#/profile');};
+      app.replaceChildren(...[h('div',{class:'row'},h('h1',null,'لوحة الإدارة المركزية — Miri Iran'),logout),h('p',{class:'err'},'أسعار العملات غير متاحة: '+errText(r.j)),operationsCard(),customersCard()].concat(centralCards()));
       return;
     }
     const d = r.j, cur = d.current, inputs = {}, errBox = {};
@@ -152,7 +229,7 @@
     api('history?limit=30').then(hr => { if (!hr.ok) return; const t = h('table', null, h('tr', null, ['التاريخ', 'المسؤول', 'الدينار شراء/بيع', 'التومان شراء/بيع', 'عمولة شحن/تحويل'].map(x => h('th', null, x))));
       hr.j.history.forEach(e => { const a = e.after; t.append(h('tr', null, h('td', null, fmtDate(e.at)), h('td', null, e.by), h('td', null, h('span', { class: 'ltr' }, fmtNum(a.buy.IQD) + ' / ' + fmtNum(a.sell.IQD))), h('td', null, h('span', { class: 'ltr' }, fmtNum(a.buy.IRT) + ' / ' + fmtNum(a.sell.IRT))), h('td', null, h('span', { class: 'ltr' }, a.fees.fundingPct + '% / ' + a.fees.exchangePct + '%')))); });
       hist.replaceChildren(hr.j.history.length ? t : h('p', { class: 'muted' }, 'لا يوجد سجل بعد.')); });
-    const out = h('button', { class: 'ghost', type: 'button' }, 'تسجيل الخروج'); out.onclick = async () => { await api('logout', {}); if(window.MI_UNIFIED_CANDIDATE) location.assign('/#/profile'); else loginView(''); };
+    const out = h('button', { class: 'ghost', type: 'button' }, 'تسجيل الخروج'); out.onclick = async () => { if (window.MI_UNIFIED_CANDIDATE) { await api('session/logout', {}); location.assign('/#/profile'); } else { await api('logout', {}); loginView(''); } };
     app.replaceChildren(...[
       h('div', { class: 'row' }, h('h1', null, window.MI_UNIFIED_CANDIDATE ? 'لوحة الإدارة المركزية — Miri Iran' : 'إدارة أسعار الصرف'), h('div', null, h('span', { class: 'muted' }, user + ' '), out)),
       window.MI_UNIFIED_CANDIDATE ? operationsCard() : null,
@@ -162,10 +239,10 @@
       h('section', { class: 'card' }, preview, h('div', { class: 'row' }, save), saveMsg),
       h('section', { class: 'card' }, h('h2', null, 'سجل تغييرات الأسعار'), hist),
       customersCard(), mailboxCard(),
-      window.AdminWallets && window.MIWM ? AdminWallets.mount({ onLoggedOut: () => loginView('انتهت الجلسة. سجّل الدخول من جديد.') }) : null].filter(Boolean)); // filter: a null child would be printed as the text "null"
+      window.AdminWallets && window.MIWM ? AdminWallets.mount({ onLoggedOut: () => loginView('انتهت الجلسة. سجّل الدخول من جديد.') }) : null].concat(window.MI_UNIFIED_CANDIDATE ? centralCards() : []).filter(Boolean)); // filter: a null child would be printed as the text "null"
     Object.values(inputs).forEach(i => { i.oninput = () => { clearTimeout(timer); timer = setTimeout(doPreview, 450); }; }); // attached after the fields exist
     doPreview();
   }
-  async function boot() { const me = await api('me'); if (me.ok) return mainView(me.j.user); if (me.status === 503) return loginView('الدخول غير مُعدّ على الخادم بعد. راجع إعدادات Render.'); loginView(''); }
+  async function boot() { const me = await api('me'); if (me.ok && window.MI_UNIFIED_CANDIDATE) { ME = me.j; return ME.role === 'super_admin' ? mainView(ME.user) : staffView(); } if (me.ok) return mainView(me.j.user); if (me.status === 503) return loginView('الدخول غير مُعدّ على الخادم بعد. راجع إعدادات Render.'); loginView(''); }
   boot();
 })();

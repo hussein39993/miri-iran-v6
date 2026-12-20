@@ -2,7 +2,10 @@ PG18.7 live test_accounts_live exit 0 | ALL 34 LIVE TESTS PASSED
 PG18.7 live test_wallet_live exit 0 | ALL 52 LIVE WALLET CHECKS PASSED
 PG18.7 live test_booking_live exit 0 | ALL 36 LIVE BOOKING CHECKS PASSED
 PG18.7 live test_booking_m2_live exit 0 | ALL 38 LIVE BOOKING M2 CHECKS PASSED
-PG18.7 unified-postgres exit 0 # pass 1 # fail 0 
-PG18.7 staff-live exit 0 # pass 1 # fail 0 
-test:all: 23/23 suites PASSED (docs/test-logs/r6.3/test-all.log)
-Mutation checks on tests/live/test_staff_live.js: disabling permission check / TOTP replay guard / owner revocation epoch / revoke-on-reduce / owner MFA -> each makes the suite FAIL (then restored: PASS)
+PG18.7 unified_postgres exit 0 # pass 1 # fail 0 # skipped 0 
+PG18.7 staff_live exit 0 # pass 1 # fail 0 # skipped 0 
+PG18.7 staff_browser_live exit 0 # pass 1 # fail 0 # skipped 0 
+test:all: 23/23 suites PASSED, 0 skipped (test-all.log; suite logs in docs/test-logs/NN-*.log)
+Mutation checks (each made its suite FAIL, then restored -> PASS): staff permission check, TOTP replay guard, owner session epoch, revoke-on-reduce, owner MFA (test_staff_live); staff card shown to everyone (test_staff_browser_live)
+Environment: Node v22.23.5; PostgreSQL 18.7 (embedded-postgres npm build) 127.0.0.1:5434 and 16.15 :5433, local and isolated; Google Chrome for Testing 158.0.8127.107; Playwright 1.66.1; 2026-12-20T23:36:32Z
+NOT proven here: GitHub Actions run, real Render database, real Neon project, production deployment.
