@@ -18,8 +18,12 @@ const FIX_FILES = ['server/db/pool.js', 'tests/live/test_accounts_live.js', 'tes
 let n = 0, fails = 0; const ok = (name, c, x) => { n++; if (!c) { fails++; console.log('FAIL', name, x === undefined ? '' : x); } };
 const sha = f => crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex');
 const changed = [];
+// Retired on purpose (owner decision R6.3, docs/KEEP-WARM-DECISION.md): must stay ABSENT; re-adding it fails the guard.
+const RETIRED = new Set(['.github/workflows/keep-warm.yml']);
 for (const [rel, h] of Object.entries(man)) {
-  const f = path.join(ROOT, rel); ok('file still exists: ' + rel, fs.existsSync(f)); if (!fs.existsSync(f)) continue;
+  const f = path.join(ROOT, rel);
+  if (RETIRED.has(rel)) { ok('retired file stays absent: ' + rel, !fs.existsSync(f)); continue; }
+  ok('file still exists: ' + rel, fs.existsSync(f)); if (!fs.existsSync(f)) continue;
   if (sha(f) !== h) { changed.push(rel); ok('modified file is on the documented list: ' + rel, ALLOWED_MODIFIED.has(rel)); if (PR2[rel]) ok('PR #2 file is exactly the pinned candidate version: ' + rel, sha(f) === PR2[rel]); }
 }
 ok('migrations 0001-0004 are byte-identical', Object.keys(man).filter(k => /^server\/db\/migrations\/000[1-4]_/.test(k)).length >= 4 && Object.keys(man).filter(k => /^server\/db\/migrations\/000[1-4]_/.test(k)).every(k => !changed.includes(k)));

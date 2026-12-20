@@ -1,6 +1,6 @@
 # .github/workflows/keep-warm.yml — investigation and proposed decision
 
-Status: **proposal, waiting for owner approval. The preservation test is NOT changed.**
+Status: **APPROVED by the owner (R6.3, 2026-12-21) and applied** in tests/test_preservation.js (157 checks, file must stay absent).
 It still reports exactly one failure: `file still exists: .github/workflows/keep-warm.yml`.
 
 ## Search (2026-12-21)
