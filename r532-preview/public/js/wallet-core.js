@@ -121,7 +121,7 @@
     if (!(maxUSD > 0)) bad('maxUSD', 'invalid'); else if (minUSD >= 0.01 && maxUSD <= minUSD) bad('maxUSD', 'range');
     const hours = parseDecimal(inp.validHours, 0, 3); if (!(hours >= 1 && hours <= 168)) bad('validHours', 'range');
     FOREIGN.forEach(c => { const b = v['buy' + c], s = v['sell' + c]; if (b > 0 && s > 0) { if (b > s) bad('buy' + c, 'buyAboveSell'); else if (s / b > 1.25) bad('sell' + c, 'spreadTooWide'); } });
-    if (!errors.length && prev && !inp.confirmLargeChange) RATE_FIELDS.forEach(([f, k, c]) => { const old = prev[k] && prev[k][c]; if (old > 0 && Math.abs(v[f] - old) / old > 0.10) bad(f, 'largeChange'); });
+    if (!errors.length && prev && inp.confirmLargeChange !== true) RATE_FIELDS.forEach(([f, k, c]) => { const old = prev[k] && prev[k][c]; if (old > 0 && Math.abs(v[f] - old) / old > 0.10) bad(f, 'largeChange'); });
     if (errors.length) return { ok: false, errors };
     return { ok: true, errors: [], doc: { per: PER, buy: { IQD: v.buyIQD, IRT: v.buyIRT }, sell: { IQD: v.sellIQD, IRT: v.sellIRT }, fees: { fundingPct, exchangePct }, limits: { minUSD, maxUSD }, hours, validFrom: iso(nowMs), validUntil: iso(nowMs + hours * 3600000), updatedAt: iso(nowMs), updatedBy: String(user || '') } };
   }

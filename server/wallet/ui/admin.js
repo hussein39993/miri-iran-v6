@@ -17,6 +17,11 @@
   const pairLine = d => { let r = d.rate, left; if (d.from === 'USD') left = '100 USD = ' + fmtNum(r * 100) + ' ' + d.to; else if (d.to === 'USD') left = fmtNum(100 / r) + ' ' + d.from + ' = 100 USD'; else { let b = 1; while (r < 1 && b < 1e6) { b *= 1000; r *= 1000; } left = fmtNum(b) + ' ' + d.from + ' = ' + fmtNum(Math.round(r * 1e6) / 1e6) + ' ' + d.to; } return left; };
 
   function loginView(msg) {
+    if (window.MI_UNIFIED_CANDIDATE) {
+      const a = h('a', {href:'/#/profile'}, 'صفحة الدخول الموحدة');
+      app.replaceChildren(h('section',{class:'card'},h('p',{role:'status'},msg || 'سجّل الدخول إلى حسابك.'),a));
+      return;
+    }
     const u = h('input', { id: 'u', autocomplete: 'username', value: 'admin' }), p = h('input', { id: 'p', type: 'password', autocomplete: 'current-password' }), out = h('p', { class: 'err', role: 'alert' }, msg || '');
     const go = h('button', { type: 'submit' }, 'دخول');
     const f = h('form', null, h('h1', null, 'لوحة إدارة أسعار الصرف'), h('p', { class: 'muted' }, 'للمسؤول فقط.'), h('label', { for: 'u' }, 'اسم المستخدم'), u, h('label', { for: 'p' }, 'كلمة المرور'), p, out, go);
@@ -59,8 +64,63 @@
     return h('section', { class: 'card' }, h('div', { class: 'row' }, h('h2', null, 'صندوق البريد التجريبي'), reload), h('p', { class: 'help' }, 'روابط التفعيل واستعادة كلمة المرور تظهر هنا في النسخة التجريبية فقط. لا تُرسل رسائل حقيقية.'), list);
   }
 
+  function operationsCard() {
+    const body=h('div'), vpn=h('div'), reload=h('button',{type:'button',class:'ghost'},'تحديث البيانات');
+    const table=(rows,cols)=>{
+      if(!rows.length)return h('p',{class:'muted'},'لا توجد سجلات.');
+      const head=h('tr',null,cols.map(([k,l])=>h('th',null,l)));
+      const cells=rows.map(r=>h('tr',null,cols.map(([k,l])=>h('td',null,h('span',{class:'ltr'},String(r[k]??'—'))))));
+      return h('table',null,head,cells);
+    };
+    const section=(label,record,cols)=>h('section',{class:'card'},h('h3',null,label),record.available?table(record.rows,cols):h('p',{class:'muted'},'البيانات غير متاحة أو الوحدة غير مفعّلة.'));
+    async function load() {
+      try {
+        const r=await api('operations');
+        if(r.status===401)return loginView('انتهت الجلسة.');
+        if(!r.ok){body.replaceChildren(h('p',{class:'err'},errText(r.j)));return;}
+        const d=r.j;
+        body.replaceChildren(
+          h('p',{class:'banner warn'},'بيئة اختبار فقط — لا حجز مباشر أو دفع أو اشتراك VPN حقيقي.'),
+          h('p',{class:'muted'},'قاعدة الحسابات: '+d.accounts+' · البريد: '+d.mailMode),
+          section('حجوزات الطيران التجريبية (عرض فقط)',d.bookings,[['booking_no','رقم الحجز'],['status','الحالة'],['mode','الوضع'],['total_toman','المبلغ بالتومان'],['created_at','التاريخ']]),
+          h('section',{class:'card'},h('h3',null,'حجوزات الفنادق'),h('p',{class:'muted'},'إدارة الفنادق والحجز المباشر غير متاحة.')),
+          section('ملخص المحافظ التجريبية',d.financial,[['wallets','المحافظ'],['available_toman','متاح'],['reserved_toman','محجوز'],['pending_toman','معلق']]),
+          h('section',{class:'card'},h('h3',null,'مزودو الخدمات وحالة API'),
+            ...Object.entries(d.providers).map(([name,v])=>h('p',null,name+': '+Object.entries(v).map(([k,val])=>k+'='+String(val)).join(' · ')))),
+          section('الإشعارات التجريبية',d.notifications,[['messages','رسائل صندوق الاختبار']]),
+          section('سجل العمليات',d.audit,[['id','الرقم'],['at','التاريخ'],['actor_type','الفاعل'],['action','العملية'],['entity_type','النوع']])
+        );
+        const v=await api('vpn/packages');
+        if(!v.ok){vpn.replaceChildren(h('p',{class:'err'},errText(v.j)));return;}
+        vpn.replaceChildren(h('h3',null,'إدارة أسعار باقات VPN'),h('p',{class:'muted'},'تعديل أسعار العرض فقط. البيع والتفعيل غير متاحين.'));
+        if(!v.j.configured){vpn.append(h('p',{class:'banner warn'},'جدول الباقات غير مهيأ.'));return;}
+        for(const p of v.j.packages){
+          const iq=h('input',{type:'number',min:'1',max:'1000000000',step:'1',value:p.iqd??'', 'aria-label':'دينار عراقي'});
+          const it=h('input',{type:'number',min:'1',max:'1000000000',step:'1',value:p.toman??'', 'aria-label':'تومان'});
+          const msg=h('p',{role:'status'}),save=h('button',{type:'button'},'حفظ السعر');
+          save.onclick=async()=>{
+            if(!confirm('حفظ سعر هذه الباقة للعرض؟ البيع يبقى معطلاً.'))return;
+            save.disabled=true;
+            try{const x=await api('vpn/packages',{months:p.months,iqd:iq.value===''?null:Number(iq.value),toman:it.value===''?null:Number(it.value)});
+              msg.textContent=x.ok?'تم الحفظ في قاعدة البيانات.':errText(x.j);
+            }catch{msg.textContent='تعذّر الاتصال.';}finally{save.disabled=false;}
+          };
+          vpn.append(h('div',{class:'card'},h('strong',null,p.months+' شهر'),h('div',{class:'grid'},h('label',null,'IQD',iq),h('label',null,'IRT',it),save),msg));
+        }
+      }catch{body.replaceChildren(h('p',{class:'err'},'تعذّر تحميل بيانات الإدارة.'));}
+    }
+    reload.onclick=load;load();
+    return h('section',{class:'card'},h('div',{class:'row'},h('h2',null,'إدارة العمليات المركزية'),reload),body,vpn);
+  }
+
   async function mainView(user) {
-    const r = await api('rates'); if (r.status === 401) return loginView('انتهت الجلسة. سجّل الدخول من جديد.'); if (!r.ok) return loginView(errText(r.j));
+    const r = await api('rates'); if (r.status === 401) return loginView('انتهت الجلسة. سجّل الدخول من جديد.'); if (!r.ok) {
+      if (!window.MI_UNIFIED_CANDIDATE) return loginView(errText(r.j));
+      const logout=h('button',{type:'button',class:'ghost'},'تسجيل الخروج');
+      logout.onclick=async()=>{await api('logout',{});location.assign('/#/profile');};
+      app.replaceChildren(h('div',{class:'row'},h('h1',null,'لوحة الإدارة المركزية — Miri Iran'),logout),h('p',{class:'err'},'أسعار العملات غير متاحة: '+errText(r.j)),operationsCard(),customersCard());
+      return;
+    }
     const d = r.j, cur = d.current, inputs = {}, errBox = {};
     const status = h('div', { class: 'banner ' + (d.status === 'ok' ? 'good' : 'warn'), role: 'status' },
       d.status === 'ok' ? 'الأسعار الحالية سارية. آخر تحديث: ' + fmtDate(cur.updatedAt) + ' بواسطة ' + (cur.updatedBy || '—') + '. تنتهي: ' + fmtDate(cur.validUntil) : d.status === 'expired' ? 'الأسعار منتهية. التحويلات متوقفة عند الزبائن حتى تنشر أسعاراً جديدة.' : 'لم يتم نشر أسعار بعد. التحويلات متوقفة عند الزبائن.');
@@ -92,9 +152,10 @@
     api('history?limit=30').then(hr => { if (!hr.ok) return; const t = h('table', null, h('tr', null, ['التاريخ', 'المسؤول', 'الدينار شراء/بيع', 'التومان شراء/بيع', 'عمولة شحن/تحويل'].map(x => h('th', null, x))));
       hr.j.history.forEach(e => { const a = e.after; t.append(h('tr', null, h('td', null, fmtDate(e.at)), h('td', null, e.by), h('td', null, h('span', { class: 'ltr' }, fmtNum(a.buy.IQD) + ' / ' + fmtNum(a.sell.IQD))), h('td', null, h('span', { class: 'ltr' }, fmtNum(a.buy.IRT) + ' / ' + fmtNum(a.sell.IRT))), h('td', null, h('span', { class: 'ltr' }, a.fees.fundingPct + '% / ' + a.fees.exchangePct + '%')))); });
       hist.replaceChildren(hr.j.history.length ? t : h('p', { class: 'muted' }, 'لا يوجد سجل بعد.')); });
-    const out = h('button', { class: 'ghost', type: 'button' }, 'تسجيل الخروج'); out.onclick = async () => { await api('logout', {}); loginView(''); };
+    const out = h('button', { class: 'ghost', type: 'button' }, 'تسجيل الخروج'); out.onclick = async () => { await api('logout', {}); if(window.MI_UNIFIED_CANDIDATE) location.assign('/#/profile'); else loginView(''); };
     app.replaceChildren(...[
-      h('div', { class: 'row' }, h('h1', null, 'إدارة أسعار الصرف'), h('div', null, h('span', { class: 'muted' }, user + ' '), out)),
+      h('div', { class: 'row' }, h('h1', null, window.MI_UNIFIED_CANDIDATE ? 'لوحة الإدارة المركزية — Miri Iran' : 'إدارة أسعار الصرف'), h('div', null, h('span', { class: 'muted' }, user + ' '), out)),
+      window.MI_UNIFIED_CANDIDATE ? operationsCard() : null,
       store, status,
       h('section', { class: 'card' }, h('h2', null, 'الأسعار (لكل 100 دولار)'), h('p', { class: 'help' }, 'يجب أن يكون سعر الشراء أقل من أو يساوي سعر البيع.'), h('div', { class: 'grid' }, FIELDS.map(fieldEl))),
       h('section', { class: 'card' }, h('h2', null, 'العمولات والحدود'), h('div', { class: 'grid' }, FIELDS2.map(fieldEl))),

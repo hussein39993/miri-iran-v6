@@ -34,7 +34,11 @@
     "test:booking": "node tests/test_booking_domain.js",
     "test:booking-live": "node tests/live/test_booking_live.js",
     "test:fix": "node tests/test_fix_stage3b.js && node tests/test_local_chrome_config.js && node tests/test_stage3b_polish.js",
-    "test:all": "node tools/run-all-tests.js"
+    "test:all": "node tools/run-all-tests.js",
+    "start:candidate": "node server/candidate.js",
+    "test:unified": "node --test tests/test_unified_candidate.js tests/test_admin_provision.js",
+    "admin:provision": "node tools/provision-admin.js",
+    "test:unified-postgres": "node --test tests/live/test_unified_postgres.js"
   },
   "dependencies": {
     "pg": "^8.13.0"

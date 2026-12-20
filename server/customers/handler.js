@@ -73,10 +73,42 @@ function createAccountsHandler(o = {}) {
       if (p === '/api/admin/sandbox/outbox') { needMethod(req, 'GET'); return ctx.json(res, 200, await wrap(() => service.adminOutbox(u.searchParams.get('limit')))), true; }
       throw new AppError(404, 'NOT_FOUND', 'Unknown API route.');
     }
+    // Candidate unified entrypoint: server, not a client-supplied role, selects the identity store.
+    if (p === '/api/auth/unified-login' && o.unifiedLogin) {
+      needMethod(req, 'POST');
+      if (!adminAuth) throw new AppError(503, 'AUTH_UNAVAILABLE', 'Authentication is unavailable.');
+      adminAuth.csrf(req);
+      const b = await body(req, ctx);
+      if (typeof b.identifier !== 'string' || !b.identifier.trim() || b.identifier.length > 254 ||
+          typeof b.password !== 'string' || !b.password || b.password.length > 128)
+        throw new AppError(401, 'INVALID_CREDENTIALS', 'Wrong username or password.');
+      const identifier = b.identifier.trim();
+      // Reserved identity: never fall through to a customer login on an admin failure.
+      if (identifier.toLowerCase() === String(adminAuth.user).toLowerCase()) {
+        if (!adminAuth.configured) throw new AppError(503, 'ADMIN_NOT_CONFIGURED', 'Admin login is not configured.');
+        const a = await adminAuth.login(identifier, b.password, ctx.ip);
+        res.setHeader('Set-Cookie', adminAuth.setCookie(req, a.token, a.exp));
+        ctx.json(res, 200, { role: 'admin', user: a.user, expiresAt: new Date(a.exp).toISOString() });
+        return true;
+      }
+      need();
+      const result = await wrap(() => service.login(res, c, { email: identifier, password: b.password }));
+      // A successful customer login must not leave a previously signed-in admin session active in this browser.
+      res.setHeader('Set-Cookie', adminAuth.clearCookie(req));
+      ctx.json(res, 200, { ...result, role: 'customer' });
+      return true;
+    }
     need();
     const send = r => { ctx.json(res, 200, r); return true; };
     switch (p) {
-      case '/api/auth/register': needMethod(req, 'POST'); return send(await wrap(async () => service.register(res, c, await body(req, ctx))));
+      case '/api/auth/register': {
+        needMethod(req, 'POST');
+        const b = await body(req, ctx);
+        if (o.unifiedLogin && adminAuth && typeof b.email === 'string' &&
+          b.email.normalize('NFKC').trim().toLowerCase() === String(adminAuth.user).toLowerCase())
+          throw new AppError(400, 'VALIDATION', 'Some values are not valid.', { email: 'invalid' });
+        return send(await wrap(() => service.register(res, c, b)));
+      }
       case '/api/auth/verify-email': needMethod(req, 'POST'); return send(await wrap(async () => service.verifyEmail(res, c, await body(req, ctx))));
       case '/api/auth/resend-verification': needMethod(req, 'POST'); return send(await wrap(async () => service.resendVerification(res, c, await body(req, ctx))));
       case '/api/auth/login': needMethod(req, 'POST'); return send(await wrap(async () => service.login(res, c, await body(req, ctx))));

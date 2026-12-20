@@ -99,7 +99,7 @@
     const cabin = String(f.cabin) === '1' ? 'BUSINESS' : 'ECONOMY';
     const query={adult:a,child:c,infant:i,tripType:f.trip==='round'?'RETURN':'ONE_WAY',cabin,legs:[{origin:f.from,destination:f.to,date:f.date}]};
     if(f.trip==='round')query.legs.push({origin:f.to,destination:f.from,date:f.ret});
-    const response=await fetch('/api/sandbox/flight/search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(query),credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(30000)});
+    const response=await fetch('/api/sandbox/flight/search',{method:'POST',headers:{'Content-Type':'application/json',...(window.MI_UNIFIED_CANDIDATE ? {'X-Miri-Admin':'1'} : {})},body:JSON.stringify(query),credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(30000)});
     const result=await response.json();
     if(!response.ok||!result.ok||result.testMode!==true||result.source!=='snapptrip-sandbox'){
       const lang=document.documentElement.lang||'ar';

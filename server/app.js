@@ -14,6 +14,7 @@ const { createLedgerHandler } = require('./ledger/handler'); // Stage 3B: wallet
 const { createLedgerService } = require('./ledger/service'); // used only for the registration hook (provision)
 const { repo: ledgerRepo } = require('./ledger/repo');
 const { createRechargeHandler } = require('./recharge/handler'); // read-only recharge catalog (no recharge, payment or wallet)
+const { createOpsHandler } = require('./ops/handler');
 const BUILD = '2026-11-28-wallet-3b-part1'; // shown by /api/health so you can confirm which version Render is running
 const ROOT = path.resolve(__dirname, '..');
 const STATIC_OK = /^\/(index\.html|styles\.css|wallet\.css|js\/[A-Za-z0-9_.-]+\.js)$/; // allowlist: nothing else is ever served
@@ -21,6 +22,7 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=u
 const SEC = { 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer' };
 
 function createApp(cfg, deps = {}) {
+  const candidate = deps.candidate === true;
   const logger = deps.logger || createLogger(), mapping = deps.mapping || JSON.parse(fs.readFileSync(path.join(__dirname, 'charter724', 'mapping.json'), 'utf8'));
   const c724 = deps.charter724 || new Charter724Adapter({ cfg, mapping, fetchImpl: deps.fetchImpl, logger, now: deps.now });
   const problems = liveProblems(cfg, c724.isConfigured()), liveReady = cfg.mode === 'live' && problems.length === 0;
@@ -29,9 +31,10 @@ function createApp(cfg, deps = {}) {
   const wallet = deps.walletHandler || createWalletHandler({ logger });
   // Registration hook: the wallet is created inside the registration transaction (provision only needs the transaction client).
   const walletHook = { provision: (c, customerId, ctx) => createLedgerService({ db: null, repo: ledgerRepo, cfg: {}, logger }).provision(c, customerId, ctx) };
-  const accounts = deps.accountsHandler || createAccountsHandler({ logger, adminAuth: wallet.auth, wallets: deps.walletHook || walletHook });
+  const accounts = deps.accountsHandler || createAccountsHandler({ logger, adminAuth: wallet.auth, wallets: deps.walletHook || walletHook, unifiedLogin: candidate });
   const bookings = deps.bookingHandler || createBookingHandler({ logger, accounts, ...(deps.bookingOptions || {}) });
   const ledger = deps.ledgerHandler || createLedgerHandler({ logger, accounts, adminAuth: wallet.auth, ...(deps.ledgerOptions || {}) });
+  const ops = candidate ? createOpsHandler({ accounts, adminAuth: wallet.auth, liveReady, c724, sandbox: deps.sandboxSearch, env: deps.env || process.env }) : null;
   const isAdminPath = u => /^\/(admin(\/|$|\?)|api\/admin\/)/.test(u); // admin is same-origin only: it never gets CORS headers
   // Behind Render's proxy every visitor shares the proxy's IP, so the rate limit would be shared by ALL visitors. On Render (or TRUST_PROXY=true) use the visitor IP from X-Forwarded-For.
   const trustProxy = deps.trustProxy !== undefined ? deps.trustProxy : (process.env.TRUST_PROXY === 'true' || process.env.RENDER === 'true');
@@ -53,9 +56,17 @@ function createApp(cfg, deps = {}) {
   }
   async function route(req, res) {
     const u = new URL(req.url, 'http://x'), p = u.pathname, m = req.method;
-    if (m === 'GET' && wallet.serveUi(p, res)) return; // /admin page (fixed 3-file allowlist)
+    if (m === 'GET' && wallet.serveUi(p, res, candidate)) return; // /admin page (fixed 3-file allowlist)
     if (p.startsWith('/api/')) {
       if (limited(clientIp(req))) { res.setHeader('Retry-After', '60'); throw new AppError(429, 'RATE_LIMITED', 'Too many requests. Try again in a minute.'); }
+      if (candidate && p === '/api/admin/login') throw new AppError(404, 'USE_UNIFIED_LOGIN', 'Use the unified sign-in page.');
+      if (candidate && p === '/api/health' && m === 'GET') return json(res, 200, { ok: true, build: 'unified-admin-candidate', mode: 'sandbox-candidate', database: accounts.state.status, productionBookings: false, payments: false, vpnSales: false });
+      if (candidate && p === '/api/sandbox/flight/search' && m === 'POST' && deps.sandboxSearch) {
+        wallet.auth.csrf(req); // requires a custom same-origin header, never allows cross-site request
+        const q = await readJson(req), r = await deps.sandboxSearch.search(q);
+        return json(res, r.status, r.body);
+      }
+      if (ops && ops.owns(p)) { if (await ops.handle(req, res, { json, readJson, ip: clientIp(req) })) return; }
       if (p === '/api/health' && m === 'GET') return json(res, 200, { ok: true, build: BUILD, cors: true, mode: cfg.mode, liveFlights: liveReady, providerConfigured: c724.isConfigured() });
       if (p === '/api/config' && m === 'GET') return json(res, 200, { mode: cfg.mode, liveFlights: liveReady, notice: liveReady ? 'live' : 'demo', ...(cfg.mode === 'live' && !liveReady ? { liveUnavailableReasons: problems.map(x => x.replace(/=.*/, '')) } : {}) });
       if (p === '/api/flights/search') {
@@ -95,13 +106,34 @@ function createApp(cfg, deps = {}) {
       }
       throw new AppError(404, 'NOT_FOUND', 'Unknown API route.');
     }
+    if (candidate && cfg.serveStatic && m === 'GET') {
+      const rel = p === '/' ? '/index.html' : p;
+      const root = path.join(ROOT, 'r532-preview', 'public');
+      // Static allowlist only (no source files, environment variables, or traversal).
+      if (STATIC_OK.test(rel) || /^\/img\/hero\/imam-reza-dome-(480|800|1280|1920)\.(avif|webp|jpg)$/.test(rel)) {
+        const f = path.join(root, rel);
+        if (fs.existsSync(f)) {
+          const ext = path.extname(f), type = MIME[ext] || ({'.jpg':'image/jpeg','.webp':'image/webp','.avif':'image/avif'})[ext];
+          if (rel === '/index.html') {
+            const html=fs.readFileSync(f,'utf8').replace('معاينة R5.3.2 • SnappTrip Sandbox • للعرض فقط — لا تدخل بيانات شخصية ولا تُجرِ دفعات أو حجوزات.', 'بيئة اختبار الحسابات والإدارة • استخدم بيانات اختبار فقط — لا حجز تجاري أو دفع حقيقي.');
+            res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-store', ...SEC }); return res.end(html);
+          }
+          if (rel === '/js/preview-mode-r532.js') {
+            res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-store', ...SEC });
+            return res.end(fs.readFileSync(f, 'utf8') + '\nwindow.MI_UNIFIED_CANDIDATE = true;\n');
+          }
+          res.writeHead(200, { 'Content-Type': type, ...SEC, 'Cache-Control': 'no-store' }); return fs.createReadStream(f).pipe(res);
+        }
+      }
+      throw new AppError(404, 'NOT_FOUND', 'Not found.');
+    }
     if (cfg.serveStatic && m === 'GET') {
       const rel = p === '/' ? '/index.html' : p;
       if (STATIC_OK.test(rel)) { const f = path.join(ROOT, rel); if (f.startsWith(ROOT) && fs.existsSync(f)) { res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream', ...SEC }); return fs.createReadStream(f).pipe(res); } }
     }
     throw new AppError(404, 'NOT_FOUND', 'Not found.');
   }
-  const handler = (req, res) => { if (!isAdminPath(req.url) && cors.apply(req, res)) return; route(req, res).catch(e => {
+  const handler = (req, res) => { if (!isAdminPath(req.url) && !(candidate && /^\/api\/(auth\/unified-login|sandbox\/flight\/search)(?:\?|$)/.test(req.url)) && cors.apply(req, res)) return; route(req, res).catch(e => {
     const err = e instanceof AppError ? e : new AppError(500, 'INTERNAL_ERROR', 'Unexpected server error.');
     if (!(e instanceof AppError)) logger.error('unhandled error', { name: e && e.name, message: e && e.message });
     if (!res.headersSent) json(res, err.status, toBody(err));
