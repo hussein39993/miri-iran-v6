@@ -23,5 +23,7 @@ const app = createApp(cfg, { candidate: true, logger, sandboxSearch: createSandb
 (async () => {
   const state = await app.accounts.init();
   if (state.status !== 'ready') throw Error('Candidate PostgreSQL account schema not ready.');
+  const staff = app.staff ? await app.staff.init() : { ready: false };   // R6.3: staff access needs migration 0007 (npm run db:migrate-ops); without it only the owner can sign in
+  if (!staff.ready) logger.info('Staff access not migrated yet: owner sign-in only');
   http.createServer(app.handler).listen(cfg.port, cfg.host, () => logger.info('Miri unified admin sandbox candidate ready'));
 })().catch(() => { console.error('Candidate failed readiness checks. See secure staging logs.'); process.exit(1); });

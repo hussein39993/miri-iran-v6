@@ -11,7 +11,8 @@ const SUITES = [['01-accounts', 'tests/test_accounts.js', false], ['02-airport-c
   ['12-fix-stage3b-regression', 'tests/test_fix_stage3b.js', false], ['13-local-chrome-config', 'tests/test_local_chrome_config.js', false], ['14-stage3b-polish', 'tests/test_stage3b_polish.js', false], ['15-stage3c-booking-domain', 'tests/test_booking_domain.js', false], ['16-stage3c-m2-booking-service', 'tests/test_booking_m2.js', false],
   // R6.2 (node:test suites)
   ['17-unified-login', 'tests/test_unified_candidate.js', true, true], ['18-admin-provision', 'tests/test_admin_provision.js', false, true], ['19-client-ip-security', 'tests/test_client_ip.js', false, true],
-  ['20-rates-confirmation', 'tests/test_rates_confirm.js', false, true], ['21-allowlist-enforcement', 'tests/test_allowlist_enforcement.js', false, true], ['22-db-backup', 'tests/test_db_backup.js', false, true]];
+  ['20-rates-confirmation', 'tests/test_rates_confirm.js', false, true], ['21-allowlist-enforcement', 'tests/test_allowlist_enforcement.js', false, true], ['22-db-backup', 'tests/test_db_backup.js', false, true],
+  ['23-staff-access-unit', 'tests/test_staff_unit.js', false, true]];
 const lines = ['Miri Iran V6 - Stage 3B Part 2 - test run', 'Started: ' + new Date().toISOString(), 'Node ' + process.version + ' on ' + os.platform() + ' ' + os.release(), ''];
 // Optional: MIRI_LOCAL_CHROME=1 or CHROME_PATH=<chrome.exe> makes the browser suites use the installed Chrome (tools/playwright-local-chrome.js).
 const { nodeArgsFor } = require('./playwright-local-chrome');

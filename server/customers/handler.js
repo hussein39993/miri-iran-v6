@@ -83,6 +83,14 @@ function createAccountsHandler(o = {}) {
           typeof b.password !== 'string' || !b.password || b.password.length > 128)
         throw new AppError(401, 'INVALID_CREDENTIALS', 'Wrong username or password.');
       const identifier = b.identifier.trim();
+      // R6.3: identifiers without "@" are owner/staff usernames (customers always use e-mail). The staff service checks password + MFA
+      // and chooses the role on the server; a failure never falls through to a customer login.
+      if (o.staff && !identifier.includes('@')) {
+        const r = await o.staff.login({ identifier, password: b.password, otp: typeof b.otp === 'string' ? b.otp.trim() : '', ip: ctx.ip });
+        res.setHeader('Set-Cookie', r.kind === 'owner' ? [r.cookie(req, r.token, r.exp), o.staff.clearStaffCookie(req)] : [r.cookie(req, r.token, r.exp), adminAuth.clearCookie(req)]);
+        ctx.json(res, 200, r.body);
+        return true;
+      }
       // Reserved identity: never fall through to a customer login on an admin failure.
       if (identifier.toLowerCase() === String(adminAuth.user).toLowerCase()) {
         if (!adminAuth.configured) throw new AppError(503, 'ADMIN_NOT_CONFIGURED', 'Admin login is not configured.');
@@ -94,7 +102,7 @@ function createAccountsHandler(o = {}) {
       need();
       const result = await wrap(() => service.login(res, c, { email: identifier, password: b.password }));
       // A successful customer login must not leave a previously signed-in admin session active in this browser.
-      res.setHeader('Set-Cookie', adminAuth.clearCookie(req));
+      res.setHeader('Set-Cookie', o.staff ? [adminAuth.clearCookie(req), o.staff.clearStaffCookie(req)] : adminAuth.clearCookie(req));
       ctx.json(res, 200, { ...result, role: 'customer' });
       return true;
     }

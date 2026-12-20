@@ -1,0 +1,8 @@
+PG18.7 live test_accounts_live exit 0 | ALL 34 LIVE TESTS PASSED
+PG18.7 live test_wallet_live exit 0 | ALL 52 LIVE WALLET CHECKS PASSED
+PG18.7 live test_booking_live exit 0 | ALL 36 LIVE BOOKING CHECKS PASSED
+PG18.7 live test_booking_m2_live exit 0 | ALL 38 LIVE BOOKING M2 CHECKS PASSED
+PG18.7 unified-postgres exit 0 # pass 1 # fail 0 
+PG18.7 staff-live exit 0 # pass 1 # fail 0 
+test:all: 23/23 suites PASSED (docs/test-logs/r6.3/test-all.log)
+Mutation checks on tests/live/test_staff_live.js: disabling permission check / TOTP replay guard / owner revocation epoch / revoke-on-reduce / owner MFA -> each makes the suite FAIL (then restored: PASS)

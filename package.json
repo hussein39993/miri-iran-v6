@@ -44,7 +44,10 @@
     "test:db-backup": "node --test tests/test_db_backup.js",
     "test:client-ip": "node --test tests/test_client_ip.js",
     "test:rates-confirm": "node --test tests/test_rates_confirm.js",
-    "test:allowlist": "node --test tests/test_allowlist_enforcement.js"
+    "test:allowlist": "node --test tests/test_allowlist_enforcement.js",
+    "db:migrate-ops": "node tools/migrate-ops.js",
+    "test:staff-live": "node --test tests/live/test_staff_live.js",
+    "test:staff": "node --test tests/test_staff_unit.js"
   },
   "dependencies": {
     "pg": "^8.13.0"

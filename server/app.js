@@ -16,6 +16,8 @@ const { repo: ledgerRepo } = require('./ledger/repo');
 const { createRechargeHandler } = require('./recharge/handler'); // read-only recharge catalog (no recharge, payment or wallet)
 const { createOpsHandler } = require('./ops/handler');
 const { clientIpFrom } = require('./lib/client-ip');
+const { createStaffService } = require('./staff/service'); // R6.3 roles, MFA, sessions (candidate only)
+const { createStaffHandler } = require('./staff/handler');
 const BUILD = '2026-11-28-wallet-3b-part1'; // shown by /api/health so you can confirm which version Render is running
 const ROOT = path.resolve(__dirname, '..');
 const STATIC_OK = /^\/(index\.html|styles\.css|wallet\.css|js\/[A-Za-z0-9_.-]+\.js)$/; // allowlist: nothing else is ever served
@@ -32,10 +34,18 @@ function createApp(cfg, deps = {}) {
   const wallet = deps.walletHandler || createWalletHandler({ logger });
   // Registration hook: the wallet is created inside the registration transaction (provision only needs the transaction client).
   const walletHook = { provision: (c, customerId, ctx) => createLedgerService({ db: null, repo: ledgerRepo, cfg: {}, logger }).provision(c, customerId, ctx) };
-  const accounts = deps.accountsHandler || createAccountsHandler({ logger, adminAuth: wallet.auth, wallets: deps.walletHook || walletHook, unifiedLogin: candidate });
+  const accountsOpts = { logger, adminAuth: wallet.auth, wallets: deps.walletHook || walletHook, unifiedLogin: candidate };
+  const accounts = deps.accountsHandler || createAccountsHandler(accountsOpts);
+  // R6.3: staff access (Super Admin owner + Admin / Employee / Agent). The db proxy follows the accounts pool, which exists after init().
+  const dbProxy = { get schema() { return accounts.db && accounts.db.schema; }, query: (...a) => accounts.db.query(...a), tx: f => accounts.db.tx(f) };
+  const pepperOk = !!(accounts.cfg && String(accounts.cfg.pepper || '').length >= 32);   // without SESSION_PEPPER: owner sign-in only, staff access off (no crash)
+  const staff = candidate ? (deps.staff || (pepperOk ? createStaffService({ db: dbProxy, adminAuth: wallet.auth, pepper: accounts.cfg.pepper, env: deps.env || process.env, logger }) : null)) : null;
+  if (staff) { staff.installOwnerRevocation(); accountsOpts.staff = staff; }
   const bookings = deps.bookingHandler || createBookingHandler({ logger, accounts, ...(deps.bookingOptions || {}) });
   const ledger = deps.ledgerHandler || createLedgerHandler({ logger, accounts, adminAuth: wallet.auth, ...(deps.ledgerOptions || {}) });
-  const ops = candidate ? createOpsHandler({ accounts, adminAuth: wallet.auth, liveReady, c724, sandbox: deps.sandboxSearch, env: deps.env || process.env }) : null;
+  const ops = candidate ? createOpsHandler({ accounts, adminAuth: wallet.auth, liveReady, c724, sandbox: deps.sandboxSearch, env: deps.env || process.env, authorize: staff ? (req, perm) => staff.authorize(req, perm) : null }) : null;
+  const staffApi = staff ? createStaffHandler({ staff, accounts, adminAuth: wallet.auth, env: deps.env || process.env,
+    providers: () => ({ charter724: { configured: c724.isConfigured(), liveSearch: liveReady, directBooking: false }, snappTrip: { testSearchConfigured: !!(deps.sandboxSearch && deps.sandboxSearch.configured), directBooking: false }, hotels: { directBooking: false }, vpn: { provider: null, salesEnabled: false } }) }) : null;
   const isAdminPath = u => /^\/(admin(\/|$|\?)|api\/admin\/)/.test(u); // admin is same-origin only: it never gets CORS headers
   // Behind Render's proxy every visitor shares the proxy's IP, so the rate limit would be shared by ALL visitors. On Render (or TRUST_PROXY=true) use the visitor IP from X-Forwarded-For.
   const trustProxy = deps.trustProxy !== undefined ? deps.trustProxy : (process.env.TRUST_PROXY === 'true' || process.env.RENDER === 'true');
@@ -67,6 +77,7 @@ function createApp(cfg, deps = {}) {
         const q = await readJson(req), r = await deps.sandboxSearch.search(q);
         return json(res, r.status, r.body);
       }
+      if (staffApi && staffApi.owns(p)) { if (await staffApi.handle(req, res, { json, readJson, ip: clientIp(req) })) return; }
       if (ops && ops.owns(p)) { if (await ops.handle(req, res, { json, readJson, ip: clientIp(req) })) return; }
       if (p === '/api/health' && m === 'GET') return json(res, 200, { ok: true, build: BUILD, cors: true, mode: cfg.mode, liveFlights: liveReady, providerConfigured: c724.isConfigured() });
       if (p === '/api/config' && m === 'GET') return json(res, 200, { mode: cfg.mode, liveFlights: liveReady, notice: liveReady ? 'live' : 'demo', ...(cfg.mode === 'live' && !liveReady ? { liveUnavailableReasons: problems.map(x => x.replace(/=.*/, '')) } : {}) });
@@ -139,6 +150,6 @@ function createApp(cfg, deps = {}) {
     if (!(e instanceof AppError)) logger.error('unhandled error', { name: e && e.name, message: e && e.message });
     if (!res.headersSent) json(res, err.status, toBody(err));
   }); };
-  return { handler, accounts, ledger, bookings, state: { liveReady, problems, corsOrigins: cors.origins, corsIgnored: cors.ignored } };
+  return { handler, accounts, ledger, bookings, staff, state: { liveReady, problems, corsOrigins: cors.origins, corsIgnored: cors.ignored } };
 }
 module.exports = { createApp };

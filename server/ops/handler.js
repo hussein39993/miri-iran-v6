@@ -14,7 +14,9 @@ function validatePackage(b) {
   }
   return { months: b.months, iqd: b.iqd, toman: b.toman };
 }
-function createOpsHandler({ accounts, adminAuth, liveReady = false, c724, sandbox, env = {} }) {
+function createOpsHandler({ accounts, adminAuth, liveReady = false, c724, sandbox, env = {}, authorize = null }) {
+  // R6.3: with staff access, every route checks a permission on the server (operations: reports.read, VPN catalogue: vpn.manage).
+  const allow = async (req, perm) => authorize ? authorize(req, perm) : adminAuth.session(req);
   const db = () => accounts.state.status === 'ready' ? accounts.db : null;
   const needDb = () => { const d = db(); if (!d) throw new AppError(503, 'DATABASE_UNAVAILABLE', 'Sandbox database unavailable.'); return d; };
   async function packages(d) {
@@ -57,11 +59,12 @@ function createOpsHandler({ accounts, adminAuth, liveReady = false, c724, sandbo
       ctx.json(res,200,await packages(db())); return true;
     }
     if (!adminAuth.configured) throw new AppError(503,'ADMIN_NOT_CONFIGURED','Admin login is not configured.');
-    const sess = adminAuth.session(req);
     if (p === '/api/admin/operations') {
+      const who = await allow(req, 'reports.read'), sess = { user: who.kind === 'owner' || !who.kind ? who.user : '' };
       if (req.method !== 'GET') throw new AppError(405,'METHOD_NOT_ALLOWED','Use GET.');
       ctx.json(res,200,await summary(sess)); return true;
     }
+    const sess = await allow(req, 'vpn.manage'); sess.user = sess.actorId || sess.user;
     if (req.method === 'GET') { ctx.json(res,200,await packages(needDb())); return true; }
     if (req.method !== 'POST') throw new AppError(405,'METHOD_NOT_ALLOWED','Use GET or POST.');
     adminAuth.csrf(req);
