@@ -18,9 +18,11 @@
     const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), o.timeout);
     const headers = { Accept: 'application/json' }, t = o.auth === false ? '' : tok.get();
     if (body !== undefined) headers['Content-Type'] = 'application/json';
-    if (t) headers.Authorization = 'Bearer ' + t;
+    const unified = window.MI_UNIFIED_CANDIDATE && path === '/api/auth/unified-login';
+    if (unified) headers['X-Miri-Admin'] = '1';
+    if (t && !unified) headers.Authorization = 'Bearer ' + t;
     try {
-      const res = await fetch(BASE + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), cache: 'no-store', credentials: 'omit', signal: ctl.signal });
+      const res = await fetch(BASE + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), cache: 'no-store', credentials: unified ? 'same-origin' : 'omit', signal: ctl.signal });
       let data = null; try { data = await res.json(); } catch (_) { /* empty or not JSON */ }
       if (res.ok) return { ok: true, status: res.status, data };
       const e = data && data.error ? data.error : {};

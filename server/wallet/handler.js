@@ -93,9 +93,10 @@ function createWalletHandler(o = {}) {
     throw new AppError(404, 'NOT_FOUND', 'Unknown API route.');
   }
   // Serves the admin page (fixed allowlist of 3 files, always, independent of the static-file setting).
-  function serveUi(p, res) {
+  function serveUi(p, res, candidate = false) {
     const f = UI_FILES[p]; if (!f) return false;
     let data; try { data = fs.readFileSync(path.join(UI_DIR, f[0])); } catch (_) { return false; }
+    if (candidate && p === '/admin/app.js') data = Buffer.from(data.toString('utf8').replace("'use strict';", "'use strict';\nwindow.MI_UNIFIED_CANDIDATE = true;"));
     res.writeHead(200, { 'Content-Type': f[1], ...UI_HEADERS }); res.end(data); return true;
   }
   return { handle, serveUi, publicView, store, auth };

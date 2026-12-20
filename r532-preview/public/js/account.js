@@ -41,15 +41,17 @@
     }
 
     function loginForm() {
-      const f = el('form', undefined, 'panel'), email = input('ac-email', 'email', 'username', { required: 'true' }), pw = input('ac-pw', 'password', 'current-password', { required: 'true' });
+      const unified = window.MI_UNIFIED_CANDIDATE === true;
+      const identifierLabel = unified ? ({ar:'البريد الإلكتروني أو اسم المستخدم',fa:'ایمیل یا نام کاربری',en:'Email or username'}[S.lang] || 'Email or username') : t('a_email');
+      const f = el('form', undefined, 'panel'), email = input('ac-email', unified ? 'text' : 'email', 'username', { required: 'true' }), pw = input('ac-pw', 'password', 'current-password', { required: 'true' });
       const out = el('p', '', 'err', { role: 'alert' }), wake = el('p', '', 'muted', { 'aria-live': 'polite' }), go = el('button', t('a_submitLogin'), 'cta'); go.type = 'submit';
       const extra = el('div'), fg = el('a', t('a_forgot'), 'muted'); fg.href = '#/profile'; fg.onclick = e => { e.preventDefault(); showAuth('forgot'); };
-      f.append(el('h2', t('a_login')), field('ac-email', t('a_email'), email), field('ac-pw', t('a_password'), pw), out, wake, go, extra, el('p', undefined, 'muted'));
+      f.append(el('h2', t('a_login')), field('ac-email', identifierLabel, email), field('ac-pw', t('a_password'), pw), out, wake, go, extra, el('p', undefined, 'muted'));
       f.lastChild.append(fg);
       f.onsubmit = async e => {
         e.preventDefault(); out.textContent = ''; extra.replaceChildren(); go.disabled = true;
-        const r = await Api.post('/api/auth/login', { email: email.value, password: pw.value }, makeCall(wake)); go.disabled = false;
-        if (r.ok) { Api.token.set(r.data.token); pw.value = ''; showProfile(r.data.customer); return; }
+        const r = await Api.post(unified ? '/api/auth/unified-login' : '/api/auth/login', unified ? { identifier: email.value, password: pw.value } : { email: email.value, password: pw.value }, makeCall(wake)); go.disabled = false;
+        if (r.ok) { pw.value = ''; if (unified && r.data.role === 'admin') { Api.token.clear(); location.assign('/admin'); return; } Api.token.set(r.data.token); showProfile(r.data.customer); return; }
         out.textContent = errText(r.error);
         if (r.error.code === 'EMAIL_NOT_VERIFIED') { const rs = el('button', t('a_resend'), 'ghost2'); rs.type = 'button'; rs.onclick = async () => { rs.disabled = true; const x = await Api.post('/api/auth/resend-verification', { email: email.value }, makeCall(wake)); extra.replaceChildren(status(x.ok ? t('a_resendDone') : errText(x.error), x.ok ? 'note positive' : 'err')); }; extra.append(rs); }
       };
