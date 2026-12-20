@@ -1,8 +1,8 @@
 'use strict';
-// Isolated R5.3.2 public preview: local sample airport catalog and synthetic flights. No network.
+// R5.3.2 preview: illustrative airport catalog and same-origin SnappTrip sandbox search only.
 // Exposes window.LiveFlights = { airports, search, displayed, normalize, filter, label, apiBase }.
 (function () {
-  const API = ''; // no remote provider or network access in this preview
+  const API = ''; // same-origin sandbox route only
 
   // Arabic display names (the backend only returns English + Persian). Display labels only; unknown codes fall back to Persian.
   const AR = {
@@ -88,7 +88,6 @@
     return { source: 'demo-local', fictional: true, airports: normalize(DEMO_AIRPORTS.map(([code,nameEn,nameFa,nameAr]) => ({code,nameEn,nameFa,nameAr}))) };
   }
   const validDate = d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && Number.isFinite(Date.parse(d+'T00:00:00Z')) && new Date(d+'T00:00:00Z').toISOString().slice(0,10)===d;
-  const hash = s => [...s].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7);
   async function search(f) {
     const codes = new Set(DEMO_AIRPORTS.map(a=>a[0]));
     const a = Number(f.adults), c = Number(f.children), i = Number(f.infants);
@@ -97,21 +96,23 @@
         !validDate(f.date) || MI.rules.pastDate(f.date) ||
         (f.trip === 'round' && (!validDate(f.ret) || !MI.rules.returnDate(f.date,f.ret))) ||
         !MI.rules.pax(a,c,i)) throw new Error('Invalid demo flight search.');
-    const cabin = String(f.cabin) === '1' ? 'business' : 'economy';
-    const eq = MI.paxEquivalent(a,c,i), cab = cabin === 'business' ? 2.2 : 1;
-    function leg(from,to,date) {
-      const h=hash(from+to+date);
-      return ['Demo Air A','Demo Air B','Demo Air C'].map((airline,n)=>({
-        id: ['DEMO',from,to,date,n].join('-'), source:'demo-local', fictional:true,
-        airline, flightNumber:'DM'+(100+((h+n*37)%900)),
-        from,to,departureDate:date,routeVerified:true,
-        departure:['07:30','13:10','19:45'][n], arrival:['09:05','14:50','23:20'][n],
-        durationMinutes:[95,100,215][n], stops:[0,0,1][n],
-        baggage:['20kg','20kg','25kg'][n], cabin,
-        price:{amountToman:Math.round((1800000+((h+n*91)%9)*150000)*eq*cab/1000)*1000,currency:'IRT',example:true}
-      }));
+    const cabin = String(f.cabin) === '1' ? 'BUSINESS' : 'ECONOMY';
+    const query={adult:a,child:c,infant:i,tripType:f.trip==='round'?'RETURN':'ONE_WAY',cabin,legs:[{origin:f.from,destination:f.to,date:f.date}]};
+    if(f.trip==='round')query.legs.push({origin:f.to,destination:f.from,date:f.ret});
+    const response=await fetch('/api/sandbox/flight/search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(query),credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(30000)});
+    const result=await response.json();
+    if(!response.ok||!result.ok||result.testMode!==true||result.source!=='snapptrip-sandbox'){
+      const lang=document.documentElement.lang||'ar';
+      const errors={
+        SANDBOX_NOT_CONFIGURED:['مفتاح الاختبار غير مهيأ.','کلید آزمایش تنظیم نشده است.','Sandbox key is not configured.'],
+        SANDBOX_QUOTA:['تم بلوغ حدّ البحث التجريبي؛ حاول لاحقًا.','سقف جستجوی آزمایشی پر شده است.','Sandbox search limit reached. Try later.'],
+        SEARCH_INVALID:['تحقق من المسار والتاريخ والمسافرين.','مسیر، تاریخ و تعداد مسافران را بررسی کنید.','Check route, dates and passengers.'],
+        ROUTE_NOT_VERIFIED:['هذا المسار لم يُتحقق منه بعد.','این مسیر هنوز تأیید نشده است.','This route has not been verified.']
+      };
+      const e=errors[result.code]||['خادم الاختبار غير متاح الآن.','سرور آزمایشی در دسترس نیست.','Sandbox service is unavailable.'];
+      throw new Error(e[lang==='fa'?1:lang==='en'?2:0]);
     }
-    return {source:'demo-local',fictional:true,results:leg(f.from,f.to,f.date),returnResults:f.trip==='round'?leg(f.to,f.from,f.ret):[],meta:{excluded:{}}};
+    return result;
   }
 
   function cancellationLine(rule) {
@@ -124,7 +125,7 @@
     rows: { depAirport: r.from, arrAirport: r.to, dep: r.departure || '-', arr: r.arrival || '-',
       duration: r.durationMinutes == null ? '-' : (Math.floor(r.durationMinutes / 60) + ':' + String(r.durationMinutes % 60).padStart(2, '0')),
       stops: r.stops, baggage: r.baggage || '-', fare: r.cabinLabel || r.cabin || '-',
-      cancel: (r.cancellationRules || []).map(cancellationLine).join('; ') || '-' },
+      cancel: (r.cancellationRules || []).map(cancellationLine).join('; ') || '-', operating: r.operatingCarrier || '-', ...(r.returnSummary ? { returnSummary:r.returnSummary } : {}) },
     details: r
   });
 

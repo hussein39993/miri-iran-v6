@@ -24,9 +24,11 @@
     airportsDemo: { ar: n => 'قائمة مطارات تجريبية (ليست من مزوّد الرحلات) — ' + n, fa: n => 'فهرست فرودگاه‌های نمایشی (نه از تأمین‌کنندهٔ پرواز) — ' + n, en: n => 'DEMO airport list (not from the flight supplier) — ' + n },
     searching: { ar: 'جارٍ البحث عن الرحلات... (قد يستغرق حتى دقيقة عند أول استخدام)', fa: 'در حال جستجوی پروازها... (بار اول ممکن است تا یک دقیقه طول بکشد)', en: 'Searching flights... (the first request can take up to a minute)' },
     searchFailed: { ar: 'فشل البحث: ', fa: 'جستجو ناموفق بود: ', en: 'Search failed: ' },
-    liveBanner: { ar: 'نتائج حيّة من مزوّد الرحلات — للعرض فقط، الحجز والدفع معطّلان', fa: 'نتایج زنده از تأمین‌کنندهٔ پرواز — فقط نمایش؛ رزرو و پرداخت غیرفعال است', en: 'LIVE results from the flight supplier — view only; booking and payment are disabled' },
+    liveBanner: { ar: 'نتائج بيئة اختبار SnappTrip — ليست عروضًا تجارية؛ الحجز والدفع معطّلان', fa: 'نتایج محیط آزمایشی اسنپ‌تریپ — رزرو و پرداخت غیرفعال است', en: 'SnappTrip SANDBOX results — not commercial offers; booking and payment disabled' },
     demoBanner: { ar: 'بيانات تجريبية وهمية — ليست رحلات أو أسعارًا حقيقية', fa: 'داده‌های نمایشی ساختگی — پرواز یا قیمت واقعی نیست', en: 'DEMO fictional data — not real flights or prices' },
-    liveBadge: { ar: 'حيّ', fa: 'زنده', en: 'LIVE' },
+    liveBadge: { ar: 'اختبار SnappTrip', fa: 'آزمایشی', en: 'SANDBOX' },
+    r_operating: { ar: 'الناقل المشغّل', fa: 'شرکت عامل', en: 'Operating carrier' },
+    r_returnSummary: { ar: 'رحلة العودة ضمن السعر الإجمالي', fa: 'پرواز برگشت در قیمت کل', en: 'Return leg included in total' },
     noPrice: { ar: 'السعر غير متاح', fa: 'قیمت موجود نیست', en: 'Price not available' },
     routeWarn: { ar: n => 'تم إخفاء ' + n + ' نتيجة لأن مسارها أو تاريخها لا يطابق بحثك أو لا يمكن التحقق منه.', fa: n => n + ' نتیجه پنهان شد چون مسیر یا تاریخ آن با جستجوی شما نمی‌خواند یا قابل تأیید نیست.', en: n => n + ' result(s) hidden because their route or date does not match your search or could not be verified.' },
     unverifiedBadge: { ar: 'المسار غير مؤكَّد', fa: 'مسیر تأییدنشده', en: 'Route not verified' },
@@ -686,7 +688,7 @@ c.onchange = () => {
           if (fictional) body.append(el('p', (service === 'flight' ? L('demoBanner') + ' — ' : '') + t('fictional'), 'note warn src-demo'));
           else body.append(el('p', L('liveBanner'), 'note src-live'));
           if (service === 'flight' && routeHidden > 0) body.append(el('p', L('routeWarn')(routeHidden), 'note warn', { role: 'status' }));
-          if (service === 'flight') { body.append(el('p', t('paxNote'), 'muted')); if (LiveFlights.previewOnly) body.append(el('p', ({ ar: 'هذه النتائج للعرض فقط، والسعر التجريبي لكل اتجاه. لا يمكن اختيار رحلة لإتمام الحجز.', fa: 'نتایج فقط نمایشی است؛ قیمت نمونه برای هر مسیر است. رزرو امکان‌پذیر نیست.', en: 'Display only. Example price for each direction. Booking is unavailable.' })[S.lang] || 'Display only; booking unavailable.', 'note warn')); }
+          if (service === 'flight') { body.append(el('p', t('paxNote'), 'muted')); if (LiveFlights.previewOnly) body.append(el('p', ({ ar: 'السعر من بيئة الاختبار لإجمالي المسافرين ومسار البحث؛ ليس سعر بيع مؤكدًا. لا يمكن الحجز.', fa: 'قیمت آزمایشی برای کل مسافران و مسیر جستجو است؛ قیمت فروش قطعی نیست. رزرو ممکن نیست.', en: 'Sandbox total for the searched passengers and itinerary, not a confirmed sale price. Booking is unavailable.' })[S.lang] || 'Display only; booking unavailable.', 'note warn')); }
           const view = { sort: 'price', nonstop: false }, bar = el('div', undefined, 'fields'), list = el('div');
           const sw = el('div', undefined, 'field'), sl = el('label', t('sortBy')), ss = el('select'); sl.htmlFor = 'f_sort'; ss.id = 'f_sort';
           [['price', 'sort_price'], ['duration', 'sort_duration'], ['dep', 'sort_dep']].forEach(([v, k]) => { const o = el('option', t(k)); o.value = v; ss.append(o); });
