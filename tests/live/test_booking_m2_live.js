@@ -89,6 +89,8 @@ let k = 0; const key = () => 'live-m2-key-' + String(++k).padStart(8, '0') + cry
       ok('full refund: 4.2M - 10 % = 3,780,000 back, booking cancelled', c1.status === 'cancelled' && c1.refund.refundToman === 3780000 && (await bal(A)).a === b0.a + 3780000);
       const c2 = await S.svc.cancel({ customerId: A.id, bookingNo: v.bookingNo, idemKey: kk, body: { passengerIds: ids }, ctx });
       ok('duplicate refund: the same request again returns the first result and refunds nothing', c2.idempotentReplay === true && (await bal(A)).a === b0.a + 3780000 && (await db.query("SELECT count(*)::int AS n FROM booking_refunds WHERE booking_id = (SELECT id FROM flight_bookings WHERE booking_no = $1)", [v.bookingNo])).rows[0].n === 1); }
+    // Top-up: the earlier scenarios correctly spent A down to 8,580,000 (5 tickets + one 10 % cancellation fee); this 3-passenger booking costs 12,915,000.
+    await fund(A, 10000000);
     { const S = mk({}, { BOOKING_PLATFORM_FEE_TYPE: 'percent', BOOKING_PLATFORM_FEE_BPS: '250', BOOKING_PLATFORM_FEE_REFUNDABLE: 'false' }), v = await create(S, A, 3, { body: body(3, 'platform_fee_non_refundable') }), ids = v.passengers.map(p => p.id), b0 = await bal(A);
       const c1 = await S.svc.cancel({ customerId: A.id, bookingNo: v.bookingNo, idemKey: key(), body: { passengerIds: [ids[0]] }, ctx });
       ok('partial refund: one of three passengers: 3,780,000 refunded, 105,000 platform share kept, booking partially_cancelled', v.totalToman === 12915000 && c1.status === 'partially_cancelled' && c1.refund.refundToman === 3780000 && (await bal(A)).a === b0.a + 3780000);

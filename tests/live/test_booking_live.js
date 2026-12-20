@@ -34,7 +34,7 @@ const bookingNo = () => 'BK-' + Array.from(crypto.randomBytes(8)).map(b => 'ABCD
   const R = bind(db);
   try {
     const rMain = await runMigrations(db, { schema }); ok('Stage 3B migrations 0001-0004 apply on a fresh schema', rMain.ran.length === 4, JSON.stringify(rMain));
-    const r5 = await runMigrations(db, { schema, dir: DIR_3C }); ok('0005_bookings applies from the 3C track', r5.ran.join() === '0005_bookings.sql', JSON.stringify(r5));
+    const r5 = await runMigrations(db, { schema, dir: DIR_3C }); ok('0005_bookings applies from the 3C track (exactly 0005 + 0006, the 3C track since M2)', r5.ran.join() === '0005_bookings.sql,0006_booking_passengers.sql', JSON.stringify(r5));
     ok('0005 is idempotent', (await runMigrations(db, { schema, dir: DIR_3C })).ran.length === 0);
     const stMain = await status(db, schema), st3c = await status(db, schema, DIR_3C);
     ok('status: Stage 3B files unchanged (checksums), 3C has nothing pending', stMain.changed.length === 0 && stMain.pending.length === 0 && st3c.pending.length === 0 && st3c.changed.length === 0, JSON.stringify([stMain, st3c]));
@@ -83,7 +83,7 @@ const bookingNo = () => 'BK-' + Array.from(crypto.randomBytes(8)).map(b => 'ABCD
     // ---- submit with the real SQL ----
     const prov = new MockProvider(); const before = await bal();
     const s1 = await submitBooking({ repo: R, provider: prov, bookingId: b1.id });
-    ok('submit: success -> reserved, provider reference stored, money untouched (still reserved, not captured)', s1.status === 'reserved' && (await R.get(b1.id)).provider_ref === 'MOCK-000001' && JSON.stringify(await bal()) === JSON.stringify(before));
+    ok('submit: success -> reserved, provider reference stored, money untouched (still reserved, not captured)', s1.status === 'reserved' && /^MOCK-[0-9a-f]{8}-000001$/.test((await R.get(b1.id)).provider_ref) && (await R.get(b1.id)).provider_ref === (() => { const all = [...prov.bookings.values()]; return all.length === 1 ? all[0].ref : null; })() && JSON.stringify(await bal()) === JSON.stringify(before));
     const ev = await R.events(b1.id); ok('events: created -> submit_started -> provider_reserved are recorded in order', ev.map(e => e.kind).join() === 'created,submit_started,provider_reserved', ev.map(e => e.kind).join());
 
     // ---- timeout: unknown outcome, hold extended atomically, funds never available ----
@@ -131,9 +131,9 @@ const bookingNo = () => 'BK-' + Array.from(crypto.randomBytes(8)).map(b => 'ABCD
     ok('rollback refuses a non-sandbox schema name', (await err(rollback(db, { schema: 'public' }))).message.startsWith('Refused'));
     const refused = await err(rollback(db, { schema })); ok('rollback refuses while unfinished bookings / active booking reservations exist', refused.message.startsWith('Refused'), refused.message);
     const walletsBefore = (await db.query('SELECT count(*)::int AS n FROM wallets')).rows[0].n, ledgerBefore = (await db.query('SELECT count(*)::int AS n FROM wallet_transactions')).rows[0].n, custBefore = (await db.query('SELECT count(*)::int AS n FROM customers')).rows[0].n;
-    const forced = await rollback(db, { schema, force: true }); ok('rollback with --force removes the 3C tables and migration row only', forced.rolledBack === true && (await db.query("SELECT to_regclass($1) AS t", [schema + '.flight_bookings'])).rows[0].t === null && (await db.query('SELECT count(*)::int AS n FROM schema_migrations WHERE version = 5')).rows[0].n === 0);
+    const forced = await rollback(db, { schema, force: true, to: 4 });   // since M2: to: 4 (= --all) removes 0006 and 0005; the default removes 0006 only ok('rollback with --force removes the 3C tables and migration row only', forced.rolledBack === true && (await db.query("SELECT to_regclass($1) AS t", [schema + '.flight_bookings'])).rows[0].t === null && (await db.query('SELECT count(*)::int AS n FROM schema_migrations WHERE version = 5')).rows[0].n === 0);
     ok('rollback left customers, wallets and the whole ledger exactly as they were', (await db.query('SELECT count(*)::int AS n FROM wallets')).rows[0].n === walletsBefore && (await db.query('SELECT count(*)::int AS n FROM wallet_transactions')).rows[0].n === ledgerBefore && (await db.query('SELECT count(*)::int AS n FROM customers')).rows[0].n === custBefore);
-    ok('0005 can be applied again after a rollback', (await runMigrations(db, { schema, dir: DIR_3C })).ran.length === 1);
+    ok('0005 (and 0006) can be applied again after a full rollback', (await runMigrations(db, { schema, dir: DIR_3C })).ran.join() === '0005_bookings.sql,0006_booking_passengers.sql');
     await new Promise(r => setImmediate(r));
     ok('no node-postgres deprecation / concurrent-query warning was raised', warnings.filter(w => /DeprecationWarning|already executing/i.test(w)).length === 0, warnings.join(' | '));
   } catch (e) { fails++; console.log('FAIL (crash)', e && e.stack || e); }

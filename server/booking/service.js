@@ -62,7 +62,10 @@ function createBookingService({ db, store, ledgerRepo, ledgerCfg, provider, cfg,
     const attempt = () => db.tx(async c => {
       const ex = await store.byRequestKey(c, reqKey);
       if (ex) { if (ex.customer_id !== customerId || (ex.price_snapshot || {}).requestHash !== hash) throw new AppError(422, 'IDEMPOTENCY_KEY_REUSED', 'This Idempotency-Key was already used for a different booking. Use a new key.'); return { b: ex, replay: true }; }
-      const L = ledgerIn(c), w = await ledgerRepo.getWalletByCustomerId(c, customerId); if (!w) throw new AppError(404, 'WALLET_NOT_FOUND', 'Wallet not found.');
+      const L = ledgerIn(c), w0 = await ledgerRepo.getWalletByCustomerId(c, customerId); if (!w0) throw new AppError(404, 'WALLET_NOT_FOUND', 'Wallet not found.');
+      // Lock order: wallet row FIRST. Inserting flight_bookings (FK -> wallets) takes FOR KEY SHARE on the wallet; if reserve() then asked for
+      // FOR UPDATE, two parallel bookings of one customer would deadlock (40P01). Taking FOR UPDATE here serialises them instead.
+      const w = await ledgerRepo.lockWallet(c, w0.id); if (!w) throw new AppError(404, 'WALLET_NOT_FOUND', 'Wallet not found.');
       const id = crypto.randomUUID(), no = bookingNo();
       let b = await store.insertBooking(c, { id, bookingNo: no, customerId, walletId: w.id, status: 'created', mode: cfg.mode, fareToman: fare, platformFeeToman: fee, totalToman: total, provider: cfg.mode,
         priceSnapshot: { requestHash: hash, offerId: req.offerId, farePerPassengerToman: q.farePerPassengerToman, departureAt: q.departureAt || null, international: q.international !== false, cancellationRules: q.cancellationRules || [], fictional: !!q.fictional, quotedAt: now().toISOString() },

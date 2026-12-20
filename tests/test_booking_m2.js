@@ -53,7 +53,7 @@ const rowOf = (R, no) => R.store.st.bookings.find(b => b.booking_no === no);
     ok('BOOKING: the money was RESERVED before the provider was called (available already reduced, reserved = total)', seen.length === 1 && seen[0].r === 4200000 && seen[0].a === before.a - 4200000, JSON.stringify(seen));
     ok('BOOKING: events and audit records exist for every step', R.events(v.bookingNo).join() === 'created,funds_held,submit_started,provider_reserved,ticketing_started,ticketed' && ['booking_created', 'booking_reserved', 'booking_ticketed'].every(a => R.audits().includes(a)), R.events(v.bookingNo).join());
     const row = rowOf(R, v.bookingNo), cap = R.F.st.txs.find(t => t.kind === 'capture');
-    ok('BOOKING: the booking points to the capture ledger entry and the provider reference', row.capture_tx_id === cap.id && row.provider_ref === 'MOCK-000001' && cap.amount === 4200000);
+    ok('BOOKING: the booking points to the capture ledger entry and the provider reference', row.capture_tx_id === cap.id && /^MOCK-[0-9a-f]{8}-000001$/.test(row.provider_ref) && row.provider_ref === (() => { const all = [...R.prov.bookings.values()]; return all.length === 1 ? all[0].ref : null; })() && cap.amount === 4200000);
     ok('BOOKING: customer view hides internal data (request key, reservation id, provider internals)', !JSON.stringify(v).includes(row.provider_request_key) && !JSON.stringify(v).includes(row.reservation_id) && v.environment === 'sandbox'); }
 
   // ================= balance / atomicity =================

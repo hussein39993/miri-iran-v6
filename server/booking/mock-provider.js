@@ -11,11 +11,13 @@ class MockProvider extends ProviderPort {
   constructor(opts = {}) {
     super(); this.o = Object.assign({ idempotent: true, lookupAuthoritative: true, assisted: false, defaults: {}, scripts: {} }, opts);
     this.bookings = new Map(); this.calls = []; this.duplicateCreates = 0; this.seq = 0; this.eventSeq = 0;
+    // Unique per instance: a restarted sandbox server (or a second instance) must never reuse a reference already stored in flight_bookings.
+    this.instanceTag = opts.instanceTag || require('crypto').randomBytes(4).toString('hex');
   }
   get name() { return 'mock'; }
   get capabilities() { return { quote: true, reserve: !this.o.assisted, ticket: !this.o.assisted, cancel: !this.o.assisted, lookup: true, lookupAuthoritative: this.o.lookupAuthoritative, callbacks: false, idempotentRequestKey: this.o.idempotent, requiresHumanStep: this.o.assisted }; }
   _s(key, op) { return (this.o.scripts[key] || {})[op] || this.o.defaults[op] || 'success'; }
-  _create(key, status) { const b = { key, ref: 'MOCK-' + String(++this.seq).padStart(6, '0'), status, cancelledPassengers: [] }; this.bookings.set(key + (this.bookings.has(key) ? '#' + (++this.duplicateCreates) : ''), b); return b; }
+  _create(key, status) { const b = { key, ref: 'MOCK-' + this.instanceTag + '-' + String(++this.seq).padStart(6, '0'), status, cancelledPassengers: [] }; this.bookings.set(key + (this.bookings.has(key) ? '#' + (++this.duplicateCreates) : ''), b); return b; }
   // Sandbox catalogue: FICTIONAL offers, never shown as real prices. Tests / env can replace it with opts.offers.
   async quote(offerId) {
     this.calls.push(['quote', offerId]); const o = (this.o.offers || DEFAULT_OFFERS)[offerId];
