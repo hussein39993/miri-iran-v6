@@ -1,4 +1,5 @@
 $ node tests/test_local_chrome_config.js
+[local-chrome] browser tests will use /usr/bin/google-chrome
 ALL 14 LOCAL-CHROME CONFIG TESTS PASSED (MOCKED)
 
 [exit code 0]

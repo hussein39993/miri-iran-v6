@@ -1,4 +1,5 @@
 $ node tests/test_airport_combobox.js
+[local-chrome] browser tests will use /usr/bin/google-chrome
 PASS  page has exactly two airport fields: 2 comboboxes, 0 <select>, 2 hidden code inputs
 PASS  airports are loaded dynamically from GET /api/airports (cross-origin), invalid codes ignored, one request shared by both fields
 PASS  works with a nested airport shape too ({iata, name:{fa,ar,en}})
@@ -43,6 +44,6 @@ PASS  MOBILE: dragging/scrolling inside the list does not select anything and ke
 PASS  tap/click outside closes the list and reverts unfinished text
 PASS  screenshots: desktop RTL, mobile RTL, mobile LTR dark (saved only when SHOTS_DIR is set)
 
-43 passed, 0 failed (Chromium 157.0.8103.78, local mock API)
+43 passed, 0 failed (Chromium 158.0.8127.107, local mock API)
 
 [exit code 0]

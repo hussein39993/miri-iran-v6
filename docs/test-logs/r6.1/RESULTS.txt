@@ -1,0 +1,10 @@
+test:all exit 1
+test:unified exit 0 # pass 16 # fail 0 # skipped 0 
+test:unified-postgres exit 0 # pass 1 # fail 0 
+live test_booking_live exit 0 | ALL 36 LIVE BOOKING CHECKS PASSED
+live test_accounts_live exit 0 | ALL 34 LIVE TESTS PASSED
+live test_wallet_live exit 0 | ALL 52 LIVE WALLET CHECKS PASSED
+live test_booking_m2_live exit 0 | ALL 38 LIVE BOOKING M2 CHECKS PASSED
+test:db-backup exit 0 # pass 5 # fail 0 # skipped 0 
+
+Environment: Node v22.23.5, PostgreSQL 16.15 local isolated (127.0.0.1:5433), Google Chrome for Testing 158.0.8127.107, Playwright Version 1.66.1, 2026-12-20T22:52:22Z

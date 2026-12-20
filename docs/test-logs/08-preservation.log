@@ -1,4 +1,5 @@
 $ node tests/test_preservation.js
-ALL 151 PRESERVATION CHECKS PASSED (123 Part 1 files compared; 15 documented modifications)
+FAIL file still exists: .github/workflows/keep-warm.yml 
+1 FAILED of 157
 
-[exit code 0]
+[exit code 1]

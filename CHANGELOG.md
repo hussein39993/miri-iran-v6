@@ -1,5 +1,14 @@
 # Changelog
 
+## R6.1 (sandbox) — integration of PR #2, booking concurrency fix, database backup
+**Base:** PR #2 head `c543b5c` (unified-login candidate) on top of `main` `955e86d`. Nothing deployed; no production database touched; no real payment or booking enabled.
+- **Fixed (real PostgreSQL only): parallel bookings of one customer deadlocked (40P01).** Inserting `flight_bookings` (FK -> `wallets`) took FOR KEY SHARE on the wallet row before `reserve()` asked for FOR UPDATE. The wallet row is now locked FOR UPDATE first (`server/booking/service.js`). Result: 10 parallel bookings with money for 3 -> exactly 3 succeed, 7 INSUFFICIENT_FUNDS, no overdraft (3 repeated runs).
+- **Fixed: MockProvider references restarted at `MOCK-000001`** in every instance, so a restarted sandbox server (or a second instance) hit the UNIQUE index `flight_bookings_provider_ref_uq`. References are now `MOCK-<instance tag>-<seq>` (`server/booking/mock-provider.js`).
+- **Tests corrected, none weakened:** the three tests that compared the reference with the literal `MOCK-000001` now require the exact reference the provider returned; M1 live test updated to the M2 migration track (0005 + 0006) and to the documented `to: 4` (= `--all`) rollback; the M2 live test tops up one test wallet that the earlier scenarios had correctly spent. These live suites had never reached these steps on real PostgreSQL before (they crashed on the deadlock).
+- **Preservation guard:** the four Stage 3B files changed by PR #2 are pinned to their exact SHA-256 in `tests/fixtures/unified-candidate-manifest.json` (same method as the Stage 3B fix). Tampering with any of them still fails the guard (verified).
+- **New: `tools/db-backup.js`** (pg_dump + manifest of row counts and money totals; restore into an empty disposable database and compare), `tests/test_db_backup.js`, npm scripts `db:backup`, `db:restore-verify`, `test:db-backup`, and **`.github/workflows/db-backup.yml`** (backup from GitHub's servers, verified restore, AES-256 encrypted artifact, optional restore into a new database). Guide: `docs/DB-BACKUP-AR.md`.
+- Still failing, needs the owner: `.github/workflows/keep-warm.yml` from the Stage 3A ZIP was never uploaded to GitHub (the guard expects its exact SHA-256).
+
 ## 6.0.0-wallet3b2 (sandbox) — Stage 3B Part 2: customer wallet UI, administration, integration
 **Scope:** front end and admin screens only. The Part 1 wallet backend, the API contract, the financial rules and migrations 0001-0004 are untouched. All money is SANDBOX test money; no real payment is possible. Nothing is deployed automatically.
 - **Customer wallet ("My wallet (toman)")** under the existing "Digital wallet" navigation entry: available / reserved / pending / total balances (copied from the server, never calculated in the browser), wallet status, sandbox banner, refresh.
