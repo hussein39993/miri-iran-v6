@@ -38,7 +38,10 @@
     "start:candidate": "node server/candidate.js",
     "test:unified": "node --test tests/test_unified_candidate.js tests/test_admin_provision.js",
     "admin:provision": "node tools/provision-admin.js",
-    "test:unified-postgres": "node --test tests/live/test_unified_postgres.js"
+    "test:unified-postgres": "node --test tests/live/test_unified_postgres.js",
+    "db:backup": "node tools/db-backup.js backup --out backups",
+    "db:restore-verify": "node tools/db-backup.js verify",
+    "test:db-backup": "node --test tests/test_db_backup.js"
   },
   "dependencies": {
     "pg": "^8.13.0"
