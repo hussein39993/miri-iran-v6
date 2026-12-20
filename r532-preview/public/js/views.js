@@ -97,6 +97,7 @@
     if (s.flow === 'travel' || s.flow === 'fin') { root.append(el('p', t('demo'), 'note')); if (t('finDesc')[id]) root.append(el('p', t('finDesc')[id], 'muted')); Wizard.run(root, id, s.flow); }
     else if (s.flow === 'taxi') return Taxi.run(root);
     else if (s.flow === 'wallet') return wallet(root) || noop;
+    else if (s.flow === 'vpn') { if (window.MiriVpn) MiriVpn.render(root); else root.append(el('p', t('needPartner'), 'note')); }
     else if (s.flow === 'rates') root.append(el('p', t('ratesNote'), 'note'), el('p', t('irrNote'), 'muted'));
     else root.append(el('p', t('needPartner'), 'note'));
     return noop;
