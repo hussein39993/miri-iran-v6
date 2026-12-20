@@ -79,6 +79,8 @@ function createWalletHandler(o = {}) {
     }
     if (route === 'rates' && req.method === 'POST') {
       auth.csrf(req); const b = await bodyOf(req, ctx);
+      // CP4-B (R6.2): the large-change confirmation must be a real JSON boolean. "yes", "true", 1 ... are rejected, never silently ignored.
+      if ('confirmLargeChange' in b && typeof b.confirmLargeChange !== 'boolean') { validation(ctx, res, [{ field: 'confirmLargeChange', code: 'invalid' }]); return true; }
       return lock(async () => {
         const st = await readState(true), v = MIW.validateRatesInput(b, st.current, now(), sess.user);
         if (!v.ok) { validation(ctx, res, v.errors); return true; }

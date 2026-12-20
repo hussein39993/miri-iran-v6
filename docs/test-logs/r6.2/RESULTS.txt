@@ -1,0 +1,32 @@
+PG18.7 live test_accounts_live exit 0 | ALL 34 LIVE TESTS PASSED
+PG18.7 live test_wallet_live exit 0 | ALL 52 LIVE WALLET CHECKS PASSED
+PG18.7 live test_booking_live exit 0 | ALL 36 LIVE BOOKING CHECKS PASSED
+PG18.7 live test_booking_m2_live exit 0 | ALL 38 LIVE BOOKING M2 CHECKS PASSED
+PG18.7 unified-postgres exit 0 # pass 1 # fail 0 
+PASSED 01-accounts
+PASSED 02-airport-combobox
+PASSED 03-wallet-ledger
+PASSED 04-wallet-http
+PASSED 05-wallet-migrations
+PASSED 06-wallet-ui-core-static
+PASSED 07-wallet-i18n
+FAILED 08-preservation
+PASSED 09-wallet-ui-browser
+PASSED 10-wallet-admin-browser
+PASSED 11-legacy-regression-browser
+PASSED 12-fix-stage3b-regression
+PASSED 13-local-chrome-config
+PASSED 14-stage3b-polish
+PASSED 15-stage3c-booking-domain
+PASSED 16-stage3c-m2-booking-service
+PASSED 17-unified-login
+PASSED 18-admin-provision
+PASSED 19-client-ip-security
+PASSED 20-rates-confirmation
+PASSED 21-allowlist-enforcement
+PASSED 22-db-backup
+PgBouncer session pooling: wallet 52/52, booking M2 38/38 (pgbouncer-session-*.log)
+PgBouncer transaction pooling: FAILS 42P01 (expected; documented in docs/NEON-MIGRATION-PLAN.md; use direct connections)
+PG16 dump restored into PG18.7: RESTORE VERIFY OK + wallet:verify 0 problems (restore-pg16-dump-into-pg18.log)
+Only known failure: 08-preservation 1/157 = .github/workflows/keep-warm.yml (docs/KEEP-WARM-DECISION.md, owner decision pending)
+Environment: Node v22.23.5; PostgreSQL 18.7 (embedded-postgres npm build) on 127.0.0.1:5434 and 16.15 on :5433, both local and isolated; Google Chrome for Testing 158.0.8127.107; Playwright 1.66.1; 2026-12-20T23:14:10Z

@@ -1,5 +1,5 @@
 {
-  "description": "Unified-login candidate (PR #2, commits 06bbc57 + c543b5c): exact SHA-256 of the four pinned Stage 3B files it changed. js/wallet-core.js = owner-approved CP4-B fix (confirmLargeChange must be literal true). server/app.js, server/customers/handler.js, server/wallet/handler.js = opt-in candidate wiring, inert unless server/candidate.js passes candidate:true. R6.2: server/app.js re-pinned after one security change only: clientIp now uses server/lib/client-ip.js (Cloudflare True-Client-IP, else last X-Forwarded-For entry), because Render forwards a client-supplied first entry and the admin lockout could be bypassed (tests/test_client_ip.js).",
+  "description": "Unified-login candidate (PR #2, commits 06bbc57 + c543b5c): exact SHA-256 of the four pinned Stage 3B files it changed. js/wallet-core.js = owner-approved CP4-B fix (confirmLargeChange must be literal true). server/app.js, server/customers/handler.js, server/wallet/handler.js = opt-in candidate wiring, inert unless server/candidate.js passes candidate:true. R6.2: server/app.js re-pinned after one security change only: clientIp now uses server/lib/client-ip.js (Cloudflare True-Client-IP, else last X-Forwarded-For entry), because Render forwards a client-supplied first entry and the admin lockout could be bypassed (tests/test_client_ip.js). R6.2: server/wallet/handler.js re-pinned after one change only: POST /api/admin/rates rejects a non-boolean confirmLargeChange (CP4-B; tests/test_rates_confirm.js).",
   "pr": 2,
   "commits": [
     "06bbc57",
@@ -9,6 +9,6 @@
     "js/wallet-core.js": "e3ba0fe6e39c91a89a08b4e3a0df17a60ab154d4f35d65d8c8a6d366b6731ebe",
     "server/customers/handler.js": "50c913f376b57277f85961bc90c97c6e061213fa50023ea3403d7d9e60cd13e7",
     "server/app.js": "c008c138a7e82ab2681ccc407f026734e0e40c9bf87e68d21e3becbb1d2a70ca",
-    "server/wallet/handler.js": "f911182278a59533c155943c2b03d8c9d6400c8d23476c74cc142f7373ca775c"
+    "server/wallet/handler.js": "e8efd758d9758989864dc0c5acda9cafb77617a694222a9fc98e9672d34db15a"
   }
 }

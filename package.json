@@ -42,7 +42,9 @@
     "db:backup": "node tools/db-backup.js backup --out backups",
     "db:restore-verify": "node tools/db-backup.js verify",
     "test:db-backup": "node --test tests/test_db_backup.js",
-    "test:client-ip": "node --test tests/test_client_ip.js"
+    "test:client-ip": "node --test tests/test_client_ip.js",
+    "test:rates-confirm": "node --test tests/test_rates_confirm.js",
+    "test:allowlist": "node --test tests/test_allowlist_enforcement.js"
   },
   "dependencies": {
     "pg": "^8.13.0"
