@@ -1,5 +1,13 @@
 'use strict';
 const assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path');
+const html=fs.readFileSync(path.join(__dirname,'public/index.html'),'utf8');
+const server=fs.readFileSync(path.join(__dirname,'server.cjs'),'utf8');
+const csp=html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)"/i);
+assert(csp&&/(?:^|;)\s*connect-src 'self'(?:;|$)/.test(csp[1]),'HTML CSP must allow same-origin sandbox API only');
+assert(/connect-src 'self';/.test(server),'HTTP CSP must allow same-origin sandbox API only');
+assert(csp[1].includes("form-action 'none'"));
+assert(server.includes("form-action 'none'"));
 const {createSandboxSearch}=require('./sandbox-search.cjs');
 const seg = (o = {}) => ({ departureAirportLocationCode: 'THR', arrivalAirportLocationCode: 'MHD', departureDateTime: '2027-02-10T08:00:00+03:30', arrivalDateTime: '2027-02-10T09:30:00+03:30', flightNumber: 'XY100', marketingAirlineCode: 'XY', operatingAirline: { code: 'XY', flightNumber: '100', equipment: 'A320' }, cabinClassCode: 'ECONOMY', resBookDesigCode: 'Y', journeyDurationPerMinute: 90, connectionTimePerMinute: 0, seatsRemaining: 5, stopQuantity: 0, baggage: '20KG', isCharter: false, isReturn: false, ...o });
 const fare = (o = {}) => ({ baseFare: 9000000, totalFare: 10000000, totalTax: 1000000, totalCommission: 300000, totalChargeable: 9700000, serviceTax: 0, currency: 'IRR', ...o });
