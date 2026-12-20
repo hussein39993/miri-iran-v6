@@ -1,7 +1,7 @@
 # .github/workflows/keep-warm.yml — investigation and proposed decision
 
 Status: **APPROVED by the owner (R6.3, 2026-12-21) and applied** in tests/test_preservation.js (157 checks, file must stay absent).
-It still reports exactly one failure: `file still exists: .github/workflows/keep-warm.yml`.
+Before the change it reported one failure (`file still exists: .github/workflows/keep-warm.yml`); now it requires the file to stay absent.
 
 ## Search (2026-12-21)
 - `hussein39993/miri-iran-v6`: full history of every branch (main, stage3c-m2, backup-before-visual-update-20261212,
