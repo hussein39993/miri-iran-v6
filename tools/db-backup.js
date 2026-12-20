@@ -42,7 +42,7 @@ function run(cmd, argv, env) {
 const sha256 = f => crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex');
 const qi = s => '"' + String(s).replace(/"/g, '""') + '"';
 
-// Every user table (all schemas except the system ones) with its exact row count, plus money totals when the wallet tables exist.
+// Every user table (all schemas except the system ones) with its exact row count, plus money totals and migration checksums when those tables exist.
 async function inventory(c) {
   const tables = (await c.query(`SELECT n.nspname AS s, c.relname AS t FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
     WHERE c.relkind IN ('r','p') AND n.nspname NOT IN ('pg_catalog','information_schema') AND n.nspname NOT LIKE 'pg\\_%' ORDER BY 1, 2`)).rows;
@@ -53,6 +53,10 @@ async function inventory(c) {
     if (has('wallets')) {
       const w = (await c.query(`SELECT COALESCE(sum(available_balance),0)::text AS a, COALESCE(sum(reserved_balance),0)::text AS r, COALESCE(sum(pending_balance),0)::text AS p FROM ${qi(s)}.wallets`)).rows[0];
       money[s + '.wallets'] = { available: w.a, reserved: w.r, pending: w.p };
+    }
+    if (has('schema_migrations')) {
+      // migration fingerprints: version, name and checksum of every applied migration must survive the round trip unchanged
+      money[s + '.schema_migrations'] = (await c.query(`SELECT version, name, checksum FROM ${qi(s)}.schema_migrations ORDER BY version`)).rows.map(r => r.version + ':' + r.name + ':' + r.checksum);
     }
     if (has('wallet_transactions')) {
       const t = (await c.query(`SELECT COALESCE(sum(amount),0)::text AS total, COALESCE(max(created_at)::text,'') AS last FROM ${qi(s)}.wallet_transactions`)).rows[0];
@@ -101,12 +105,14 @@ async function verify() {
   run('pg_restore', ['--no-owner', '--no-privileges', '--exit-on-error', '--single-transaction', '--dbname=' + env.PGDATABASE, dump], env);
   const c2 = client(url); await c2.connect(); let inv; try { inv = await inventory(c2); } finally { await c2.end(); }
   const diffs = [];
-  for (const [k, n] of Object.entries(manifest.rows)) if (inv.rows[k] !== n) diffs.push(k + ': manifest ' + n + ', restored ' + inv.rows[k]);
+  // Values (counts, balances) are printed only with BACKUP_VERBOSE=1: CI logs of a public repository show table names only.
+  const show = process.env.BACKUP_VERBOSE === '1', val = (a, b) => show ? ': manifest ' + JSON.stringify(a) + ', restored ' + JSON.stringify(b) : ': differs';
+  for (const [k, n] of Object.entries(manifest.rows)) if (inv.rows[k] !== n) diffs.push(k + ' row count' + val(n, inv.rows[k]));
   for (const k of Object.keys(inv.rows)) if (!(k in manifest.rows)) diffs.push(k + ': table not in manifest');
-  for (const [k, v] of Object.entries(manifest.money)) if (JSON.stringify(inv.money[k]) !== JSON.stringify(v)) diffs.push(k + ': money manifest ' + JSON.stringify(v) + ', restored ' + JSON.stringify(inv.money[k]));
+  for (const [k, v] of Object.entries(manifest.money)) if (JSON.stringify(inv.money[k]) !== JSON.stringify(v)) diffs.push(k + val(v, inv.money[k]));
   const total = Object.values(inv.rows).reduce((a, b) => a + b, 0);
   if (diffs.length) { console.log('RESTORE VERIFY FAILED (' + diffs.length + ' difference(s))'); diffs.forEach(d => console.log('  ' + d)); process.exit(2); }
-  console.log('RESTORE VERIFY OK  ' + Object.keys(inv.rows).length + ' tables, ' + total + ' rows, money totals identical, dump sha256 ' + got);
+  console.log('RESTORE VERIFY OK  ' + Object.keys(inv.rows).length + ' tables, ' + total + ' rows, money totals and migration checksums identical, dump sha256 ' + got);
 }
 
 if (require.main === module) {

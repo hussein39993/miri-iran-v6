@@ -23,6 +23,10 @@ test('verify refuses without a target, and refuses a target that is not named as
   assert.match(run(['verify', '--dump', m, '--manifest', m], { RESTORE_DATABASE_URL: 'postgres://u:p@127.0.0.1/live_db' }).stderr, /restore" or "verify"/);
   assert.match(run(['verify', '--dump', m, '--manifest', m], { DATABASE_URL: 'postgres://u:p@127.0.0.1/a_restore', RESTORE_DATABASE_URL: 'postgres://u:p@127.0.0.1/a_restore' }).stderr, /SOURCE database/);
 });
+test('restore differences never print balances or counts unless BACKUP_VERBOSE=1', () => {
+  const src = fs.readFileSync(TOOL, 'utf8');
+  assert.match(src, /BACKUP_VERBOSE === '1'/); assert.doesNotMatch(src, /diffs\.push\(k \+ ': money manifest '/);
+});
 test('real round trip: backup, restore into an empty database, identical counts and money', { skip: !(process.env.BACKUP_QA_SOURCE_URL && process.env.BACKUP_QA_RESTORE_URL) }, () => {
   for (const u of [process.env.BACKUP_QA_SOURCE_URL, process.env.BACKUP_QA_RESTORE_URL]) assert.ok(['127.0.0.1', 'localhost'].includes(new URL(u).hostname), 'loopback databases only');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bk-')), b = run(['backup', '--out', dir], { DATABASE_URL: process.env.BACKUP_QA_SOURCE_URL });

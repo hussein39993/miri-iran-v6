@@ -12,6 +12,8 @@
 #   3. Encrypts dump + manifest (AES-256, your passphrase) and keeps it as a downloadable artifact for 90 days.
 #   4. Only if you tick "restore_to_new": restores the same verified dump into NEW_DATABASE_URL (must be empty) and checks it again.
 # The repository is public: the artifact is encrypted, and no password or URL is ever printed.
+# Security: manual trigger only (only people with write access can run it; never runs for pull requests or forks, so
+# secrets are never exposed to outside code); third-party actions pinned to full commit SHAs; checkout keeps no git token.
 name: Database backup
 
 on:
@@ -43,9 +45,11 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
 
@@ -55,7 +59,7 @@ jobs:
           BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
         run: |
           test -n "$DATABASE_URL" || { echo "Missing secret DATABASE_URL"; exit 1; }
-          test ${#BACKUP_PASSPHRASE} -ge 16 || { echo "Secret BACKUP_PASSPHRASE missing or shorter than 16 characters"; exit 1; }
+          test ${#BACKUP_PASSPHRASE} -ge 24 || { echo "Secret BACKUP_PASSPHRASE missing or shorter than 24 characters"; exit 1; }
 
       - name: Install PostgreSQL 18 client tools
         run: |
@@ -85,12 +89,13 @@ jobs:
           name=$(basename backup/*.dump .dump)
           tar -C backup -cf "$name.tar" .
           gpg --batch --yes --pinentry-mode loopback --passphrase-fd 3 --symmetric --cipher-algo AES256 \
+              --s2k-mode 3 --s2k-digest-algo SHA512 --s2k-count 65011712 \
               --output "$name.tar.gpg" "$name.tar" 3<<<"$BACKUP_PASSPHRASE"
           rm -rf backup "$name.tar"
           sha256sum "$name.tar.gpg" | tee "$name.tar.gpg.sha256"
           echo "BACKUP_NAME=$name" >> "$GITHUB_ENV"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: ${{ env.BACKUP_NAME }}
           path: |

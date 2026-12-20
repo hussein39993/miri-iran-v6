@@ -34,7 +34,7 @@
 | الاسم | القيمة |
 |---|---|
 | `DATABASE_URL` | من Render: افتح `miri-iran-db` ← **Connections** ← انسخ **External Database URL** (وليس Internal) |
-| `BACKUP_PASSPHRASE` | كلمة سر طويلة تختارها أنت (16 حرفاً على الأقل). **احفظها في مكان آمن.** بدونها لا يمكن فتح النسخة |
+| `BACKUP_PASSPHRASE` | كلمة سر طويلة تختارها أنت (24 حرفاً على الأقل). **احفظها في مكان آمن.** بدونها لا يمكن فتح النسخة |
 
 لا ترسل هذه القيم لأي أحد، ولا تكتبها في المحادثة.
 
@@ -43,7 +43,7 @@
 2. انتظر حتى تظهر علامة ✅ خضراء (عادة 2–4 دقائق).
 3. افتح التشغيل. في الأسفل تحت **Artifacts** ستجد ملفاً اسمه `miri-db-...`. نزّله واحفظه في مكانين (جهازك + Google Drive مثلاً).
 4. افتح الخطوة **"2) Restore into a throw-away database and compare"** وتأكد من وجود السطر:
-   `RESTORE VERIFY OK ... money totals identical`
+   `RESTORE VERIFY OK ... money totals and migration checksums identical`
 
 إذا فشل التشغيل ❌: افتح الخطوة الحمراء وأرسل لي **رسالة الخطأ فقط**. لا تظهر فيها كلمة سر.
 
