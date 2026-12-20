@@ -18,6 +18,10 @@ const { createOpsHandler } = require('./ops/handler');
 const { clientIpFrom } = require('./lib/client-ip');
 const { createStaffService } = require('./staff/service'); // R6.3 roles, MFA, sessions (candidate only)
 const { createStaffHandler } = require('./staff/handler');
+const { createVpnService } = require('./vpn/service'); // R6.4 CP7-VPN orders (sandbox only; real sales impossible: only 'off' and 'sandbox' modes exist)
+const { createVpnHandler } = require('./vpn/handler');
+const { MockVpnProvider } = require('./vpn/provider');
+const { loadLedgerConfig } = require('./ledger/config');
 const BUILD = '2026-11-28-wallet-3b-part1'; // shown by /api/health so you can confirm which version Render is running
 const ROOT = path.resolve(__dirname, '..');
 const STATIC_OK = /^\/(index\.html|styles\.css|wallet\.css|js\/[A-Za-z0-9_.-]+\.js)$/; // allowlist: nothing else is ever served
@@ -41,6 +45,9 @@ function createApp(cfg, deps = {}) {
   const pepperOk = !!(accounts.cfg && String(accounts.cfg.pepper || '').length >= 32);   // without SESSION_PEPPER: owner sign-in only, staff access off (no crash)
   const staff = candidate ? (deps.staff || (pepperOk ? createStaffService({ db: dbProxy, adminAuth: wallet.auth, pepper: accounts.cfg.pepper, env: deps.env || process.env, logger }) : null)) : null;
   if (staff) { staff.installOwnerRevocation(); accountsOpts.staff = staff; }
+  const envV = deps.env || process.env, vpnMode = envV.VPN_ORDERS_MODE === 'sandbox' && (envV.WALLET_ENV || 'sandbox') === 'sandbox' ? 'sandbox' : 'off';
+  let vpnSvc = null; const vpn = () => { if (!vpnSvc && accounts.db && pepperOk) vpnSvc = deps.vpnService || createVpnService({ db: dbProxy, ledgerRepo, ledgerCfg: loadLedgerConfig(envV), provider: deps.vpnProvider || new MockVpnProvider(), pepper: accounts.cfg.pepper, mode: vpnMode, logger }); return vpnSvc; };
+  const vpnApi = staff ? createVpnHandler({ vpn, accounts, staff, adminAuth: wallet.auth }) : null;
   const bookings = deps.bookingHandler || createBookingHandler({ logger, accounts, ...(deps.bookingOptions || {}) });
   const ledger = deps.ledgerHandler || createLedgerHandler({ logger, accounts, adminAuth: wallet.auth, ...(deps.ledgerOptions || {}) });
   const ops = candidate ? createOpsHandler({ accounts, adminAuth: wallet.auth, liveReady, c724, sandbox: deps.sandboxSearch, env: deps.env || process.env, authorize: staff ? (req, perm) => staff.authorize(req, perm) : null }) : null;
@@ -77,6 +84,7 @@ function createApp(cfg, deps = {}) {
         const q = await readJson(req), r = await deps.sandboxSearch.search(q);
         return json(res, r.status, r.body);
       }
+      if (vpnApi && vpnApi.owns(p)) { if (await vpnApi.handle(req, res, { json, readJson, ip: clientIp(req) })) return; }
       if (staffApi && staffApi.owns(p)) { if (await staffApi.handle(req, res, { json, readJson, ip: clientIp(req) })) return; }
       if (ops && ops.owns(p)) { if (await ops.handle(req, res, { json, readJson, ip: clientIp(req) })) return; }
       if (p === '/api/health' && m === 'GET') return json(res, 200, { ok: true, build: BUILD, cors: true, mode: cfg.mode, liveFlights: liveReady, providerConfigured: c724.isConfigured() });
@@ -150,6 +158,6 @@ function createApp(cfg, deps = {}) {
     if (!(e instanceof AppError)) logger.error('unhandled error', { name: e && e.name, message: e && e.message });
     if (!res.headersSent) json(res, err.status, toBody(err));
   }); };
-  return { handler, accounts, ledger, bookings, staff, state: { liveReady, problems, corsOrigins: cors.origins, corsIgnored: cors.ignored } };
+  return { handler, accounts, ledger, bookings, staff, vpn, state: { liveReady, problems, corsOrigins: cors.origins, corsIgnored: cors.ignored } };
 }
 module.exports = { createApp };

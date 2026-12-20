@@ -56,7 +56,7 @@ function createOpsHandler({ accounts, adminAuth, liveReady = false, c724, sandbo
     if (!routes.has(p)) return false;
     if (p === '/api/vpn/packages') {
       if (req.method !== 'GET') throw new AppError(405,'METHOD_NOT_ALLOWED','Use GET.');
-      ctx.json(res,200,await packages(db())); return true;
+      ctx.json(res,200,{...(await packages(db())), testOrders: env.VPN_ORDERS_MODE === 'sandbox' && (env.WALLET_ENV || 'sandbox') === 'sandbox'}); return true;   // salesEnabled stays false
     }
     if (!adminAuth.configured) throw new AppError(503,'ADMIN_NOT_CONFIGURED','Admin login is not configured.');
     if (p === '/api/admin/operations') {

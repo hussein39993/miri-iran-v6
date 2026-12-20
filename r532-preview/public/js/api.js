@@ -21,6 +21,7 @@
     const unified = window.MI_UNIFIED_CANDIDATE && path === '/api/auth/unified-login';
     if (unified) headers['X-Miri-Admin'] = '1';
     if (t && !unified) headers.Authorization = 'Bearer ' + t;
+    if (o.idempotencyKey) headers['Idempotency-Key'] = String(o.idempotencyKey);   // R6.4: money requests (VPN orders); the same key is reused on every retry
     try {
       const res = await fetch(BASE + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), cache: 'no-store', credentials: unified ? 'same-origin' : 'omit', signal: ctl.signal });
       let data = null; try { data = await res.json(); } catch (_) { /* empty or not JSON */ }

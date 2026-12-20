@@ -1,0 +1,13 @@
+PG18.7 live test_accounts_live exit 0 | ALL 34 LIVE TESTS PASSED
+PG18.7 live test_wallet_live exit 0 | ALL 52 LIVE WALLET CHECKS PASSED
+PG18.7 live test_booking_live exit 0 | ALL 36 LIVE BOOKING CHECKS PASSED
+PG18.7 live test_booking_m2_live exit 0 | ALL 38 LIVE BOOKING M2 CHECKS PASSED
+PG18.7 unified_postgres exit 0 # pass 1 # fail 0 # skipped 0 
+PG18.7 staff_live exit 0 # pass 1 # fail 0 # skipped 0 
+PG18.7 staff_browser_live exit 0 # pass 1 # fail 0 # skipped 0 
+PG18.7 vpn_live exit 0 # pass 1 # fail 0 # skipped 0 
+PG18.7 vpn_browser_live exit 0 # pass 1 # fail 0 # skipped 0 
+r532 test-vpn exit 0
+test:all: 23/23 suites PASSED, 0 skipped (test-all.log)
+VPN mutation checks (each made test_vpn_live FAIL, restored -> PASS): no 30-day hold on unknown, delivery without ownership check, refund allowed for vpn.manage, idempotency replay ignored, capture on unknown outcome
+Environment: Node v22.23.5; PostgreSQL 18.7 local isolated 127.0.0.1:5434 (16.15 on :5433 for backup tests); Google Chrome for Testing 158.0.8127.107; Playwright 1.66.1; 2026-12-20T23:59:58Z

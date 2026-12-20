@@ -49,7 +49,10 @@
     "test:staff-live": "node --test tests/live/test_staff_live.js",
     "test:staff": "node --test tests/test_staff_unit.js",
     "test:staff-browser-live": "node --test tests/live/test_staff_browser_live.js",
-    "make:owner-totp": "node tools/make-owner-totp.js"
+    "make:owner-totp": "node tools/make-owner-totp.js",
+    "test:vpn-live": "node --test tests/live/test_vpn_live.js",
+    "test:vpn-browser-live": "node --test tests/live/test_vpn_browser_live.js",
+    "vpn:recover": "node tools/vpn-recover.js"
   },
   "dependencies": {
     "pg": "^8.13.0"
