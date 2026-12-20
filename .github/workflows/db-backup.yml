@@ -1,0 +1,118 @@
+# Miri Iran V6 - PostgreSQL backup (runs on GitHub's servers, so it works even when your own network blocks port 5432).
+#
+# Run it: GitHub -> Actions -> "Database backup" -> Run workflow.
+# Secrets (Settings -> Secrets and variables -> Actions -> New repository secret):
+#   DATABASE_URL        = Render "External Database URL" of miri-iran-db   (read only by pg_dump)
+#   BACKUP_PASSPHRASE   = a long random passphrase YOU keep (the backup file is encrypted with it; without it nobody can open it)
+#   NEW_DATABASE_URL    = (only for moving to a new database) the EMPTY new database, e.g. Neon
+#
+# What it does:
+#   1. pg_dump of the live database (read-only snapshot) + manifest with every table's row count and money totals.
+#   2. Restores that dump into a throw-away PostgreSQL 18 inside this job and checks every count and total is identical.
+#   3. Encrypts dump + manifest (AES-256, your passphrase) and keeps it as a downloadable artifact for 90 days.
+#   4. Only if you tick "restore_to_new": restores the same verified dump into NEW_DATABASE_URL (must be empty) and checks it again.
+# The repository is public: the artifact is encrypted, and no password or URL is ever printed.
+# Security: manual trigger only (only people with write access can run it; never runs for pull requests or forks, so
+# secrets are never exposed to outside code); third-party actions pinned to full commit SHAs; checkout keeps no git token.
+name: Database backup
+
+on:
+  workflow_dispatch:
+    inputs:
+      restore_to_new:
+        description: "Also restore into NEW_DATABASE_URL (must be an empty database)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: db-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      verify:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: verify-only
+          POSTGRES_DB: miri_restore_verify
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+
+      - name: Check secrets are set
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          test -n "$DATABASE_URL" || { echo "Missing secret DATABASE_URL"; exit 1; }
+          test ${#BACKUP_PASSPHRASE} -ge 24 || { echo "Secret BACKUP_PASSPHRASE missing or shorter than 24 characters"; exit 1; }
+
+      - name: Install PostgreSQL 18 client tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -qq postgresql-client-18
+          echo "/usr/lib/postgresql/18/bin" >> "$GITHUB_PATH"
+
+      - name: Install the pg driver
+        run: npm ci --no-audit --no-fund
+
+      - name: 1) Back up the live database (read-only)
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: node tools/db-backup.js backup --out backup
+
+      - name: 2) Restore into a throw-away database and compare
+        env:
+          RESTORE_DATABASE_URL: postgres://postgres:verify-only@127.0.0.1:5432/miri_restore_verify
+        run: node tools/db-backup.js verify --dump backup/*.dump --manifest backup/*.manifest.json
+
+      - name: 3) Encrypt (AES-256, your passphrase)
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          name=$(basename backup/*.dump .dump)
+          tar -C backup -cf "$name.tar" .
+          gpg --batch --yes --pinentry-mode loopback --passphrase-fd 3 --symmetric --cipher-algo AES256 \
+              --s2k-mode 3 --s2k-digest-algo SHA512 --s2k-count 65011712 \
+              --output "$name.tar.gpg" "$name.tar" 3<<<"$BACKUP_PASSPHRASE"
+          rm -rf backup "$name.tar"
+          sha256sum "$name.tar.gpg" | tee "$name.tar.gpg.sha256"
+          echo "BACKUP_NAME=$name" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ${{ env.BACKUP_NAME }}
+          path: |
+            ${{ env.BACKUP_NAME }}.tar.gpg
+            ${{ env.BACKUP_NAME }}.tar.gpg.sha256
+          retention-days: 90
+          if-no-files-found: error
+
+      - name: 4) Optional - restore into the NEW database and compare
+        if: ${{ inputs.restore_to_new }}
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+          RESTORE_DATABASE_URL: ${{ secrets.NEW_DATABASE_URL }}
+          CONFIRM_RESTORE_TARGET: "yes"
+        run: |
+          test -n "$RESTORE_DATABASE_URL" || { echo "Missing secret NEW_DATABASE_URL"; exit 1; }
+          mkdir restore
+          gpg --batch --pinentry-mode loopback --passphrase-fd 3 --decrypt "$BACKUP_NAME.tar.gpg" 3<<<"$BACKUP_PASSPHRASE" | tar -C restore -xf -
+          node tools/db-backup.js verify --dump restore/*.dump --manifest restore/*.manifest.json
+          rm -rf restore

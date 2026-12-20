@@ -34,7 +34,10 @@
     "test:booking": "node tests/test_booking_domain.js",
     "test:booking-live": "node tests/live/test_booking_live.js",
     "test:fix": "node tests/test_fix_stage3b.js && node tests/test_local_chrome_config.js && node tests/test_stage3b_polish.js",
-    "test:all": "node tools/run-all-tests.js"
+    "test:all": "node tools/run-all-tests.js",
+    "db:backup": "node tools/db-backup.js backup --out backups",
+    "db:restore-verify": "node tools/db-backup.js verify",
+    "test:db-backup": "node --test tests/test_db_backup.js"
   },
   "dependencies": {
     "pg": "^8.13.0"
