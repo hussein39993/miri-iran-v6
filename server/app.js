@@ -15,6 +15,7 @@ const { createLedgerService } = require('./ledger/service'); // used only for th
 const { repo: ledgerRepo } = require('./ledger/repo');
 const { createRechargeHandler } = require('./recharge/handler'); // read-only recharge catalog (no recharge, payment or wallet)
 const { createOpsHandler } = require('./ops/handler');
+const { clientIpFrom } = require('./lib/client-ip');
 const BUILD = '2026-11-28-wallet-3b-part1'; // shown by /api/health so you can confirm which version Render is running
 const ROOT = path.resolve(__dirname, '..');
 const STATIC_OK = /^\/(index\.html|styles\.css|wallet\.css|js\/[A-Za-z0-9_.-]+\.js)$/; // allowlist: nothing else is ever served
@@ -38,7 +39,7 @@ function createApp(cfg, deps = {}) {
   const isAdminPath = u => /^\/(admin(\/|$|\?)|api\/admin\/)/.test(u); // admin is same-origin only: it never gets CORS headers
   // Behind Render's proxy every visitor shares the proxy's IP, so the rate limit would be shared by ALL visitors. On Render (or TRUST_PROXY=true) use the visitor IP from X-Forwarded-For.
   const trustProxy = deps.trustProxy !== undefined ? deps.trustProxy : (process.env.TRUST_PROXY === 'true' || process.env.RENDER === 'true');
-  const clientIp = req => { if (trustProxy) { const x = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim(); if (/^[0-9a-fA-F:.]{3,45}$/.test(x)) return x; } return req.socket.remoteAddress || 'unknown'; };
+  const clientIp = req => clientIpFrom(req.headers, req.socket.remoteAddress, trustProxy); // R6.2: spoof-resistant (server/lib/client-ip.js)
   const hits = new Map();
   const json = (res, status, obj) => { const b = JSON.stringify(obj); res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...SEC }); res.end(b); };
   const limited = ip => { const n = Date.now(); if (hits.size > 2000) for (const [k, v] of hits) if (n > v.reset) hits.delete(k); const h = hits.get(ip); if (!h || n > h.reset) { hits.set(ip, { count: 1, reset: n + 60000 }); return false; } return ++h.count > cfg.rateLimitPerMin; };
