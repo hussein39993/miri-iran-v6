@@ -1,5 +1,15 @@
 # Changelog
 
+## R6.2 (sandbox) — security fixes, backup hardening, PostgreSQL 18 / Neon readiness
+Nothing deployed, no production database touched, no real payment or booking enabled. GitHub write access was still not linked: delivered as bundle/patch.
+- **Security (fixed before deployment): admin login lockout and API rate limit could be bypassed.** Render forwards a client-supplied `X-Forwarded-For` and only appends to it; the app used the FIRST entry. New `server/lib/client-ip.js`: Cloudflare `True-Client-IP` / `CF-Connecting-IP`, else the LAST entry. `tests/test_client_ip.js` reproduces the bypass on the old code (7 wrong passwords, no lockout) and passes on the new code (lockout after 5). The live `r532-preview` server has no login and no IP logic, so it was not exposed.
+- **CP4-B closed:** `POST /api/admin/rates` rejects any non-boolean `confirmLargeChange` ("yes", "true", 1, null, {}, []) with 400 instead of ignoring it; existing rate rules unchanged (`tests/test_rates_confirm.js`, 11 HTTP tests through the real admin endpoint).
+- **Allowlist expansion enforcement:** `tests/test_allowlist_enforcement.js` pins the admin UI allowlist and the static regex to the documented sets and requests 21 sensitive or traversal paths on the standard and candidate servers (all 404). Verified that adding one entry fails 3 tests.
+- **Backup workflow hardening:** actions pinned to full commit SHAs (checkout v4.4.0, setup-node v4.4.0, upload-artifact v4.6.2), `persist-credentials: false`, passphrase >= 24 characters, stronger GnuPG key derivation (SHA-512, maximum S2K count), migration checksums compared after restore, CI logs show only the names of differing tables (no counts or balances). Separate branch `backup-workflow` (from `main`, backup files only) so that the backup can run without merging unfinished work.
+- **Evidence:** all live suites pass on PostgreSQL 18.7 (production major version); PG16 dump restores into PG18; PgBouncer session pooling OK, transaction pooling fails (search_path is per connection) -> use Neon DIRECT connections (`docs/NEON-MIGRATION-PLAN.md`).
+- `keep-warm.yml`: searched every branch and both repositories; never committed. Its purpose was keep-alive, which the owner does not want. Proposal only, test unchanged: `docs/KEEP-WARM-DECISION.md`.
+- `test:all` now also runs suites 17-22 (unified login, admin provisioning, client IP, rates confirmation, allowlist, backup).
+
 ## R6.1 (sandbox) — integration of PR #2, booking concurrency fix, database backup
 **Base:** PR #2 head `c543b5c` (unified-login candidate) on top of `main` `955e86d`. Nothing deployed; no production database touched; no real payment or booking enabled.
 - **Fixed (real PostgreSQL only): parallel bookings of one customer deadlocked (40P01).** Inserting `flight_bookings` (FK -> `wallets`) took FOR KEY SHARE on the wallet row before `reserve()` asked for FOR UPDATE. The wallet row is now locked FOR UPDATE first (`server/booking/service.js`). Result: 10 parallel bookings with money for 3 -> exactly 3 succeed, 7 INSUFFICIENT_FUNDS, no overdraft (3 repeated runs).
