@@ -6,10 +6,28 @@ const NAME_RE = /^[\p{L}][\p{L}\p{M} '’-]{0,59}$/u, DOC_RE = /^[A-Za-z0-9]{5,2
 function parseDate(s) { const m = DATE_RE.exec(String(s)); if (!m) return null; const y = +m[1], mo = +m[2], d = +m[3], t = Date.UTC(y, mo - 1, d); const dt = new Date(t); return dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d ? t : null; }
 const addMonths = (t, n) => { const d = new Date(t); d.setUTCMonth(d.getUTCMonth() + n); return d.getTime(); };
 const pick = (o, keys, errs, path) => { for (const k of Object.keys(o)) if (!keys.includes(k)) errs[path + k] = 'unknown field'; };
-function passenger(p, i, { nowMs, departureMs, minMonths, international }, errs) {
+// Extra passenger data some providers need (R6.7 Snapp Trip). Only accepted when the provider asks for it; stored encrypted.
+const ISO2 = /^[A-Z]{2}$/, PHONE_RE = /^\+?[0-9]{8,15}$/;
+function profileOf(pr, at, required, needPhone, nowMs, errs) {
+  if (!pr || typeof pr !== 'object' || Array.isArray(pr)) { errs[at + 'profile'] = 'required'; return null; }
+  pick(pr, ['gender', 'nationality', 'nationalId', 'documentCountry', 'documentIssueDate', 'phoneNumber'], errs, at + 'profile.');
+  const o = {}, e = k => { errs[at + 'profile.' + k] = 'invalid'; };
+  if (pr.gender !== undefined || required.includes('gender')) { if (!['MALE', 'FEMALE'].includes(pr.gender)) e('gender'); else o.gender = pr.gender; }
+  if (pr.nationality !== undefined || required.includes('nationality')) { const n = String(pr.nationality || '').toUpperCase(); if (!ISO2.test(n)) e('nationality'); else o.nationality = n; }
+  if (pr.nationalId !== undefined && pr.nationalId !== null && pr.nationalId !== '') { if (!/^[0-9]{10}$/.test(String(pr.nationalId))) e('nationalId'); else o.nationalId = String(pr.nationalId); }
+  if (o.nationality === 'IR' && !o.nationalId) errs[at + 'profile.nationalId'] = 'required for Iranian passengers';
+  if (pr.documentCountry !== undefined && pr.documentCountry !== null && pr.documentCountry !== '') { const c = String(pr.documentCountry).toUpperCase(); if (!ISO2.test(c)) e('documentCountry'); else o.documentCountry = c; }
+  if (pr.documentIssueDate !== undefined && pr.documentIssueDate !== null && pr.documentIssueDate !== '') { const t = parseDate(pr.documentIssueDate); if (t === null || t > nowMs) e('documentIssueDate'); else o.documentIssueDate = pr.documentIssueDate; }
+  if (pr.phoneNumber !== undefined && pr.phoneNumber !== null && pr.phoneNumber !== '') { if (!PHONE_RE.test(String(pr.phoneNumber))) e('phoneNumber'); else o.phoneNumber = String(pr.phoneNumber); }
+  if (needPhone && !o.phoneNumber) errs[at + 'profile.phoneNumber'] = 'required (contact phone for the provider)';
+  return o;
+}
+function passenger(p, i, { nowMs, departureMs, minMonths, international, profile }, errs) {
   const at = 'passengers[' + i + '].';
   if (!p || typeof p !== 'object' || Array.isArray(p)) { errs[at.slice(0, -1)] = 'invalid'; return null; }
-  pick(p, ['firstName', 'lastName', 'birthDate', 'documentNumber', 'documentExpiry'], errs, at);
+  pick(p, ['firstName', 'lastName', 'birthDate', 'documentNumber', 'documentExpiry'].concat(profile ? ['profile'] : []), errs, at);
+  const pr = profile ? profileOf(p.profile, at, profile.required || [], i === 0 && profile.phone, nowMs, errs) : null;
+  if (pr && (international || pr.nationality !== 'IR') && !pr.documentIssueDate) errs[at + 'profile.documentIssueDate'] = 'required for passport travel';
   if (typeof p.firstName !== 'string' || !NAME_RE.test(p.firstName.trim())) errs[at + 'firstName'] = 'invalid';
   if (typeof p.lastName !== 'string' || !NAME_RE.test(p.lastName.trim())) errs[at + 'lastName'] = 'invalid';
   const b = parseDate(p.birthDate); if (b === null || b > nowMs || b < Date.UTC(1900, 0, 1)) errs[at + 'birthDate'] = 'invalid';
@@ -17,9 +35,12 @@ function passenger(p, i, { nowMs, departureMs, minMonths, international }, errs)
   const e = parseDate(p.documentExpiry); if (e === null) errs[at + 'documentExpiry'] = 'invalid';
   else if (e <= nowMs) errs[at + 'documentExpiry'] = 'expired';
   else if (international && departureMs && e < addMonths(departureMs, minMonths)) errs[at + 'documentExpiry'] = 'PASSPORT_EXPIRES_TOO_SOON';   // international flights: valid for N months after departure
-  return errs[at + 'firstName'] || errs[at + 'lastName'] || errs[at + 'birthDate'] || errs[at + 'documentNumber'] || errs[at + 'documentExpiry'] ? null : { firstName: p.firstName.trim(), lastName: p.lastName.trim(), birthDate: p.birthDate, documentNumber: p.documentNumber.toUpperCase(), documentExpiry: p.documentExpiry };
+  if (Object.keys(errs).some(k => k.startsWith(at))) return null;
+  const out = { firstName: p.firstName.trim(), lastName: p.lastName.trim(), birthDate: p.birthDate, documentNumber: p.documentNumber.toUpperCase(), documentExpiry: p.documentExpiry };
+  if (pr) out.profile = pr;
+  return out;
 }
-function createBody(b, { cfg, quote, nowMs }) {
+function createBody(b, { cfg, quote, nowMs, profile }) {
   const errs = {}; pick(b, ['offerId', 'expectedFareToman', 'confirmedFareToman', 'refundPolicy', 'acceptedRefundPolicy', 'passengers', 'idempotencyKey'], errs, '');
   if (typeof b.offerId !== 'string' || !OFFER_RE.test(b.offerId)) errs.offerId = 'invalid';
   const isInt = n => Number.isSafeInteger(n) && n >= 0;
@@ -29,10 +50,24 @@ function createBody(b, { cfg, quote, nowMs }) {
   if (typeof b.refundPolicy !== 'string') errs.refundPolicy = 'required';
   if (!Array.isArray(b.passengers) || b.passengers.length < 1 || b.passengers.length > cfg.maxPassengers) errs.passengers = 'between 1 and ' + cfg.maxPassengers;
   const dep = quote && quote.departureAt ? Date.parse(quote.departureAt) : NaN;
-  const ps = Array.isArray(b.passengers) ? b.passengers.slice(0, cfg.maxPassengers).map((p, i) => passenger(p, i, { nowMs, departureMs: Number.isFinite(dep) ? dep : null, minMonths: cfg.passportMinMonths, international: !quote || quote.international !== false }, errs)) : [];
+  const ps = Array.isArray(b.passengers) ? b.passengers.slice(0, cfg.maxPassengers).map((p, i) => passenger(p, i, { nowMs, departureMs: Number.isFinite(dep) ? dep : null, minMonths: cfg.passportMinMonths, international: !quote || quote.international !== false, profile }, errs)) : [];
+  if (quote && Number.isInteger(quote.passengerCount) && Array.isArray(b.passengers) && b.passengers.length !== quote.passengerCount) errs.passengers = 'this offer was priced for ' + quote.passengerCount + ' passenger(s)';
   if (Object.keys(errs).length) bad(errs);
   return { offerId: b.offerId, expectedFareToman: b.expectedFareToman, confirmedFareToman: b.confirmedFareToman, refundPolicy: b.refundPolicy, passengers: ps };
 }
+// R6.7 search body: the fields the Snapp Trip contract supports (the vendored validator re-checks dates, routes and the passenger mix).
+function searchBody(b) {
+  const errs = {}; pick(b, ['adult', 'child', 'infant', 'tripType', 'legs', 'cabin'], errs, '');
+  for (const k of ['adult', 'child', 'infant']) if (b[k] !== undefined && (!Number.isInteger(b[k]) || b[k] < 0 || b[k] > 9)) errs[k] = '0..9';
+  if (!Number.isInteger(b.adult) || b.adult < 1) errs.adult = 'at least 1';
+  if (!['ONE_WAY', 'RETURN'].includes(b.tripType)) errs.tripType = 'ONE_WAY or RETURN';
+  if (b.cabin !== undefined && !['ECONOMY', 'BUSINESS'].includes(b.cabin)) errs.cabin = 'ECONOMY or BUSINESS';
+  if (!Array.isArray(b.legs) || b.legs.length < 1 || b.legs.length > 2) errs.legs = 'one or two legs';
+  else b.legs.forEach((l, i) => { if (!l || typeof l !== 'object') { errs['legs[' + i + ']'] = 'invalid'; return; } pick(l, ['origin', 'destination', 'date'], errs, 'legs[' + i + '].');
+    if (!/^[A-Z]{3}$/.test(l.origin || '')) errs['legs[' + i + '].origin'] = 'IATA'; if (!/^[A-Z]{3}$/.test(l.destination || '')) errs['legs[' + i + '].destination'] = 'IATA'; if (parseDate(l.date) === null) errs['legs[' + i + '].date'] = 'YYYY-MM-DD'; });
+  if (Object.keys(errs).length) bad(errs);
+  return { adult: b.adult, child: b.child || 0, infant: b.infant || 0, tripType: b.tripType, cabin: b.cabin || 'ECONOMY', legs: b.legs.map(l => ({ origin: l.origin, destination: l.destination, date: l.date })) };
+}
 function quoteBody(b) { const errs = {}; pick(b, ['offerId', 'passengerCount'], errs, ''); if (typeof b.offerId !== 'string' || !OFFER_RE.test(b.offerId)) errs.offerId = 'invalid'; if (!Number.isInteger(b.passengerCount) || b.passengerCount < 1 || b.passengerCount > 9) errs.passengerCount = '1..9'; if (Object.keys(errs).length) bad(errs); return b; }
 function cancelBody(b, no) { const errs = {}; pick(b, ['passengerIds', 'idempotencyKey'], errs, ''); if (!Array.isArray(b.passengerIds) || !b.passengerIds.length || b.passengerIds.length > 9 || b.passengerIds.some(x => typeof x !== 'string' || !/^[0-9a-fA-F-]{36}$/.test(x))) errs.passengerIds = 'a list of 1 to 9 passenger ids'; if (Object.keys(errs).length) bad(errs); return { passengerIds: Array.from(new Set(b.passengerIds.map(x => x.toLowerCase()))) }; }
-module.exports = { createBody, quoteBody, cancelBody, parseDate, addMonths };
+module.exports = { createBody, quoteBody, cancelBody, searchBody, parseDate, addMonths };

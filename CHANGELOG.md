@@ -1,5 +1,24 @@
 # Changelog
 
+## R6.7 (sandbox) — Snapp Trip primary provider, Charter724 excluded (owner decision 2026-12-21)
+Nothing deployed commercially; no real booking, payment or cost; PR #2 not merged; no data or shared function deleted.
+- **Decision applied:** `server/providers/registry.js` = one place for providers. `BOOKING_MODE` = mock | assisted | snapptrip_sandbox;
+  `charter724` is refused ("excluded"); Charter724 code kept, unused. Admin "المزوّدون" card shows the decision, readiness and evidence per operation.
+- **Snapp Trip flights (sandbox):** `server/providers/snapptrip-flight.js` over the vendored official-contract client: search
+  (`POST /api/bookings/search`), quote from cached offers (10 min), book with price re-check (pay more than quoted -> fail + release),
+  issue confirmed only by inquiry `SUCCEED`, recovery by our stored bookId (FAILED -> release), cancellation with the real penalty from
+  Snapp Trip (all routes checked before any submit; partial / unknown penalty refused). Supplier codes, keys and documents never leave the server.
+- **Wallet + commissions:** same hold -> capture -> refund ledger; platform fee (our commission) and Snapp Trip agency commission stored per
+  booking; new "العمولات" section in admin reports.
+- **Migration 0010 (ops):** allows only `snapptrip_sandbox` as a new provider value (DB still refuses real providers); encrypted
+  `provider_profile_enc` per passenger (gender, nationality, national id, passport country/issue date, phone). Rollback refuses while such bookings exist.
+- **Hotels:** `server/providers/hotel-port.js` (interface for Snapp Trip and future suppliers); Snapp Trip hotel adapter BLOCKED until the official
+  hotel Swagger + sandbox host; assisted hotel requests unchanged.
+- **Search is rate-limited as a read** (it was counted as a write).
+- Tests: new `tests/test_providers.js` (test:all 24/24) and `tests/live/test_booking_snapptrip_live.js` (13 scenarios on PostgreSQL 18, mutation-checked);
+  all 13 live suites pass; existing booking suites unchanged (44, 93, 36, 38 checks).
+- Docs: `docs/SNAPPTRIP-INTEGRATION.md`, `docs/ROADMAP.md`, `docs/PROVIDER-REQUIREMENTS.md` (rewritten), `docs/GO-NO-GO-R6.7.md`; decision notes in README-AR and the 3C design.
+
 ## R6.6 (sandbox) — Render staging created, hotels, notifications, reports
 Nothing commercial deployed; the live service `miri-iran-v6` and the production databases were not changed; PR #2 not merged.
 - **Render staging (via Render connector):** new free service `miri-iran-staging` (Oregon, auto-deploy off, branch PR #2, `npm run start:candidate`,

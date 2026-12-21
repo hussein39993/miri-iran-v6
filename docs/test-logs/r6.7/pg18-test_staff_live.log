@@ -1,0 +1,17 @@
+TAP version 13
+# {"t":"2026-12-21T08:49:58.588Z","level":"info","msg":"Accounts ready (sandbox)","meta":{"schema":"sandbox_st_0fec2a32d619","rateLimiter":"memory"}}
+# Subtest: staff access: roles, permissions, MFA, lockout, revocation and audit on real PostgreSQL
+ok 1 - staff access: roles, permissions, MFA, lockout, revocation and audit on real PostgreSQL
+  ---
+  duration_ms: 1295.023864
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1357.474319

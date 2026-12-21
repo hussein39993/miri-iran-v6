@@ -162,8 +162,19 @@
     reload.onclick = load; load();
     return h('section', { class: 'card' }, h('div', { class: 'row' }, h('h2', null, 'حجوزات الطيران (تجريبي)'), reload), list, box);
   }
+  // R6.7 providers: owner decision (Snapp Trip primary, Charter724 excluded), readiness and evidence per operation. No secrets are ever returned.
+  const EV_AR = { SANDBOX_VERIFIED: 'مُجرَّب على بيئة الاختبار', DOC_VERIFIED: 'مطابق للوثائق الرسمية (لم يُجرَّب بعد)', BLOCKED: 'بانتظار الوثائق', MOCK: 'محاكاة' };
+  const providersCard = () => simpleCard('المزوّدون (الطيران والفنادق)', 'providers', j => h('div', null,
+    j.decision ? h('p', { class: 'banner good' }, 'قرار المالك (' + j.decision.date + '): Snapp Trip هو المزوّد الأساسي. الحجوزات الحقيقية مطفأة.') : null,
+    j.bookingMode ? h('p', null, 'وضع الحجز الحالي: ', h('span', { class: 'ltr' }, j.bookingMode)) : null,
+    ...['flight', 'hotel'].filter(k => Array.isArray(j[k])).map(k => h('div', null, h('h3', null, k === 'flight' ? 'الطيران' : 'الفنادق'),
+      table([['المزوّد', r => r.id], ['الدور', r => r.role], ['البيئة', r => r.environment], ['جاهز', r => r.ready ? 'نعم' : 'لا'],
+        ['العمليات', r => r.operations ? Object.entries(r.operations).map(([op, ev]) => op + ': ' + (EV_AR[ev] || ev)).join(' · ') : '—'],
+        ['ما ينقص', r => (r.problems || []).join(' · ') || '—']], j[k]))),
+    j.excluded ? h('div', null, h('h3', null, 'مستبعد من الخطة'), ...Object.entries(j.excluded).map(([n, v]) => h('p', { class: 'muted' }, n + ' — ' + v.decision + ': ' + v.reason))) : null));
   const reportsCard = () => simpleCard('التقارير', 'reports/summary', j => h('div', null, h('h3', null, 'العملاء حسب الحالة'), table([['الحالة', r => ST[r.status] || r.status], ['العدد', r => r.n]], j.customers),
     h('h3', null, 'الحجوزات حسب الحالة'), j.bookings.length ? table([['الحالة', r => r.status], ['العدد', r => r.n], ['المجموع (تومان)', r => r.total_toman]], j.bookings) : h('p', { class: 'muted' }, 'لا توجد حجوزات.'),
+    j.commissions && j.commissions.length ? h('div', null, h('h3', null, 'العمولات (حجوزات مُصدَرة)'), table([['المزوّد', r => r.provider], ['الحجوزات', r => r.bookings], ['قيمة التذاكر (تومان)', r => r.fare_toman], ['رسوم المنصة (تومان)', r => r.platform_fee_toman], ['عمولة المزوّد للوكالة (تومان)', r => r.supplier_commission_toman]], j.commissions)) : null,
     j.vpnOrders && j.vpnOrders.length ? h('div', null, h('h3', null, 'طلبات VPN'), table([['الحالة', r => VPN_ST[r.status] || r.status], ['العدد', r => r.n], ['المجموع (تومان)', r => r.total_toman]], j.vpnOrders)) : null,
     j.hotelRequests && j.hotelRequests.length ? h('div', null, h('h3', null, 'طلبات الفنادق'), table([['الحالة', r => HR_ST[r.status] || r.status], ['العدد', r => r.n]], j.hotelRequests)) : null,
     j.last7Days ? h('div', null, h('h3', null, 'العملاء الجدد (آخر 7 أيام)'), table([['اليوم', r => r.day], ['عملاء جدد', r => r.new_customers]], j.last7Days)) : null,
@@ -282,7 +293,7 @@
   }
   const logoutBtn = () => { const b = h('button', { type: 'button', class: 'ghost' }, 'تسجيل الخروج'); b.onclick = async () => { await api('session/logout', {}); location.assign('/#/profile'); }; return b; };
   // Owner extras shown under the existing rates screens; staff get only the cards their permissions allow.
-  const centralCards = () => [can('staff.manage') ? staffCard() : null, can('bookings.read') ? bookingsCard() : null, can('vpn.manage') ? vpnOrdersCard() : null, can('hotels.manage') ? hotelsCard() : null, can('reports.read') ? reportsCard() : null,
+  const centralCards = () => [can('staff.manage') ? staffCard() : null, can('bookings.read') ? bookingsCard() : null, can('vpn.manage') ? vpnOrdersCard() : null, can('hotels.manage') ? hotelsCard() : null, can('providers.read') ? providersCard() : null, can('reports.read') ? reportsCard() : null,
     can('audit.read') ? auditCard() : null, can('notifications.read') ? notificationsCard() : null, can('system.read') ? systemCard() : null, securityCard()].filter(Boolean);
   function staffView() {
     app.replaceChildren(...[h('div', { class: 'row' }, h('h1', null, 'لوحة الإدارة المركزية — Miri Iran'), h('div', null, h('span', { class: 'muted' }, (ME.displayName || ME.user) + ' · ' + (ROLE_AR[ME.role] || ME.role) + ' '), logoutBtn())),

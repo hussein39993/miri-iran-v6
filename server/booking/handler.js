@@ -17,7 +17,7 @@ const { createLimiter } = require('../customers/limits');
 const { createRedis } = require('../lib/redis');
 const { createBookingService } = require('./service');
 const { store } = require('./store');
-const { MockProvider } = require('./mock-provider');
+const { createFlightProvider } = require('../providers/registry');   // R6.7: provider chosen by BOOKING_MODE (mock | assisted | snapptrip_sandbox)
 const OWNED = /^\/api\/bookings(\/|$)/, NO = /^\/api\/bookings\/(BK-[A-Z2-9]{8})(\/cancel)?$/;
 
 function createBookingHandler(o = {}) {
@@ -26,13 +26,14 @@ function createBookingHandler(o = {}) {
   let service = o.service || null, limiter = o.limiter || null;
   const pepper = () => (accounts && accounts.cfg && accounts.cfg.pepper) || '';
   const owns = p => cfg.enabled && OWNED.test(p);
+  let prov = o.provider || null; const provider = () => prov || (prov = createFlightProvider(cfg, { env, send: o.providerSend }));
   function ready() {
     if (!cfg.configured) throw new AppError(503, 'BOOKINGS_NOT_CONFIGURED', 'Bookings are not configured on the server: ' + cfg.problems.join('; '));
     if (!lcfg.enabled || !lcfg.configured) throw new AppError(503, 'WALLET_NOT_CONFIGURED', 'The wallet is not configured for sandbox mode.');
     const st = accounts && accounts.state ? accounts.state.status : 'disabled';
     if (st === 'disabled') throw new AppError(503, 'ACCOUNTS_NOT_CONFIGURED', 'Customer accounts are not configured on the server yet.');
     if (st !== 'ready') throw new AppError(503, 'BOOKINGS_STARTING', 'The server is getting ready. Please try again in a moment.');
-    if (!service) service = createBookingService({ db: accounts.db, store, ledgerRepo, ledgerCfg: lcfg, provider: new MockProvider({ assisted: cfg.mode === 'assisted' }), cfg, logger });
+    if (!service) service = createBookingService({ db: accounts.db, store, ledgerRepo, ledgerCfg: lcfg, provider: provider(), cfg, logger });
     if (!limiter) limiter = createLimiter({ redis: createRedis(env, o.fetchImpl), pepper: pepper(), logger });
     return service;
   }
@@ -44,9 +45,16 @@ function createBookingHandler(o = {}) {
   async function handle(req, res, ctx) {
     const u = new URL(req.url, 'http://x'), p = u.pathname; if (!owns(p)) return false;
     const svc = ready(), c = { ip: ctx.ip, ipHash: S.hashIp(pepper(), ctx.ip) };
-    const auth = await wrap(() => accounts.service.authenticate(bearer(req))), cid = auth.customer.customer_id, write = req.method === 'POST';
+    const auth = await wrap(() => accounts.service.authenticate(bearer(req))), cid = auth.customer.customer_id, write = req.method === 'POST' && p !== '/api/bookings/search';   // search is a read (its own provider quota applies)
     await wrap(() => limiter.hit(res, write ? 'booking-w' : 'booking-r', cid, write ? cfg.writesPerMin : cfg.readsPerMin, 60));
     const send = (code, r) => { ctx.json(res, code, r); return true; };
+    if (p === '/api/bookings/search') {   // R6.7: live offers from the configured provider (Snapp Trip sandbox); no money moves
+      need(req, 'POST'); const b = await body(req, ctx), pv = provider();
+      if (typeof pv.search !== 'function') throw new AppError(501, 'SEARCH_NOT_SUPPORTED', 'This booking mode has no live search.');
+      const q = V.searchBody(b), r = await wrap(() => pv.search(q));
+      if (r.outcome !== 'success') throw new AppError(r.code === 'VALIDATION' ? 422 : 503, 'PROVIDER_SEARCH_FAILED', 'The flight search did not succeed. Nothing was booked. Please try again.');
+      return send(200, { offers: r.offers, provider: pv.name, testMode: true, environment: 'sandbox' });
+    }
     if (p === '/api/bookings/quote') { need(req, 'POST'); const b = V.quoteBody(await body(req, ctx)); return send(200, await wrap(() => svc.quote(cid, b))); }
     if (p === '/api/bookings') {
       if (req.method === 'GET') return send(200, { bookings: await wrap(() => svc.list(cid, Number(u.searchParams.get('limit')) || 50)), environment: 'sandbox' });

@@ -1,5 +1,8 @@
 # Stage 3C design v2 (corrections + accounting design) - SANDBOX ONLY
 
+> **2026-12-21 owner decision:** Snapp Trip is the primary provider; Charter724 is excluded. Where this design names Charter724, read "the provider" (see docs/SNAPPTRIP-INTEGRATION.md).
+
+
 Supersedes the earlier plan wherever they differ. Status of milestone 1 is at the end. Nothing here talks to a real provider, a real payment system or real money.
 
 ## 1. Corrections to the first plan

@@ -1,9 +1,11 @@
 'use strict';
-// Booking configuration (Stage 3C milestone 2, SANDBOX). Everything is OFF unless BOOKINGS_ENABLED=true. Only mock and assisted providers exist.
+// Booking configuration (SANDBOX). Everything is OFF unless BOOKINGS_ENABLED=true. Modes: mock, assisted, snapptrip_sandbox (R6.7, owner decision
+// 2026-12-21: Snapp Trip primary, Charter724 excluded). No real-provider mode exists; see server/providers/registry.js.
+const { modeProblems } = require('../providers/registry');
 const hex64 = /^[0-9a-fA-F]{64}$/;
 function loadBookingConfig(env = process.env) {
   const problems = [], enabled = String(env.BOOKINGS_ENABLED || '').toLowerCase() === 'true';
-  const mode = String(env.BOOKING_MODE || 'mock').toLowerCase(); if (!['mock', 'assisted'].includes(mode)) problems.push('BOOKING_MODE must be mock or assisted (real provider modes do not exist yet)');
+  const mode = String(env.BOOKING_MODE || 'mock').toLowerCase(); problems.push(...modeProblems(mode, env));
   const int = (k, d, lo, hi) => { const raw = env[k]; if (raw === undefined || raw === '') return d; const n = Number(raw); if (!Number.isInteger(n) || n < lo || n > hi) { problems.push(k + ' must be an integer ' + lo + '..' + hi); return d; } return n; };
   const feeType = String(env.BOOKING_PLATFORM_FEE_TYPE || 'none').toLowerCase(); let feePolicy = { type: 'none' };
   if (feeType === 'fixed') feePolicy = { type: 'fixed', toman: int('BOOKING_PLATFORM_FEE_TOMAN', 0, 0, 100000000) };

@@ -64,7 +64,7 @@ jobs:
       - name: 2) Read-only snapshot of the restored data (test branch)
         run: node tools/neon-ci-verify.js snapshot --out "$RUNNER_TEMP/before.json"
 
-      - name: 3) Apply the remaining migrations on the test branch (0005-0008)
+      - name: 3) Apply the remaining migrations on the test branch (0005-0010)
         env:
           DB_SCHEMA: sandbox
           WALLET_ENV: sandbox
@@ -96,6 +96,7 @@ jobs:
           run operator      'OPS_QA_DATABASE_URL="$TARGET_URL" node --test tests/live/test_booking_operator_live.js'
           run hotels        'HOTELS_QA_DATABASE_URL="$TARGET_URL" node --test tests/live/test_hotels_live.js'
           run hotels-browser 'HOTELS_QA_DATABASE_URL="$TARGET_URL" node --test tests/live/test_hotels_browser_live.js'
+          run snapptrip     'SNAPP_QA_DATABASE_URL="$TARGET_URL" node --test tests/live/test_booking_snapptrip_live.js'
           echo "---- summary ----"; cat "$RUNNER_TEMP/summary.txt"
           exit $fail
 

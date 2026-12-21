@@ -38,7 +38,7 @@ function createOpsHandler({ accounts, adminAuth, liveReady = false, c724, sandbo
     const d = db(), canFinance = finance.length ? finance.includes(sess.user) : sess.user === adminAuth.user;
     const result = {
       mode: 'sandbox-candidate', accounts: accounts.state.status, mailMode: 'sandbox',
-      providers: { charter724: { configured: !!c724?.isConfigured(), liveSearch: liveReady, directBooking: false },
+      providers: { charter724: { configured: !!c724?.isConfigured(), liveSearch: liveReady, directBooking: false, excluded: true, decision: '2026-12-21: Snapp Trip primary provider' },
         snappTrip: { testSearchConfigured: !!sandbox?.configured, directBooking: false }, hotel: { directBooking: false }, vpn: { salesEnabled: false } },
       bookings: { available: false, rows: [] }, hotelManagement: false, financial: { available: false, rows: [] },
       audit: { available: false, rows: [] }, notifications: { available: false, rows: [] }

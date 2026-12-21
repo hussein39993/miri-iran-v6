@@ -1,0 +1,14 @@
+R6.7 test evidence - Snapp Trip primary provider (sandbox), Charter724 excluded (owner decision 2026-12-21)
+Environment: Node v22.23.5; PostgreSQL 18.7 local isolated 127.0.0.1:5434; Chrome 158.0.8127.107; 2026-12-21T08:51:35Z
+The Snapp Trip API in these tests is a LOCAL SIMULATOR with the official response shapes (tests/helpers/snapp-sim.js). No network, no real booking.
+
+test:all: 24/24 suites PASSED, 0 skipped -> test-all.log (new 24-providers-snapptrip: 6 tests)
+Live PostgreSQL 18 (pg18-*.log): accounts 34/34, wallet 52/52, booking 36/36, booking M2 38/38, unified, staff, staff browser, VPN, VPN browser,
+  operator, hotels, hotels browser, Snapp Trip booking (NEW) -> 13/13 PASSED
+test_booking_snapptrip_live: search hides supplier codes; quote per passenger mix + 2% platform fee; provider data required, validated,
+  stored encrypted; book+issue captured once; commissions report (platform fee 104000 + supplier commission 150000); providers status
+  (no key); cancel with Snapp Trip penalty 400000 refunded once; price rise -> failed + released; agency balance 402 -> failed + released;
+  issue pending -> held -> recovery -> ticketed once; FAILED by inquiry -> released; partial cancel and unknown penalty refused with nothing sent.
+Mutation checks: (1) price re-check disabled -> test FAILS; (2) authoritative failure release disabled -> test FAILS. Both restored.
+Regression: existing booking suites unchanged (domain 44, M2 93, live 36, live M2 38).
+Migration 0010 applied and rolled back on a scratch schema (rollback refuses while snapptrip_sandbox bookings exist).

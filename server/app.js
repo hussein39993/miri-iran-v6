@@ -22,7 +22,8 @@ const { createVpnService } = require('./vpn/service'); // R6.4 CP7-VPN orders (s
 const { createVpnHandler } = require('./vpn/handler');
 const { MockVpnProvider } = require('./vpn/provider');
 const { loadLedgerConfig } = require('./ledger/config');
-const { createOperatorResolver } = require('./booking/operator'); // R6.4 D5 operator resolution of stuck bookings
+const { createOperatorResolver } = require('./booking/operator');
+const { providerCatalogue } = require('./providers/registry'); // R6.7 provider decision + status (no secrets) // R6.4 D5 operator resolution of stuck bookings
 const { createHotelService } = require('./hotels/service'); // R6.6 hotel catalogue + assisted requests, customer notifications
 const { createHotelHandler } = require('./hotels/handler');
 const BUILD = '2026-11-28-wallet-3b-part1'; // shown by /api/health so you can confirm which version Render is running
@@ -58,7 +59,7 @@ function createApp(cfg, deps = {}) {
   let hotelSvc = null; const hotels = () => { if (!hotelSvc && accounts.db) hotelSvc = createHotelService({ db: dbProxy }); return hotelSvc; };
   const hotelApi = staff ? createHotelHandler({ hotels, accounts, staff }) : null;
   const staffApi = staff ? createStaffHandler({ staff, accounts, adminAuth: wallet.auth, env: deps.env || process.env, operator, hotels,
-    providers: () => ({ charter724: { configured: c724.isConfigured(), liveSearch: liveReady, directBooking: false }, snappTrip: { testSearchConfigured: !!(deps.sandboxSearch && deps.sandboxSearch.configured), directBooking: false }, hotels: { directBooking: false }, vpn: { provider: null, salesEnabled: false } }) }) : null;
+    providers: () => ({ ...providerCatalogue(deps.env || process.env, (deps.env || process.env).BOOKING_MODE || 'mock'), snappTripTestSearchConfigured: !!(deps.sandboxSearch && deps.sandboxSearch.configured), vpn: { provider: null, salesEnabled: false } }) }) : null;   // R6.7: Snapp Trip primary, Charter724 excluded
   const isAdminPath = u => /^\/(admin(\/|$|\?)|api\/admin\/)/.test(u); // admin is same-origin only: it never gets CORS headers
   // Behind Render's proxy every visitor shares the proxy's IP, so the rate limit would be shared by ALL visitors. On Render (or TRUST_PROXY=true) use the visitor IP from X-Forwarded-For.
   const trustProxy = deps.trustProxy !== undefined ? deps.trustProxy : (process.env.TRUST_PROXY === 'true' || process.env.RENDER === 'true');

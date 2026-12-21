@@ -35,6 +35,10 @@ function createBookingService({ db, store, ledgerRepo, ledgerCfg, provider, cfg,
   const owned = async (c, customerId, no) => { if (typeof no !== 'string' || !/^BK-[A-Z2-9]{8}$/.test(no)) throw new AppError(404, 'NOT_FOUND', 'Booking not found.'); const b = await store.byNoForCustomer(c, customerId, no); if (!b) throw new AppError(404, 'NOT_FOUND', 'Booking not found.'); return b; };   // another customer's booking looks exactly like a missing one
   const fullView = async (c, b) => view(b, await store.passengers(c, b.id));
 
+  // A provider that prices a whole passenger mix (Snapp Trip) gives totalFareToman; others give a fare per passenger.
+  const fareOf = (q, n) => Number.isSafeInteger(q.totalFareToman) && q.totalFareToman > 0 ? q.totalFareToman : q.farePerPassengerToman * n;
+  const caps = () => provider.capabilities || {};
+  const profileRule = () => caps().requiredProfile ? { required: caps().requiredProfile, phone: !!caps().needsBookingContext } : null;
   async function getQuote(offerId) {
     const q = await callProvider(() => provider.quote(offerId), providerTimeoutMs);
     if (q.outcome === 'failure') throw new AppError(404, 'OFFER_NOT_FOUND', 'This flight offer is not available.');
@@ -43,9 +47,11 @@ function createBookingService({ db, store, ledgerRepo, ledgerCfg, provider, cfg,
   }
   // ---------- quote (no money moves) ----------
   async function quote(customerId, { offerId, passengerCount }) {
-    const q = await getQuote(offerId), fare = q.farePerPassengerToman * passengerCount, fee = F.platformFee(cfg.feePolicy, fare);
+    const q = await getQuote(offerId);
+    if (Number.isInteger(q.passengerCount) && q.passengerCount !== passengerCount) throw new AppError(409, 'PASSENGER_COUNT_MISMATCH', 'This offer was priced for ' + q.passengerCount + ' passenger(s). Search again with the right number of passengers.', { passengerCount: q.passengerCount });
+    const fare = fareOf(q, passengerCount), fee = F.platformFee(cfg.feePolicy, fare);
     const available = await db.tx(async c => { const w = await ledgerRepo.getWalletByCustomerId(c, customerId); return w ? w.available : 0; });
-    return { offerId, fictional: !!q.fictional, passengerCount, farePerPassengerToman: q.farePerPassengerToman, fareToman: fare, platformFeeToman: fee, totalToman: fare + fee, currency: 'IRT', departureAt: q.departureAt || null,
+    return { offerId, fictional: !!q.fictional, testMode: !!q.testMode, provider: provider.name, passengerCount, farePerPassengerToman: q.farePerPassengerToman, fareToman: fare, platformFeeToman: fee, totalToman: fare + fee, currency: 'IRT', departureAt: q.departureAt || null,
       cancellationRules: q.cancellationRules || [], refundPolicy: F.policyCode(cfg.refundablePlatformFee), sufficientFunds: available >= fare + fee, availableToman: available, holdSeconds: cfg.holdSeconds };
   }
   // ---------- create: balance check + reserve + booking + passengers + audit in ONE transaction ----------
@@ -53,8 +59,8 @@ function createBookingService({ db, store, ledgerRepo, ledgerCfg, provider, cfg,
     M.idempotencyKey(idemKey);
     if (!body || typeof body.offerId !== 'string') throw new AppError(422, 'VALIDATION_ERROR', 'Some fields are invalid.', { offerId: 'invalid' });
     const q = await getQuote(body.offerId);                                            // network call: before, never inside, the transaction
-    const req = V.createBody(body, { cfg, quote: q, nowMs: now().getTime() });
-    const fare = q.farePerPassengerToman * req.passengers.length, pc = F.priceCheck(req.expectedFareToman, fare, req.confirmedFareToman);
+    const req = V.createBody(body, { cfg, quote: q, nowMs: now().getTime(), profile: profileRule() });
+    const fare = fareOf(q, req.passengers.length), pc = F.priceCheck(req.expectedFareToman, fare, req.confirmedFareToman);
     if (!pc.ok) throw new AppError(409, 'PRICE_INCREASED', 'The price went up. Confirm the new price to continue.', { newFareToman: fare, increaseToman: pc.increaseToman });
     if (req.refundPolicy !== F.policyCode(cfg.refundablePlatformFee)) throw new AppError(409, 'REFUND_POLICY_CHANGED', 'The refund policy changed. Review it and confirm again.', { refundPolicy: F.policyCode(cfg.refundablePlatformFee) });
     const fee = F.platformFee(cfg.feePolicy, fare), total = fare + fee, reqKey = 'bk-' + sha(customerId + '|' + idemKey).slice(0, 40);
@@ -68,12 +74,14 @@ function createBookingService({ db, store, ledgerRepo, ledgerCfg, provider, cfg,
       const w = await ledgerRepo.lockWallet(c, w0.id); if (!w) throw new AppError(404, 'WALLET_NOT_FOUND', 'Wallet not found.');
       const id = crypto.randomUUID(), no = bookingNo();
       let b = await store.insertBooking(c, { id, bookingNo: no, customerId, walletId: w.id, status: 'created', mode: cfg.mode, fareToman: fare, platformFeeToman: fee, totalToman: total, provider: cfg.mode,
-        priceSnapshot: { requestHash: hash, offerId: req.offerId, farePerPassengerToman: q.farePerPassengerToman, departureAt: q.departureAt || null, international: q.international !== false, cancellationRules: q.cancellationRules || [], fictional: !!q.fictional, quotedAt: now().toISOString() },
+        priceSnapshot: { requestHash: hash, offerId: req.offerId, farePerPassengerToman: q.farePerPassengerToman, departureAt: q.departureAt || null, international: q.international !== false, cancellationRules: q.cancellationRules || [], fictional: !!q.fictional, quotedAt: now().toISOString(), ...(q.supplier ? { supplier: q.supplier, passengerCount: q.passengerCount } : {}) },
         feePolicy: { ...cfg.feePolicy, refundablePlatformFee: cfg.refundablePlatformFee }, providerRequestKey: reqKey });
       await ev(c, b, 'created', null, 'created', { type: 'customer', id: customerId });
       const r = await L.reserve({ actor: SYS, ctx, idemKey: 'bk:' + no + ':reserve', target: { customerId }, amount: total, reference: { type: 'booking', id: no }, description: 'Flight booking ' + no, expiresInSec: cfg.holdSeconds });   // INSUFFICIENT_FUNDS aborts everything
       b = await store.setStatus(c, id, 'funds_held', { reservation_id: r.reservation.id, hold_expires_at: new Date(now().getTime() + cfg.holdSeconds * 1000) });
-      await store.addPassengers(c, req.passengers.map((p, i) => { const pid = crypto.randomUUID(); return { id: pid, bookingId: id, position: i + 1, firstName: p.firstName, lastName: p.lastName, birthDate: p.birthDate, documentEnc: cipher.encrypt(p.documentNumber, pid), documentLast3: last3(p.documentNumber), documentExpiry: p.documentExpiry, fareToman: q.farePerPassengerToman }; }));
+      const profiles = [];
+      await store.addPassengers(c, req.passengers.map((p, i) => { const pid = crypto.randomUUID(); if (p.profile) profiles.push([pid, cipher.encrypt(JSON.stringify(p.profile), pid + ':profile')]); return { id: pid, bookingId: id, position: i + 1, firstName: p.firstName, lastName: p.lastName, birthDate: p.birthDate, documentEnc: cipher.encrypt(p.documentNumber, pid), documentLast3: last3(p.documentNumber), documentExpiry: p.documentExpiry, fareToman: q.farePerPassengerToman }; }));
+      for (const [pid, enc] of profiles) await store.setProviderProfile(c, pid, enc);
       await ev(c, b, 'funds_held', 'created', 'funds_held', SYS, { totalToman: total });
       await audit(c, ctx, { type: 'customer', id: customerId }, 'booking_created', b, { totalToman: total, passengers: req.passengers.length, mode: cfg.mode });
       return { b, replay: false };
@@ -99,11 +107,19 @@ function createBookingService({ db, store, ledgerRepo, ledgerCfg, provider, cfg,
         await store.setStatus(c, id, 'expired'); await ev(c, b, 'hold_expired', 'funds_held', 'expired', SYS, {}); await audit(c, ctx, SYS, 'booking_expired', b, {}); return { expired: true, status: 'expired' };
       }
       if (provider.capabilities.requiresHumanStep) { await store.setStatus(c, id, 'awaiting_operator'); await ev(c, b, 'assisted_requested', 'funds_held', 'awaiting_operator', SYS); return { done: true }; }
+      let bookingCtx = { bookingNo: b.booking_no };
+      if (caps().needsBookingContext) {   // decrypted only in memory, only for the provider call; never logged or stored elsewhere
+        const ps = await store.providerPassengers(c, b.id), snap = b.price_snapshot || {};
+        const passengers = ps.filter(p => !p.cancelled_at).map(p => ({ id: p.id, firstName: p.first_name, lastName: p.last_name, birthDate: p.birth_date, documentExpiry: p.document_expiry,
+          documentNumber: cipher.decrypt(p.document_enc, p.id), profile: p.provider_profile_enc ? JSON.parse(cipher.decrypt(p.provider_profile_enc, p.id + ':profile')) : {} }));
+        bookingCtx = { bookingNo: b.booking_no, offerId: snap.offerId, passengers, quotedPayableToman: snap.supplier ? snap.supplier.payableToman : null,
+          contact: { phoneNumber: (passengers[0] && passengers[0].profile.phoneNumber) || null, email: await store.customerEmail(c, b.customer_id) } };
+      }
       await store.setStatus(c, id, 'submitting', { submit_started_at: now() }); await ev(c, b, 'submit_started', 'funds_held', 'submitting', SYS, {});
-      return { b };
+      return { b, bookingCtx };
     });
     if (!st.b) return st.expired ? { status: 'expired', expired: true } : st;
-    const res = await callProvider(() => provider.reserve(st.b.provider_request_key, { bookingNo: st.b.booking_no }), providerTimeoutMs);   // NO transaction is open here
+    const res = await callProvider(() => provider.reserve(st.b.provider_request_key, st.bookingCtx), providerTimeoutMs);   // NO transaction is open here
     return finishSubmit(id, res, ctx);
   }
   async function markUnknown(c, b, to, ctx, detail) {
@@ -124,7 +140,7 @@ function createBookingService({ db, store, ledgerRepo, ledgerCfg, provider, cfg,
   async function issueTicket(id, ctx = {}) {
     const st = await db.tx(async c => { const b = await store.lock(c, id); if (!b || b.status !== 'reserved') return { skipped: true, status: b && b.status }; await store.setStatus(c, id, 'ticketing'); await ev(c, b, 'ticketing_started', 'reserved', 'ticketing', SYS); return { b }; });
     if (!st.b) return st;
-    const res = await callProvider(() => provider.ticket(st.b.provider_request_key), providerTimeoutMs);
+    const res = await callProvider(() => provider.ticket(st.b.provider_request_key, { providerRef: st.b.provider_ref || null }), providerTimeoutMs);
     return db.tx(async c => {
       const b = await store.lock(c, id); if (!b || b.status !== 'ticketing') return { skipped: true, status: b && b.status };
       if (res.outcome === 'success') return ticketedIn(c, b, ctx, 'ticketing', { ticketNo: res.ticketNo || null });
@@ -151,13 +167,13 @@ function createBookingService({ db, store, ledgerRepo, ledgerCfg, provider, cfg,
       const preTicket = !b.capture_tx_id;
       if (preTicket && passengerIds.length !== ps.filter(p => !p.cancelled_at).length) throw new AppError(422, 'PARTIAL_NOT_ALLOWED_BEFORE_TICKET', 'Before the ticket is issued the whole booking must be cancelled.');
       let calc = null;
-      if (!preTicket) { calc = F.computeRefund({ passengers: ps.map(p => ({ id: p.id, fareToman: Number(p.fare_toman), cancelledAt: p.cancelled_at })), cancelIds: passengerIds, platformFeeToman: Number(b.platform_fee_toman), refundablePlatformFee: refundPolicyOf(b) === 'platform_fee_refundable', rules: (b.price_snapshot || {}).cancellationRules, hoursBefore: ((b.price_snapshot || {}).departureAt ? (Date.parse(b.price_snapshot.departureAt) - now().getTime()) / 3600000 : NaN) });
+      if (!preTicket && !caps().providerPenalty) { calc = F.computeRefund({ passengers: ps.map(p => ({ id: p.id, fareToman: Number(p.fare_toman), cancelledAt: p.cancelled_at })), cancelIds: passengerIds, platformFeeToman: Number(b.platform_fee_toman), refundablePlatformFee: refundPolicyOf(b) === 'platform_fee_refundable', rules: (b.price_snapshot || {}).cancellationRules, hoursBefore: ((b.price_snapshot || {}).departureAt ? (Date.parse(b.price_snapshot.departureAt) - now().getTime()) / 3600000 : NaN) });
         if (calc.needsOperator) throw new AppError(409, 'NEEDS_OPERATOR', 'The cancellation fee cannot be calculated automatically. An operator must handle this cancellation.'); }
       const from = b.status; await store.setStatus(c, b.id, 'cancel_requested'); await ev(c, b, 'cancel_requested', from, 'cancel_requested', { type: 'customer', id: customerId }, { passengers: passengerIds.length });
-      return { b, from, preTicket };
+      return { b, from, preTicket, active: ps.filter(p => !p.cancelled_at).map(p => p.id) };
     });
     if (pre.replay) return { ...pre.view, idempotentReplay: true };
-    const res = await callProvider(() => provider.cancel(pre.b.provider_request_key, passengerIds), providerTimeoutMs);   // NO transaction is open here
+    const res = await callProvider(() => provider.cancel(pre.b.provider_request_key, passengerIds, { providerRef: pre.b.provider_ref || null, ticketed: !pre.preTicket, activePassengerIds: pre.active }), providerTimeoutMs);   // NO transaction is open here
     const out = await finishCancel({ id: pre.b.id, customerId, passengerIds, res, rkey, from: pre.from, preTicket: pre.preTicket, ctx });
     if (out && out.refused) throw new AppError(409, 'CANCEL_REFUSED', 'The provider refused the cancellation. Nothing was changed.');
     if (out && out.needsOperator) throw new AppError(409, 'NEEDS_OPERATOR', 'The cancellation was accepted by the provider but needs an operator to finish the refund. Your money is safe.');
@@ -196,7 +212,7 @@ function createBookingService({ db, store, ledgerRepo, ledgerCfg, provider, cfg,
     const unknown = await db.tx(c => store.listByStatus(c, ['provider_unknown', 'ticket_unknown', 'cancel_unknown'], 0, limit));
     for (const u of unknown) {
       if (!provider.capabilities.lookup) { out.push({ id: u.id, action: 'needs_operator' }); continue; }
-      const r = await callProvider(() => provider.lookup(u.provider_request_key), providerTimeoutMs);
+      const r = await callProvider(() => provider.lookup(u.provider_request_key, { providerRef: u.provider_ref || null }), providerTimeoutMs);
       if (r.outcome !== 'success') { out.push({ id: u.id, action: 'still_unknown' }); continue; }
       const result = await db.tx(async c => {
         const b = await store.lock(c, u.id); if (!b || b.status !== u.status) return 'moved';
@@ -204,9 +220,11 @@ function createBookingService({ db, store, ledgerRepo, ledgerCfg, provider, cfg,
           if (r.status === 'reserved') { await store.setStatus(c, b.id, 'reserved', { provider_ref: r.providerRef || null }); await ev(c, b, 'resolved_reserved', b.status, 'reserved', SYS, { by: 'lookup' }); return 'reserved'; }
           if (r.status === 'ticketed') { await ticketedIn(c, b, ctx, 'provider_unknown', { by: 'lookup' }); return 'ticketed'; }
           if (r.status === 'not_found' && provider.capabilities.lookupAuthoritative) { await release(c, b, ctx, 'Booking ' + b.booking_no + ' not found at the provider'); await store.setStatus(c, b.id, 'failed'); await ev(c, b, 'resolved_failed', 'provider_unknown', 'failed', SYS, { by: 'authoritative lookup' }); await audit(c, ctx, SYS, 'booking_failed', b, { by: 'lookup' }); return 'failed'; }
+          if (r.status === 'failed' && caps().lookupAuthoritativeByRef && b.provider_ref) { await release(c, b, ctx, 'Booking ' + b.booking_no + ' failed at the provider'); await store.setStatus(c, b.id, 'failed'); await ev(c, b, 'resolved_failed', b.status, 'failed', SYS, { by: 'lookup' }); await audit(c, ctx, SYS, 'booking_failed', b, { by: 'lookup' }); return 'failed'; }
         } else if (b.status === 'ticket_unknown') {
           if (r.status === 'ticketed') { await ticketedIn(c, b, ctx, 'ticket_unknown', { by: 'lookup' }); return 'ticketed'; }
           if (r.status === 'reserved') { await store.setStatus(c, b.id, 'reserved'); await ev(c, b, 'resolved_not_ticketed', 'ticket_unknown', 'reserved', SYS, { by: 'lookup' }); return 'reserved'; }
+          if (r.status === 'failed' && caps().lookupAuthoritativeByRef && b.provider_ref) { await release(c, b, ctx, 'Ticketing failed at the provider for ' + b.booking_no); await store.setStatus(c, b.id, 'failed'); await ev(c, b, 'resolved_failed', 'ticket_unknown', 'failed', SYS, { by: 'lookup' }); await audit(c, ctx, SYS, 'booking_failed', b, { by: 'lookup' }); return 'failed'; }
         } else if (b.status === 'cancel_unknown') {
           const cancelled = (r.cancelledPassengerIds || []); if (cancelled.length) return { cancelled };
         }

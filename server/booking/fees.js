@@ -1,6 +1,7 @@
 'use strict';
 // Booking money rules (Stage 3C, SANDBOX). Pure functions, integer toman only, no floating point on money.
-// UNVERIFIED: Charter724's real cancellation-rule shape and rounding rule are not documented in this project. Everything provider-specific
+// Provider-neutral. Snapp Trip (R6.7, primary provider) returns the real airline penalty from its cancellation-penalty API, which replaces
+// these rules (providerFeeToman). For providers without such an API everything provider-specific
 // is therefore a parameter (rules, rounding) and anything that cannot be decided from documented data returns needsOperator instead of a guess.
 const isInt = n => Number.isSafeInteger(n);
 const MAX = 100000000000;

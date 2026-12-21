@@ -1,31 +1,49 @@
-# External requirements for real flight / hotel booking (R6.3)
+# Providers — decision and external requirements (R6.7)
 
-Real booking stays OFF (`BOOKINGS_ENABLED=false`). MockProvider bookings are sandbox only and are never shown as real tickets.
-Everything that can be built without the providers exists and is tested (domain, wallet hold/capture/refund, idempotency,
-unknown-outcome recovery, deadlock fix, partial refunds). What is missing comes from the providers and the business.
+**Owner decision 2026-12-21:**
+- **Snapp Trip is the primary provider** for domestic flights, international flights and hotels.
+- **Charter724 is excluded** from the development plan: no further integration work. Its code (`server/charter724/`) stays in the
+  repository for history and is not used by bookings; `BOOKING_MODE=charter724` is refused with a clear message.
+- The provider layer stays open for more suppliers later (`server/providers/registry.js`, flight `ProviderPort`, hotel `HotelProviderPort`).
+- Real bookings, real payments and any cost need the owner's approval. Everything below runs in **sandbox** only.
 
-## Charter724 (flights)
-Already integrated from the official OpenAPI file: two-step login (`/api/userPassBase64` -> `/api/Login`), airport list
-(`/api/WebService/Airportlist`) and availability search (`/api/WebService/Available`). Not yet integrated:
-1. **Official documentation for every booking step:** reserve/hold (lock a fare), passenger data format, issue ticket, ticket number / PNR retrieval,
-   cancel, refund (full and partial, with airline penalties), booking status lookup by our request key.
-2. **Idempotency:** does a repeated reserve with the same client reference return the same booking? (Our design depends on it or on a reliable lookup.)
-3. **Timeouts and unknown outcomes:** how to query a booking whose answer was lost; is the lookup authoritative?
-4. **Callbacks/webhooks:** offered or not; if offered, signature method and retry policy.
-5. **Test (sandbox) agency credentials** and a test card/agency balance, separate from production.
-6. **IP allow-listing:** `/api/showmyip` suggests they allow-list caller IPs. Render free outbound IPs are shared and can change; we need their policy
-   (static egress may need a paid Render feature or a proxy -> owner decision, cost).
-7. **Agency account funding:** how our agency balance with Charter724 is funded and reconciled (statement API?), and who bears the FX risk.
-8. **Commercial contract and licences** for selling tickets in Iraq/Iran, and the refund/cancellation terms we must show customers.
+Real booking stays OFF (`BOOKINGS_ENABLED=false`) on every environment until the owner approves.
 
-## SnappTrip (flights; hotels later)
-Sandbox flight search verified (R5.3.2, `r532-preview/sandbox-search.cjs`). Missing: booking API documentation (reserve, issue, cancel, refund, lookup),
-production credentials, contract, hotel API (availability, rate rules, voucher issue/cancel), callback details, test data for refunds.
+## Snapp Trip — flights (domestic + international)
+Built and tested (R6.7) against a local simulator with the official response shapes; see `docs/SNAPPTRIP-INTEGRATION.md`.
+
+| Operation | Endpoint (official Swagger) | Evidence | Our use |
+|---|---|---|---|
+| Search | `POST /api/v1/search` | SANDBOX_VERIFIED (R5.3.2) | `POST /api/bookings/search` |
+| Book | `POST /api/v1/book` | DOC_VERIFIED | reserve: price re-checked against the quote |
+| Issue | `POST /api/v1/issue` | DOC_VERIFIED | ticket, confirmed only by inquiry `SUCCEED` |
+| Inquiry | `GET /api/v1/inquiry/{bookId}` | DOC_VERIFIED | confirmation + recovery |
+| Penalty | `POST /api/v1/cancellations/penalty` | DOC_VERIFIED | real airline fee before cancelling |
+| Cancel | `POST /api/v1/cancellations/submit` | DOC_VERIFIED | cancellation, then wallet refund |
+
+Still needed from Snapp Trip (blocking real use):
+1. **Sandbox agency account** with booking rights (book/issue/cancel) and a funded test agency balance, so the DOC_VERIFIED steps can be run for real in the sandbox.
+2. **Official confirmation of open points:** meaning of cancellation `reasonId` 1-5; how tickets map to passengers (needed for partial cancellation);
+   whether `book` accepts a client reference (without it, a lost `book` answer needs an operator); refund timing after `submit` (REFUNDING -> REFUNDED).
+3. **Production credentials and contract** (commission terms, settlement, agency balance top-up, invoicing), IP allow-listing policy if any.
+4. Callbacks/webhooks: offered or not; signature and retry policy.
+
+## Snapp Trip — hotels
+Blocked until the **official hotel Swagger** and an **isolated hotel sandbox host** are provided. The supplied PDF lists the paths
+(cities, hotels, rooms, availability, booking create/lock/confirm/status, cancellation rules/inquiry/create/accept/reject) but not the
+HTTP methods of lock/confirm or the response shapes. The interface is ready (`server/providers/hotel-port.js`); hotels run in
+**assisted** mode meanwhile (staff confirm outside the platform, no payment).
+
+## Commissions
+- **Platform fee** (our markup): `BOOKING_PLATFORM_FEE_TYPE` = none | fixed | percent (`BOOKING_PLATFORM_FEE_TOMAN` / `BOOKING_PLATFORM_FEE_BPS`), stored per booking.
+- **Supplier commission**: Snapp Trip `totalCommission` (agency commission) stored in each booking's price snapshot.
+- Admin report "العمولات" sums both per provider for issued bookings. Settlement with Snapp Trip needs the contract (point 3 above).
+
+## Charter724 (excluded)
+Excluded by the owner on 2026-12-21. Previously integrated: login, airport list and availability search from its OpenAPI file. Not used, not extended.
 
 ## VPN (CP7)
-No licensed provider yet. Needed: provider API (create subscription, deliver config/credentials, renew, revoke), legal permission for the target
-markets, pricing in IQD and IRT, refund policy. Sales stay disabled (`salesEnabled: false`, enforced server-side).
+No licensed provider yet. Needed: provider API, legal permission for the target markets, pricing in IQD and IRT, refund policy. Sales stay disabled.
 
 ## Payments (wallet top-up)
-Wallet top-up is sandbox only. A licensed payment partner (Iraq: e.g. a Central-Bank-licensed gateway; Iran: Toman/IRT gateway) with signed webhooks
-is required before real money. No real-money code path is enabled.
+Wallet top-up is sandbox only. A licensed payment partner with signed webhooks is required before real money. No real-money code path is enabled.
