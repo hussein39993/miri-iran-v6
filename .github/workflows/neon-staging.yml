@@ -44,7 +44,7 @@ jobs:
         run: node tools/neon-ci-verify.js tls
       - name: Snapshot before migrations
         run: node tools/neon-ci-verify.js snapshot --out "$RUNNER_TEMP/before.json"
-      - name: Apply migrations 0005-0008 (schema sandbox on the staging branch)
+      - name: Apply pending migrations (0005-0009) to schema sandbox on the staging branch
         env:
           DB_SCHEMA: sandbox
           WALLET_ENV: sandbox
@@ -56,3 +56,13 @@ jobs:
           DATABASE_URL="$TARGET_URL" node tools/migrate-ops.js --status
       - name: Existing data unchanged (rows, balances, ledger, checksums, audit chain)
         run: node tools/neon-ci-verify.js compare --before "$RUNNER_TEMP/before.json"
+      - name: Isolated staging schema sandbox_staging (empty; used by the Render staging app, never holds the copied customer data)
+        env:
+          DB_SCHEMA: sandbox_staging
+          WALLET_ENV: sandbox
+          CONFIRM_SANDBOX_OPS_MIGRATION: "yes"
+        run: |
+          DATABASE_URL="$TARGET_URL" node tools/migrate.js
+          DATABASE_URL="$TARGET_URL" node tools/migrate-3c.js
+          DATABASE_URL="$TARGET_URL" node tools/migrate-ops.js
+          DATABASE_URL="$TARGET_URL" node tools/migrate-ops.js --status

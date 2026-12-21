@@ -94,6 +94,8 @@ jobs:
           run vpn           'VPN_QA_DATABASE_URL="$TARGET_URL" node --test tests/live/test_vpn_live.js'
           run vpn-browser   'VPN_QA_DATABASE_URL="$TARGET_URL" node --test tests/live/test_vpn_browser_live.js'
           run operator      'OPS_QA_DATABASE_URL="$TARGET_URL" node --test tests/live/test_booking_operator_live.js'
+          run hotels        'HOTELS_QA_DATABASE_URL="$TARGET_URL" node --test tests/live/test_hotels_live.js'
+          run hotels-browser 'HOTELS_QA_DATABASE_URL="$TARGET_URL" node --test tests/live/test_hotels_browser_live.js'
           echo "---- summary ----"; cat "$RUNNER_TEMP/summary.txt"
           exit $fail
 
