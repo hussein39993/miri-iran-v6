@@ -121,6 +121,7 @@
       const row = el('div', undefined, 'navrow'), lo = el('button', t('a_logout'), 'ghost2'), la = el('button', t('a_logoutAll'), 'ghost2'); lo.type = la.type = 'button';
       lo.onclick = async () => { lo.disabled = true; await Api.post('/api/auth/logout', {}); Api.token.clear(); showAuth('login'); };
       la.onclick = async () => { la.disabled = true; const r = await Api.post('/api/auth/logout-all', {}); Api.token.clear(); showAuth('login', r.ok ? t('a_loggedOutAll') : ''); };
+      if (window.MiriNotify) body.append(MiriNotify.box());   // R6.6 notifications
       row.append(lo, la); body.append(row);
     }
 

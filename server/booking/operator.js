@@ -9,6 +9,7 @@ const { AppError } = require('../errors');
 const { createLedgerService } = require('../ledger/service');
 const { writeAudit } = require('../customers/audit');
 const S = require('./states'), { store } = require('./store');
+const { notify } = require('../notify');
 const FROM = { reserved: ['awaiting_operator', 'provider_unknown', 'ticket_unknown'], ticketed: ['provider_unknown', 'ticket_unknown'], failed: ['awaiting_operator', 'provider_unknown', 'ticket_unknown'] };
 const REF = /^[A-Za-z0-9._:\/-]{3,60}$/;
 const MONEY = new Set(['ticketed', 'failed']);
@@ -45,6 +46,7 @@ function createOperatorResolver({ db, ledgerRepo, ledgerCfg, now = () => new Dat
       }
       await store.addEvent(c, b.id, { kind: 'operator_resolved', actor: { type: 'admin', id: actor.actorId }, detail }, b.status, v.outcome);
       await writeAudit(c, { actorType: 'admin', actorId: actor.actorId, action: 'booking_operator_resolved', entityType: 'booking', entityId: b.booking_no, ipHash: ctx.ipHash || null, meta: { from: b.status, to: v.outcome, ...detail } }, now);
+      await notify(c, b.customer_id, 'booking_resolved', { bookingNo: b.booking_no, status: v.outcome });
       return { bookingNo: b.booking_no, status: v.outcome, idempotentReplay: false };
     });
   }

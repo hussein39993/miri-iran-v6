@@ -117,7 +117,7 @@
   let ME = null; const can = p => !!(ME && ME.permissions && ME.permissions.includes(p));
   const ROLE_AR = { super_admin: 'المدير الرئيسي', admin: 'مدير', employee: 'موظف', agent: 'وكيل' };
   const PERM_AR = { 'customers.read': 'عرض العملاء', 'customers.manage': 'تغيير حالة العملاء', 'bookings.read': 'عرض الحجوزات', 'bookings.manage': 'إدارة الحجوزات', 'wallets.read': 'عرض مجاميع المحافظ',
-    'vpn.manage': 'أسعار VPN', 'providers.read': 'حالة المزودين', 'reports.read': 'التقارير', 'audit.read': 'سجل العمليات', 'notifications.read': 'الإشعارات', 'system.read': 'حالة النظام' };
+    'vpn.manage': 'أسعار VPN', 'providers.read': 'حالة المزودين', 'reports.read': 'التقارير', 'audit.read': 'سجل العمليات', 'notifications.read': 'الإشعارات', 'system.read': 'حالة النظام', 'hotels.manage': 'الفنادق وطلباتها' };
   const table = (cols, rows) => { const t = h('table', null, h('tr', null, cols.map(c => h('th', null, c[0])))); rows.forEach(r => t.append(h('tr', null, cols.map(c => h('td', null, String(c[1](r) == null ? '—' : c[1](r))))))); return t; };
   function simpleCard(title, path, render) {
     const body = h('div'), reload = h('button', { type: 'button', class: 'ghost' }, 'تحديث');
@@ -164,6 +164,9 @@
   }
   const reportsCard = () => simpleCard('التقارير', 'reports/summary', j => h('div', null, h('h3', null, 'العملاء حسب الحالة'), table([['الحالة', r => ST[r.status] || r.status], ['العدد', r => r.n]], j.customers),
     h('h3', null, 'الحجوزات حسب الحالة'), j.bookings.length ? table([['الحالة', r => r.status], ['العدد', r => r.n], ['المجموع (تومان)', r => r.total_toman]], j.bookings) : h('p', { class: 'muted' }, 'لا توجد حجوزات.'),
+    j.vpnOrders && j.vpnOrders.length ? h('div', null, h('h3', null, 'طلبات VPN'), table([['الحالة', r => VPN_ST[r.status] || r.status], ['العدد', r => r.n], ['المجموع (تومان)', r => r.total_toman]], j.vpnOrders)) : null,
+    j.hotelRequests && j.hotelRequests.length ? h('div', null, h('h3', null, 'طلبات الفنادق'), table([['الحالة', r => HR_ST[r.status] || r.status], ['العدد', r => r.n]], j.hotelRequests)) : null,
+    j.last7Days ? h('div', null, h('h3', null, 'العملاء الجدد (آخر 7 أيام)'), table([['اليوم', r => r.day], ['عملاء جدد', r => r.new_customers]], j.last7Days)) : null,
     j.wallets ? h('p', null, 'المحافظ: ' + j.wallets.wallets + ' · المتاح ' + j.wallets.available_toman + ' · المحجوز ' + j.wallets.reserved_toman + ' · المعلّق ' + j.wallets.pending_toman + ' تومان') : null));
   const auditCard = () => simpleCard('سجل العمليات', 'audit?limit=100', j => table([['الوقت', a => fmtDate(a.at)], ['المنفّذ', a => a.actor_id || a.actor_type], ['العملية', a => a.action], ['الكيان', a => (a.entity_type || '') + ' ' + (a.entity_id || '')]], j.audit));
   const notificationsCard = () => simpleCard('الإشعارات (بريد تجريبي)', 'notifications', j => j.outbox.length ? table([['النوع', r => r.template], ['العدد', r => r.n], ['آخر رسالة', r => fmtDate(r.last)]], j.outbox) : h('p', { class: 'muted' }, 'لا توجد رسائل.'));
@@ -191,6 +194,45 @@
     }
     reload.onclick = load; load();
     return h('section', { class: 'card' }, h('div', { class: 'row' }, h('h2', null, 'طلبات اشتراكات VPN'), reload), msg, body);
+  }
+  const HR_ST = { new: 'جديد', contacting: 'جارٍ التواصل', confirmed_offline: 'مؤكد (خارج المنصة)', declined: 'مرفوض', cancelled: 'ملغى' };
+  const HR_NEXT = { new: ['contacting', 'confirmed_offline', 'declined', 'cancelled'], contacting: ['confirmed_offline', 'declined', 'cancelled'], confirmed_offline: ['cancelled'], declined: [], cancelled: [] };
+  const CITY_AR = { mashhad: 'مشهد', tehran: 'طهران', qom: 'قم', isfahan: 'أصفهان', shiraz: 'شيراز', tabriz: 'تبريز', kish: 'كيش', karbala: 'كربلاء', najaf: 'النجف', baghdad: 'بغداد', other: 'أخرى' };
+  function hotelsCard() {
+    const msg = h('p', { role: 'status' }), cat = h('div'), reqs = h('div');
+    const say = (x, ok) => { msg.className = x.ok ? 'banner good' : 'banner bad'; msg.textContent = x.ok ? ok : errText(x.j); };
+    const inp = (ph, type = 'text') => h('input', { type, placeholder: ph });
+    // hotel form
+    const f = { slug: inp('المعرّف (latin، مثل mashhad-razavi)'), ar: inp('الاسم بالعربية'), fa: inp('الاسم بالفارسية'), en: inp('الاسم بالإنجليزية'), addr: inp('العنوان (اختياري)'), stars: h('select', null, ...[5, 4, 3, 2, 1].map(n => h('option', { value: String(n) }, n + ' نجوم'))),
+      city: h('select', null, ...Object.entries(CITY_AR).map(([v, t]) => h('option', { value: v }, t))), active: h('select', null, h('option', { value: 'false' }, 'مخفي'), h('option', { value: 'true' }, 'ظاهر للزبائن')) };
+    const save = h('button', { type: 'button' }, 'حفظ الفندق');
+    save.onclick = async () => { const x = await api('hotels/save', { slug: f.slug.value.trim(), city: f.city.value, stars: Number(f.stars.value), nameAr: f.ar.value, nameFa: f.fa.value, nameEn: f.en.value, address: f.addr.value || null, active: f.active.value === 'true' }); say(x, 'تم حفظ الفندق.'); if (x.ok) load(); };
+    // room form
+    const r = { hotel: h('select'), code: inp('رمز الغرفة (latin، مثل double)'), ar: inp('اسم الغرفة بالعربية'), fa: inp('بالفارسية'), en: inp('بالإنجليزية'), cap: inp('السعة', 'number'), iqd: inp('السعر لليلة (دينار)', 'number'), irt: inp('السعر لليلة (تومان)', 'number') };
+    const saveRoom = h('button', { type: 'button' }, 'حفظ الغرفة');
+    const num = v => v === '' ? null : Number(v);
+    saveRoom.onclick = async () => { const x = await api('hotels/room', { hotelSlug: r.hotel.value, code: r.code.value.trim(), nameAr: r.ar.value, nameFa: r.fa.value, nameEn: r.en.value, capacity: Number(r.cap.value), priceIqd: num(r.iqd.value), priceToman: num(r.irt.value), active: true }); say(x, 'تم حفظ الغرفة.'); if (x.ok) load(); };
+    async function load() {
+      const a = await api('hotels'); if (a.status === 401) return loginView('انتهت الجلسة.');
+      if (!a.ok) { cat.replaceChildren(h('p', { class: 'err' }, errText(a.j))); return; }
+      r.hotel.replaceChildren(...a.j.hotels.map(x => h('option', { value: x.slug }, x.name_ar)));
+      cat.replaceChildren(a.j.hotels.length ? table([['الفندق', x => x.name_ar], ['المدينة', x => CITY_AR[x.city] || x.city], ['النجوم', x => x.stars], ['الحالة', x => x.active ? 'ظاهر' : 'مخفي'], ['الغرف', x => x.rooms.map(m => m.code + ' (' + m.capacity + ') ' + (m.price_toman || '—') + ' ت').join('، ')]], a.j.hotels) : h('p', { class: 'muted' }, 'لا توجد فنادق بعد.'));
+      const q = await api('hotels/requests');
+      if (!q.ok) { reqs.replaceChildren(h('p', { class: 'err' }, errText(q.j))); return; }
+      if (!q.j.requests.length) { reqs.replaceChildren(h('p', { class: 'muted' }, 'لا توجد طلبات.')); return; }
+      const t = h('table', null, h('tr', null, ['الطلب', 'العميل', 'الفندق', 'التاريخ', 'الضيوف', 'السعر التقديري (تومان)', 'الحالة', 'ملاحظة العميل', ''].map(x => h('th', null, x))));
+      q.j.requests.forEach(x => {
+        const acts = h('div', { class: 'row' }); (HR_NEXT[x.status] || []).forEach(st => { const b = h('button', { type: 'button', class: 'ghost', 'data-hr': x.request_no + ':' + st }, HR_ST[st]);
+          b.onclick = async () => { const note = st === 'confirmed_offline' || st === 'declined' ? (prompt('ملاحظة للفريق (اختياري):') || null) : null; const y = await api('hotels/requests/status', { requestNo: x.request_no, status: st, staffNote: note }); say(y, 'تم تحديث ' + x.request_no + '.'); if (y.ok) load(); }; acts.append(b); });
+        t.append(h('tr', null, h('td', null, h('span', { class: 'ltr' }, x.request_no)), h('td', null, h('span', { class: 'ltr' }, x.customer_no)), h('td', null, x.name_ar + ' / ' + x.room), h('td', null, x.check_in + ' → ' + x.check_out), h('td', null, String(x.guests)), h('td', null, x.quoted_toman || '—'), h('td', null, HR_ST[x.status] || x.status), h('td', null, x.customer_note || ''), h('td', null, acts)));
+      });
+      reqs.replaceChildren(t);
+    }
+    load();
+    return h('section', { class: 'card' }, h('h2', null, 'الفنادق وطلبات الحجز (بمساعدة الفريق)'), h('p', { class: 'help' }, 'لا يوجد مزوّد فنادق متعاقد بعد: الطلب لا يخصم أي مبلغ، والفريق يتواصل مع العميل ويؤكد الحجز خارج المنصة.'), msg,
+      h('h3', null, 'طلبات العملاء'), reqs, h('h3', null, 'الفنادق'), cat,
+      h('h3', null, 'إضافة أو تعديل فندق'), h('div', { class: 'grid' }, f.slug, f.city, f.stars, f.ar, f.fa, f.en, f.addr, f.active), save,
+      h('h3', null, 'إضافة أو تعديل غرفة'), h('div', { class: 'grid' }, r.hotel, r.code, r.ar, r.fa, r.en, r.cap, r.iqd, r.irt), saveRoom);
   }
   function staffCard() {
     const list = h('div'), msg = h('p', { role: 'status' }), secretBox = h('div');
@@ -240,7 +282,7 @@
   }
   const logoutBtn = () => { const b = h('button', { type: 'button', class: 'ghost' }, 'تسجيل الخروج'); b.onclick = async () => { await api('session/logout', {}); location.assign('/#/profile'); }; return b; };
   // Owner extras shown under the existing rates screens; staff get only the cards their permissions allow.
-  const centralCards = () => [can('staff.manage') ? staffCard() : null, can('bookings.read') ? bookingsCard() : null, can('vpn.manage') ? vpnOrdersCard() : null, can('reports.read') ? reportsCard() : null,
+  const centralCards = () => [can('staff.manage') ? staffCard() : null, can('bookings.read') ? bookingsCard() : null, can('vpn.manage') ? vpnOrdersCard() : null, can('hotels.manage') ? hotelsCard() : null, can('reports.read') ? reportsCard() : null,
     can('audit.read') ? auditCard() : null, can('notifications.read') ? notificationsCard() : null, can('system.read') ? systemCard() : null, securityCard()].filter(Boolean);
   function staffView() {
     app.replaceChildren(...[h('div', { class: 'row' }, h('h1', null, 'لوحة الإدارة المركزية — Miri Iran'), h('div', null, h('span', { class: 'muted' }, (ME.displayName || ME.user) + ' · ' + (ROLE_AR[ME.role] || ME.role) + ' '), logoutBtn())),

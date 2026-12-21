@@ -23,6 +23,8 @@ const { createVpnHandler } = require('./vpn/handler');
 const { MockVpnProvider } = require('./vpn/provider');
 const { loadLedgerConfig } = require('./ledger/config');
 const { createOperatorResolver } = require('./booking/operator'); // R6.4 D5 operator resolution of stuck bookings
+const { createHotelService } = require('./hotels/service'); // R6.6 hotel catalogue + assisted requests, customer notifications
+const { createHotelHandler } = require('./hotels/handler');
 const BUILD = '2026-11-28-wallet-3b-part1'; // shown by /api/health so you can confirm which version Render is running
 const ROOT = path.resolve(__dirname, '..');
 const STATIC_OK = /^\/(index\.html|styles\.css|wallet\.css|js\/[A-Za-z0-9_.-]+\.js)$/; // allowlist: nothing else is ever served
@@ -53,7 +55,9 @@ function createApp(cfg, deps = {}) {
   const ledger = deps.ledgerHandler || createLedgerHandler({ logger, accounts, adminAuth: wallet.auth, ...(deps.ledgerOptions || {}) });
   const ops = candidate ? createOpsHandler({ accounts, adminAuth: wallet.auth, liveReady, c724, sandbox: deps.sandboxSearch, env: deps.env || process.env, authorize: staff ? (req, perm) => staff.authorize(req, perm) : null }) : null;
   let opRes = null; const operator = () => { if (!opRes && accounts.db) opRes = createOperatorResolver({ db: dbProxy, ledgerRepo, ledgerCfg: loadLedgerConfig(envV) }); return opRes; };
-  const staffApi = staff ? createStaffHandler({ staff, accounts, adminAuth: wallet.auth, env: deps.env || process.env, operator,
+  let hotelSvc = null; const hotels = () => { if (!hotelSvc && accounts.db) hotelSvc = createHotelService({ db: dbProxy }); return hotelSvc; };
+  const hotelApi = staff ? createHotelHandler({ hotels, accounts, staff }) : null;
+  const staffApi = staff ? createStaffHandler({ staff, accounts, adminAuth: wallet.auth, env: deps.env || process.env, operator, hotels,
     providers: () => ({ charter724: { configured: c724.isConfigured(), liveSearch: liveReady, directBooking: false }, snappTrip: { testSearchConfigured: !!(deps.sandboxSearch && deps.sandboxSearch.configured), directBooking: false }, hotels: { directBooking: false }, vpn: { provider: null, salesEnabled: false } }) }) : null;
   const isAdminPath = u => /^\/(admin(\/|$|\?)|api\/admin\/)/.test(u); // admin is same-origin only: it never gets CORS headers
   // Behind Render's proxy every visitor shares the proxy's IP, so the rate limit would be shared by ALL visitors. On Render (or TRUST_PROXY=true) use the visitor IP from X-Forwarded-For.
@@ -86,6 +90,7 @@ function createApp(cfg, deps = {}) {
         const q = await readJson(req), r = await deps.sandboxSearch.search(q);
         return json(res, r.status, r.body);
       }
+      if (hotelApi && hotelApi.owns(p)) { if (await hotelApi.handle(req, res, { json, readJson, ip: clientIp(req) })) return; }
       if (vpnApi && vpnApi.owns(p)) { if (await vpnApi.handle(req, res, { json, readJson, ip: clientIp(req) })) return; }
       if (staffApi && staffApi.owns(p)) { if (await staffApi.handle(req, res, { json, readJson, ip: clientIp(req) })) return; }
       if (ops && ops.owns(p)) { if (await ops.handle(req, res, { json, readJson, ip: clientIp(req) })) return; }

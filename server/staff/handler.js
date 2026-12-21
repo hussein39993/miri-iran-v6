@@ -10,9 +10,10 @@ const path = require('path');
 const ROUTES = new Set(['/api/admin/me', '/api/admin/session/logout', '/api/admin/session/password', '/api/admin/staff', '/api/admin/staff/create', '/api/admin/staff/update',
   '/api/admin/staff/reset-credentials', '/api/admin/staff/revoke-sessions', '/api/admin/customers', '/api/admin/customers/status', '/api/admin/bookings',
   '/api/admin/reports/summary', '/api/admin/system', '/api/admin/audit', '/api/admin/notifications', '/api/admin/providers', '/api/admin/permissions',
-  '/api/admin/bookings/detail', '/api/admin/bookings/resolve']);
+  '/api/admin/bookings/detail', '/api/admin/bookings/resolve',
+  '/api/admin/hotels', '/api/admin/hotels/save', '/api/admin/hotels/room', '/api/admin/hotels/requests', '/api/admin/hotels/requests/status']);
 
-function createStaffHandler({ staff, accounts, adminAuth, env = process.env, providers = () => ({}), operator = () => null }) {
+function createStaffHandler({ staff, accounts, adminAuth, env = process.env, providers = () => ({}), operator = () => null, hotels = () => null }) {
   const db = () => { if (accounts.state.status !== 'ready') throw new AppError(503, 'DATABASE_UNAVAILABLE', 'Database unavailable.'); return accounts.db; };
   const need = (req, m) => { if (req.method !== m) throw new AppError(405, 'METHOD_NOT_ALLOWED', 'Use ' + m + '.'); };
   const obj = b => { if (!b || typeof b !== 'object' || Array.isArray(b)) throw new AppError(400, 'INVALID_JSON', 'Expected a JSON object.'); return b; };
@@ -64,10 +65,22 @@ function createStaffHandler({ staff, accounts, adminAuth, env = process.env, pro
       need(req, 'POST'); const b = await body(); const op = operator(); const w = await staff.authorize(req, op.MONEY.has(b.outcome) ? 'wallets.manage' : 'bookings.manage');
       return send(await op.resolve(w, b, { ipHash: staff.ipHash(ctx.ip) }));
     }
+    if (p.startsWith('/api/admin/hotels')) {
+      const w = await staff.authorize(req, 'hotels.manage'), hs = hotels(); if (!hs || !(await has('hotels'))) throw new AppError(503, 'HOTELS_NOT_MIGRATED', 'Run the operations migrations (0009) first.');
+      if (p === '/api/admin/hotels') { need(req, 'GET'); return send(await hs.adminList()); }
+      if (p === '/api/admin/hotels/requests') { need(req, 'GET'); return send({ requests: await hs.adminRequests({ status: u.searchParams.get('status') }) }); }
+      need(req, 'POST'); const b = await body(), c = { ipHash: staff.ipHash(ctx.ip) };
+      if (p === '/api/admin/hotels/save') return send(await hs.upsertHotel(w, b, c));
+      if (p === '/api/admin/hotels/room') return send(await hs.upsertRoom(w, b, c));
+      return send(await hs.setStatus(w, b, c));
+    }
     if (p === '/api/admin/reports/summary') {
       need(req, 'GET'); const w = await staff.authorize(req, 'reports.read');
       const out = { generatedAt: new Date().toISOString(), customers: (await d.query('SELECT status, count(*)::int AS n FROM customers GROUP BY status ORDER BY status')).rows };
       out.bookings = (await has('flight_bookings')) ? (await d.query('SELECT status, count(*)::int AS n, coalesce(sum(total_toman),0)::text AS total_toman FROM flight_bookings GROUP BY status ORDER BY status')).rows : [];
+      if (await has('vpn_orders')) out.vpnOrders = (await d.query('SELECT status, count(*)::int AS n, coalesce(sum(price_toman),0)::text AS total_toman FROM vpn_orders GROUP BY status ORDER BY status')).rows;
+      if (await has('hotel_requests')) out.hotelRequests = (await d.query('SELECT status, count(*)::int AS n FROM hotel_requests GROUP BY status ORDER BY status')).rows;
+      out.last7Days = (await d.query("SELECT to_char(day, 'YYYY-MM-DD') AS day, (SELECT count(*)::int FROM customers WHERE created_at >= day AND created_at < day + interval '1 day') AS new_customers FROM generate_series(date_trunc('day', now()) - interval '6 days', date_trunc('day', now()), interval '1 day') AS day")).rows;
       if (w.permissions.includes('wallets.read') && (await has('wallets'))) out.wallets = (await d.query("SELECT count(*)::int AS wallets, coalesce(sum(available_balance),0)::text AS available_toman, coalesce(sum(reserved_balance),0)::text AS reserved_toman, coalesce(sum(pending_balance),0)::text AS pending_toman FROM wallets")).rows[0];
       return send(out);
     }

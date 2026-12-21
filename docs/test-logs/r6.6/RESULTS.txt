@@ -1,0 +1,25 @@
+R6.6 test evidence - hotels (assisted requests), customer notifications, reports
+Environment: Node v22.23.5; PostgreSQL 18.7 local isolated 127.0.0.1:5434 (live suites); PostgreSQL 16 127.0.0.1:5433 (backup round trip);
+Chrome 158.0.8127.107; Playwright 1.66.1; 2026-12-21T08:17:22Z
+
+test:all (tools/run-all-tests.js): 23/23 suites PASSED, 0 skipped  -> test-all.log
+  incl. 13-preservation: 157/157 (server/app.js re-pinned for R6.6, reason in tests/fixtures/unified-candidate-manifest.json)
+  incl. 18-admin-provision: Windows supported; MFA (TOTP) key generated with the admin account
+
+Live suites on PostgreSQL 18 (one log each, pg18-*.log):
+  accounts 34/34, wallet 52/52, booking 36/36, booking M2 38/38, unified, staff, staff browser,
+  VPN (+ notifications delivered/failed/refunded), VPN browser, booking operator (+ booking_resolved notifications),
+  hotels (NEW), hotels browser (NEW)  -> all PASSED, 0 failed, 0 skipped
+
+New in R6.6 (migration 0009, ops track):
+  hotels / hotel_rooms / hotel_requests / customer_notifications. Hotel requests are ASSISTED: no money is held or charged,
+  staff contact the customer and confirm outside the platform (status: new -> contacting -> confirmed_offline | declined | cancelled).
+  test_hotels_live: public catalogue shows active hotels/rooms only; Idempotency-Key required, replay returns the same request,
+  dates/capacity validated; status flow enforced (409); hotels.manage gate (agent with it can, employee without it cannot: 403);
+  customer sees only own requests and notifications; invalid ids -> 400; reports include vpnOrders, hotelRequests, last7Days.
+  test_hotels_browser_live (Chrome): customer on a 390px phone in Persian sends a request; screen checked in fa/ar/en
+  (rtl/ltr, no horizontal overflow); agent with MFA confirms it on a desktop admin panel and cannot see staff/audit/VPN cards;
+  customer sees both notifications in Persian and marks them read.
+  Screenshots: screens/phone-hotel-{fa,ar,en}.png, screens/phone-profile-notifications-fa.png, screens/desktop-admin-agent-hotels.png
+
+Logs contain no passwords, password hashes, session secrets or connection strings (checked with grep).

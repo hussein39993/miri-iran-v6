@@ -108,6 +108,10 @@ test('VPN orders: wallet payment, idempotency, recovery, delivery, refunds and p
     assert.equal((await req('/api/admin/vpn/orders/refund', { orderNo: ok1.body.orderNo, reason: 'again' }, OWNER)).body.idempotentReplay, true); assert.deepEqual(await bal(A), { a: 1000000, r: 0 }, 'refund once');
     assert.equal((await req('/api/vpn/orders/' + ok1.body.orderNo + '/delivery', undefined, A.H)).status, 409, 'refunded = no delivery');
 
+    // notifications (R6.6): one per event, in the customer's own list
+    const kinds = async c => (await db.query('SELECT kind, count(*)::int n FROM customer_notifications WHERE customer_id = $1 GROUP BY kind ORDER BY kind', [c.id])).rows.map(r => r.kind + ':' + r.n);
+    assert.deepEqual(await kinds(A), ['vpn_delivered:1', 'vpn_refunded:1']);
+    assert.deepEqual(await kinds(C), ['vpn_delivered:1', 'vpn_failed:1'], 'rejection + recovered delivery');
     // integrity
     assert.equal((await ledger.verifyAll({})).ok, true, 'wallet ledger consistent');
     assert.match((await db.query('UPDATE vpn_order_events SET kind = $1', ['x']).catch(e => e)).message, /append-only/);

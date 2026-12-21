@@ -10,6 +10,7 @@ const M = require('../ledger/money');
 const { createLedgerService } = require('../ledger/service');
 const { writeAudit, stable } = require('../customers/audit');
 const { callProvider } = require('./provider');
+const { notify } = require('../notify');
 const SYS = { type: 'system', id: 'vpn-service' }, HOLD_SEC = 24 * 3600;
 const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', orderNo = () => 'VPN-' + Array.from(crypto.randomBytes(8)).map(b => ALPHA[b % 32]).join('');
 const COLS = 'id, order_no, customer_id, wallet_id, months, price_toman, price_iqd, mode, status, idempotency_key, request_hash, provider, provider_request_key, provider_ref, reservation_id, capture_tx_id, refund_tx_id, delivery_enc, expires_at, delivered_at, created_at, updated_at';
@@ -77,12 +78,12 @@ function createVpnService({ db, ledgerRepo, ledgerCfg, provider, pepper, mode = 
       if (res.outcome === 'success' && res.config) {
         const cap = await ledgerIn(c).capture({ actor: SYS, ctx, idemKey: 'vpn:' + o.order_no + ':capture', reservationId: o.reservation_id, amount: null, description: 'VPN delivered ' + o.order_no });
         const u = await setStatus(c, id, 'delivered', { provider_ref: res.ref, capture_tx_id: cap.transaction.id, delivery_enc: enc(res.config), delivered_at: now(), expires_at: new Date(now().getTime() + o.months * 30 * 86400000) });
-        await ev(c, o, 'delivered', expect, 'delivered', SYS); await audit(c, ctx, SYS, 'vpn_order_delivered', o, { providerRef: res.ref });
+        await ev(c, o, 'delivered', expect, 'delivered', SYS); await audit(c, ctx, SYS, 'vpn_order_delivered', o, { providerRef: res.ref }); await notify(c, o.customer_id, 'vpn_delivered', { orderNo: o.order_no });
         return u;
       }
       if (res.outcome === 'rejected' || (res.outcome === 'success' && res.status === 'not_found' && provider.capabilities.lookupAuthoritative)) {
         await ledgerIn(c).release({ actor: SYS, ctx, idemKey: 'vpn:' + o.order_no + ':release', reservationId: o.reservation_id, amount: null, description: 'VPN order failed ' + o.order_no });
-        const u = await setStatus(c, id, 'failed'); await ev(c, o, 'failed', expect, 'failed', SYS); await audit(c, ctx, SYS, 'vpn_order_failed', o, { reason: res.reason || res.status });
+        const u = await setStatus(c, id, 'failed'); await ev(c, o, 'failed', expect, 'failed', SYS); await audit(c, ctx, SYS, 'vpn_order_failed', o, { reason: res.reason || res.status }); await notify(c, o.customer_id, 'vpn_failed', { orderNo: o.order_no });
         return u;
       }
       if (expect === 'provisioning') { await extendHold(c, o.reservation_id); const u = await setStatus(c, id, 'provision_unknown'); await ev(c, o, 'provider_unknown', 'provisioning', 'provision_unknown', SYS); return u; }   // money stays reserved
@@ -127,7 +128,7 @@ function createVpnService({ db, ledgerRepo, ledgerCfg, provider, pepper, mode = 
       const o = await lock(c, o0.id); if (o.status === 'refunded') return { ...view(o), idempotentReplay: true };
       const r = await ledgerIn(c).refund({ actor: SYS, ctx, idemKey: 'vpn:' + o.order_no + ':refund', transactionId: o.capture_tx_id, amount: Number(o.price_toman), description: 'VPN refund ' + o.order_no });
       const u = await setStatus(c, o.id, 'refunded', { refund_tx_id: r.transaction.id });
-      await ev(c, o, 'refunded', 'delivered', 'refunded', { type: 'admin', id: actor.actorId }); await audit(c, ctx, { type: 'admin', id: actor.actorId }, 'vpn_order_refunded', o, { reason: reason.trim() });
+      await ev(c, o, 'refunded', 'delivered', 'refunded', { type: 'admin', id: actor.actorId }); await audit(c, ctx, { type: 'admin', id: actor.actorId }, 'vpn_order_refunded', o, { reason: reason.trim() }); await notify(c, o.customer_id, 'vpn_refunded', { orderNo: o.order_no });
       return { ...view(u), idempotentReplay: false };
     });
   }

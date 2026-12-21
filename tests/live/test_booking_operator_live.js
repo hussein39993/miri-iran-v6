@@ -81,6 +81,7 @@ test('operator resolves stuck bookings with evidence; money moves once; owner-on
     assert.equal((await db.query("SELECT count(*)::int n FROM wallet_transactions WHERE kind = 'release'")).rows[0].n, 1);
     assert.equal((await ledger.verifyAll({})).ok, true);
     const ev = (await db.query("SELECT count(*)::int n FROM booking_events WHERE kind = 'operator_resolved'")).rows[0].n; assert.equal(ev, 3);
+    assert.equal((await db.query("SELECT count(*)::int n FROM customer_notifications WHERE customer_id = $1 AND kind = 'booking_resolved'", [cid])).rows[0].n, 3, 'one notification per resolution');
     const au = (await db.query("SELECT meta FROM audit_logs WHERE action = 'booking_operator_resolved' ORDER BY id")).rows; assert.equal(au.length, 3); assert.ok(au.every(a => a.meta.evidence && a.meta.by));
     // the same through the admin panel (Chrome): owner resolves the remaining provider_unknown booking to 'reserved'
     if (process.env.CHROME_PATH) {
