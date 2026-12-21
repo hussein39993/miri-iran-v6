@@ -1,28 +1,8 @@
-# Miri Iran V6 - PostgreSQL backup (runs on GitHub's servers, so it works even when your own network blocks port 5432).
-#
-# Run it: GitHub -> Actions -> "Database backup" -> Run workflow.
-# Secrets (Settings -> Secrets and variables -> Actions -> New repository secret):
-#   DATABASE_URL        = Render "External Database URL" of miri-iran-db   (read only by pg_dump)
-#   BACKUP_PASSPHRASE   = a long random passphrase YOU keep (the backup file is encrypted with it; without it nobody can open it)
-#   NEW_DATABASE_URL    = (only for moving to a new database) the EMPTY new database, e.g. Neon
-#
-# What it does:
-#   1. pg_dump of the live database (read-only snapshot) + manifest with every table's row count and money totals.
-#   2. Restores that dump into a throw-away PostgreSQL 18 inside this job and checks every count and total is identical.
-#   3. Encrypts dump + manifest (AES-256, your passphrase) and keeps it as a downloadable artifact for 90 days.
-#   4. Only if you tick "restore_to_new": restores the same verified dump into NEW_DATABASE_URL (must be empty) and checks it again.
-# The repository is public: the artifact is encrypted, and no password or URL is ever printed.
-# Security: manual trigger only (only people with write access can run it; never runs for pull requests or forks, so
-# secrets are never exposed to outside code); third-party actions pinned to full commit SHAs; checkout keeps no git token.
+# Manual read-only backup of existing Neon production. Restore only into local disposable PostgreSQL.
 name: Database backup
 
 on:
   workflow_dispatch:
-    inputs:
-      restore_to_new:
-        description: "Also restore into NEW_DATABASE_URL (must be an empty database)"
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -55,10 +35,11 @@ jobs:
 
       - name: Check secrets are set
         env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DATABASE_URL: ${{ secrets.NEW_DATABASE_URL }}
           BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
         run: |
-          test -n "$DATABASE_URL" || { echo "Missing secret DATABASE_URL"; exit 1; }
+          test -n "$DATABASE_URL" || { echo "Missing secret NEW_DATABASE_URL"; exit 1; }
+          node -e 'try { const u = new URL(process.env.DATABASE_URL); if (!/^postgres(?:ql)?:$/.test(u.protocol) || !u.hostname.startsWith("ep-silent-surf-bf0uqfrv.") || !u.hostname.endsWith(".neon.tech") || u.hostname.includes("-pooler") || !["require","verify-full"].includes(u.searchParams.get("sslmode"))) throw Error(); console.log("Verified direct Neon production endpoint"); } catch { console.error("Wrong Neon endpoint or unsafe TLS settings"); process.exit(1); }'
           test ${#BACKUP_PASSPHRASE} -ge 24 || { echo "Secret BACKUP_PASSPHRASE missing or shorter than 24 characters"; exit 1; }
 
       - name: Install PostgreSQL 18 client tools
@@ -72,10 +53,15 @@ jobs:
       - name: Install the pg driver
         run: npm ci --no-audit --no-fund
 
-      - name: 1) Back up the live database (read-only)
+      - name: 1) Back up Neon production (read-only)
         env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: node tools/db-backup.js backup --out backup
+          DATABASE_URL: ${{ secrets.NEW_DATABASE_URL }}
+        run: |
+          set -euo pipefail
+          DATABASE_URL=$(node -e 'const u = new URL(process.env.DATABASE_URL); u.searchParams.set("sslmode", "verify-full"); process.stdout.write(u.href)')
+          export DATABASE_URL
+          echo "::add-mask::$DATABASE_URL"
+          node tools/db-backup.js backup --out backup
 
       - name: 2) Restore into a throw-away database and compare
         env:
@@ -103,16 +89,3 @@ jobs:
             ${{ env.BACKUP_NAME }}.tar.gpg.sha256
           retention-days: 90
           if-no-files-found: error
-
-      - name: 4) Optional - restore into the NEW database and compare
-        if: ${{ inputs.restore_to_new }}
-        env:
-          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
-          RESTORE_DATABASE_URL: ${{ secrets.NEW_DATABASE_URL }}
-          CONFIRM_RESTORE_TARGET: "yes"
-        run: |
-          test -n "$RESTORE_DATABASE_URL" || { echo "Missing secret NEW_DATABASE_URL"; exit 1; }
-          mkdir restore
-          gpg --batch --pinentry-mode loopback --passphrase-fd 3 --decrypt "$BACKUP_NAME.tar.gpg" 3<<<"$BACKUP_PASSPHRASE" | tar -C restore -xf -
-          node tools/db-backup.js verify --dump restore/*.dump --manifest restore/*.manifest.json
-          rm -rf restore
