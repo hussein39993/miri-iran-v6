@@ -1,0 +1,317 @@
+﻿2026-12-21T19:58:30.9995601Z Current runner version: '2.338.2'
+2026-12-21T19:58:31.0015637Z ##[group]Runner Image Provisioner
+2026-12-21T19:58:31.0016449Z Hosted Compute Agent
+2026-12-21T19:58:31.0016898Z Version: 20261207.648
+2026-12-21T19:58:31.0017425Z Commit: 28fb6ac5947595b6550f32bd231881ac121b6eb5
+2026-12-21T19:58:31.0018151Z Build Date: 2026-12-07T12:11:09Z
+2026-12-21T19:58:31.0018780Z Worker ID: {22a94624-7157-44ff-9dcd-c93194459957}
+2026-12-21T19:58:31.0019396Z Region: us-west-2
+2026-12-21T19:58:31.0019808Z Cloud: AWS
+2026-12-21T19:58:31.0020433Z ##[endgroup]
+2026-12-21T19:58:31.0021519Z ##[group]Operating System
+2026-12-21T19:58:31.0022025Z Ubuntu
+2026-12-21T19:58:31.0022425Z 26.04.1
+2026-12-21T19:58:31.0022804Z LTS
+2026-12-21T19:58:31.0023210Z ##[endgroup]
+2026-12-21T19:58:31.0023619Z ##[group]Runner Image
+2026-12-21T19:58:31.0024095Z Image: ubuntu-26.04
+2026-12-21T19:58:31.0024531Z Version: 20261214.36.1
+2026-12-21T19:58:31.0025576Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261214.36/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-21T19:58:31.0026843Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261214.36
+2026-12-21T19:58:31.0027620Z ##[endgroup]
+2026-12-21T19:58:31.0028485Z ##[group]GITHUB_TOKEN Permissions
+2026-12-21T19:58:31.0030696Z Contents: read
+2026-12-21T19:58:31.0031142Z Metadata: read
+2026-12-21T19:58:31.0031540Z ##[endgroup]
+2026-12-21T19:58:31.0033201Z Secret source: Actions
+2026-12-21T19:58:31.0033899Z Cache mode: write
+2026-12-21T19:58:31.0034463Z Prepare workflow directory
+2026-12-21T19:58:31.0273106Z Prepare all required actions
+2026-12-21T19:58:31.0326688Z Getting action download info
+2026-12-21T19:58:31.4754593Z Download action repository 'actions/checkout@11d5960a326750d5838078e36cf38b85af677262' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-21T19:58:32.9073647Z Download action repository 'actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020' (SHA:49933ea5288caeca8642d1e84afbd3f7d6820020)
+2026-12-21T19:58:33.2131926Z Complete job name: staging-db
+2026-12-21T19:58:33.2828682Z ##[group]Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+2026-12-21T19:58:33.2829639Z with:
+2026-12-21T19:58:33.2830447Z   persist-credentials: false
+2026-12-21T19:58:33.2831031Z   repository: hussein39993/miri-iran-v6
+2026-12-21T19:58:33.2834792Z   token: ***
+2026-12-21T19:58:33.2835271Z   ssh-strict: true
+2026-12-21T19:58:33.2835718Z   ssh-user: git
+2026-12-21T19:58:33.2836164Z   clean: true
+2026-12-21T19:58:33.2836629Z   sparse-checkout-cone-mode: true
+2026-12-21T19:58:33.2837174Z   fetch-depth: 1
+2026-12-21T19:58:33.2837638Z   fetch-tags: false
+2026-12-21T19:58:33.2838114Z   show-progress: true
+2026-12-21T19:58:33.2838580Z   lfs: false
+2026-12-21T19:58:33.2839070Z   submodules: false
+2026-12-21T19:58:33.2839550Z   set-safe-directory: true
+2026-12-21T19:58:33.2840085Z   allow-unsafe-pr-checkout: false
+2026-12-21T19:58:33.2840971Z ##[endgroup]
+2026-12-21T19:58:33.3655673Z Syncing repository: hussein39993/miri-iran-v6
+2026-12-21T19:58:33.3657854Z ##[group]Getting Git version info
+2026-12-21T19:58:33.3658724Z Working directory is '/home/runner/work/miri-iran-v6/miri-iran-v6'
+2026-12-21T19:58:33.3659870Z [command]/usr/bin/git version
+2026-12-21T19:58:33.3681340Z git version 2.56.1
+2026-12-21T19:58:33.3702221Z ##[endgroup]
+2026-12-21T19:58:33.3714611Z Temporarily overriding HOME='/home/runner/work/_temp/e67f6846-9cbe-48cb-bc43-1a3acc9b3e38' before making global git config changes
+2026-12-21T19:58:33.3716356Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-21T19:58:33.3718320Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/miri-iran-v6/miri-iran-v6
+2026-12-21T19:58:33.4294796Z Deleting the contents of '/home/runner/work/miri-iran-v6/miri-iran-v6'
+2026-12-21T19:58:33.4296817Z ##[group]Initializing the repository
+2026-12-21T19:58:33.4298397Z [command]/usr/bin/git init /home/runner/work/miri-iran-v6/miri-iran-v6
+2026-12-21T19:58:33.5259255Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-21T19:58:33.5261461Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-21T19:58:33.5262949Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-21T19:58:33.5264184Z hint: call:
+2026-12-21T19:58:33.5264823Z hint:
+2026-12-21T19:58:33.5265633Z hint: 	git config --global init.defaultBranch <name>
+2026-12-21T19:58:33.5266814Z hint:
+2026-12-21T19:58:33.5267725Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-21T19:58:33.5269239Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-21T19:58:33.5270554Z hint:
+2026-12-21T19:58:33.5271339Z hint: 	git branch -m <name>
+2026-12-21T19:58:33.5272111Z hint:
+2026-12-21T19:58:33.5273168Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-21T19:58:33.5278892Z Initialized empty Git repository in /home/runner/work/miri-iran-v6/miri-iran-v6/.git/
+2026-12-21T19:58:33.5288047Z [command]/usr/bin/git remote add origin https://github.com/hussein39993/miri-iran-v6
+2026-12-21T19:58:33.5357137Z ##[endgroup]
+2026-12-21T19:58:33.5358811Z ##[group]Disabling automatic garbage collection
+2026-12-21T19:58:33.5360619Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-21T19:58:33.5387885Z ##[endgroup]
+2026-12-21T19:58:33.5390000Z ##[group]Setting up auth
+2026-12-21T19:58:33.5392342Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-21T19:58:33.5417572Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-21T19:58:33.9162208Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-21T19:58:33.9188460Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-21T19:58:33.9373002Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-21T19:58:33.9399546Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-21T19:58:33.9583385Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-21T19:58:33.9610574Z ##[endgroup]
+2026-12-21T19:58:33.9612729Z ##[group]Fetching the repository
+2026-12-21T19:58:33.9619078Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +58755669ca9ca73e351c83c44b291df90785b250:refs/remotes/origin/ci/neon-staging
+2026-12-21T19:58:35.3837249Z From https://github.com/hussein39993/miri-iran-v6
+2026-12-21T19:58:35.3838148Z  * [new ref]         58755669ca9ca73e351c83c44b291df90785b250 -> origin/ci/neon-staging
+2026-12-21T19:58:35.3840044Z ##[endgroup]
+2026-12-21T19:58:35.3840918Z ##[group]Determining the checkout info
+2026-12-21T19:58:35.3841518Z ##[endgroup]
+2026-12-21T19:58:35.3844957Z [command]/usr/bin/git sparse-checkout disable
+2026-12-21T19:58:35.3923536Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-21T19:58:35.3959113Z ##[group]Checking out the ref
+2026-12-21T19:58:35.3960459Z [command]/usr/bin/git checkout --progress --force -B ci/neon-staging refs/remotes/origin/ci/neon-staging
+2026-12-21T19:58:35.5025749Z Switched to a new branch 'ci/neon-staging'
+2026-12-21T19:58:35.5032129Z branch 'ci/neon-staging' set up to track 'origin/ci/neon-staging'.
+2026-12-21T19:58:35.5038761Z ##[endgroup]
+2026-12-21T19:58:35.5092383Z [command]/usr/bin/git log -1 --format=%H
+2026-12-21T19:58:35.5117846Z 58755669ca9ca73e351c83c44b291df90785b250
+2026-12-21T19:58:35.5132154Z ##[group]Removing auth
+2026-12-21T19:58:35.5132921Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-21T19:58:35.5158516Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-21T19:58:35.5369745Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-21T19:58:35.5390026Z http.https://github.com/.extraheader
+2026-12-21T19:58:35.5395360Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-21T19:58:35.5415869Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-21T19:58:35.5604236Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-21T19:58:35.5627983Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-21T19:58:35.5811152Z ##[endgroup]
+2026-12-21T19:58:35.6037734Z ##[group]Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+2026-12-21T19:58:35.6038141Z with:
+2026-12-21T19:58:35.6038440Z   node-version: 22
+2026-12-21T19:58:35.6038677Z   always-auth: false
+2026-12-21T19:58:35.6038919Z   check-latest: false
+2026-12-21T19:58:35.6041028Z   token: ***
+2026-12-21T19:58:35.6041301Z ##[endgroup]
+2026-12-21T19:58:35.9438017Z Found in cache @ /opt/hostedtoolcache/node/22.24.0/x64
+2026-12-21T19:58:35.9441548Z (node:2380) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-21T19:58:35.9442385Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-21T19:58:35.9444115Z ##[group]Environment details
+2026-12-21T19:58:40.5286597Z node: v22.24.0
+2026-12-21T19:58:40.5286965Z npm: 10.9.9
+2026-12-21T19:58:40.5287196Z yarn: 1.22.22
+2026-12-21T19:58:40.5287904Z ##[endgroup]
+2026-12-21T19:58:40.5382560Z ##[group]Run npm ci --no-audit --no-fund
+2026-12-21T19:58:40.5382964Z [36;1mnpm ci --no-audit --no-fund[0m
+2026-12-21T19:58:41.0586211Z shell: /usr/bin/bash -e {0}
+2026-12-21T19:58:41.0586531Z ##[endgroup]
+2026-12-21T19:58:43.4301412Z 
+2026-12-21T19:58:43.4310801Z added 26 packages in 2s
+2026-12-21T19:58:43.4513493Z ##[group]Run test -n "$NEW_DATABASE_URL" || { echo "Missing secret NEW_DATABASE_URL"; exit 1; }
+2026-12-21T19:58:43.4514107Z [36;1mtest -n "$NEW_DATABASE_URL" || { echo "Missing secret NEW_DATABASE_URL"; exit 1; }[0m
+2026-12-21T19:58:43.4514514Z [36;1mnode -e '[0m
+2026-12-21T19:58:43.4514945Z [36;1m  const fs = require("fs"), t = JSON.parse(fs.readFileSync("ci/neon-staging.json", "utf8")), u = new URL(process.env.NEW_DATABASE_URL);[0m
+2026-12-21T19:58:43.4515639Z [36;1m  if (!u.hostname.startsWith(t.productionEndpoint + ".")) throw Error("NEW_DATABASE_URL does not point at the expected production endpoint");[0m
+2026-12-21T19:58:43.4516415Z [36;1m  if (!/^ep-[a-z0-9-]+$/.test(t.stagingEndpoint) || t.stagingEndpoint === t.productionEndpoint || t.stagingEndpoint.includes("pooler")) throw Error("bad staging endpoint");[0m
+2026-12-21T19:58:43.4517148Z [36;1m  const prodHost = u.hostname; u.hostname = u.hostname.replace(t.productionEndpoint, t.stagingEndpoint);[0m
+2026-12-21T19:58:43.4517876Z [36;1m  if (u.hostname === prodHost || !u.hostname.endsWith(".neon.tech")) throw Error("refusing: target would be production");[0m
+2026-12-21T19:58:43.4518476Z [36;1m  console.log("::add-mask::" + u.toString()); console.log("::add-mask::" + decodeURIComponent(u.password));[0m
+2026-12-21T19:58:43.4519000Z [36;1m  fs.appendFileSync(process.env.GITHUB_ENV, "TARGET_URL=" + u.toString() + "\n");[0m
+2026-12-21T19:58:43.4519512Z [36;1m  console.log("Target: Neon branch " + t.stagingBranch + " (production endpoint excluded)");'[0m
+2026-12-21T19:58:43.4550191Z shell: /usr/bin/bash -e {0}
+2026-12-21T19:58:43.4550529Z env:
+2026-12-21T19:58:43.4551295Z   NEW_DATABASE_URL: ***
+2026-12-21T19:58:43.4551611Z ##[endgroup]
+2026-12-21T19:58:43.4796759Z Target: Neon branch staging (production endpoint excluded)
+2026-12-21T19:58:43.4848345Z ##[group]Run node tools/neon-ci-verify.js tls
+2026-12-21T19:58:43.4848728Z [36;1mnode tools/neon-ci-verify.js tls[0m
+2026-12-21T19:58:43.4878101Z shell: /usr/bin/bash -e {0}
+2026-12-21T19:58:43.4878435Z env:
+2026-12-21T19:58:43.4879647Z   TARGET_URL: ***
+2026-12-21T19:58:43.4879880Z ##[endgroup]
+2026-12-21T19:58:44.6087167Z TLS OK: client socket encrypted, certificate chain + hostname verified (rejectUnauthorized=true), TLSv1.3, PostgreSQL 18.7
+2026-12-21T19:58:44.6087927Z App pool TLS: certificate verification ON for ep-***.c-5.us-west-2.aws.neon.tech
+2026-12-21T19:58:44.6088486Z Direct connection (not the transaction pooler): OK
+2026-12-21T19:58:44.6151608Z ##[group]Run node tools/neon-ci-verify.js snapshot --out "$RUNNER_TEMP/before.json"
+2026-12-21T19:58:44.6152122Z [36;1mnode tools/neon-ci-verify.js snapshot --out "$RUNNER_TEMP/before.json"[0m
+2026-12-21T19:58:44.6180544Z shell: /usr/bin/bash -e {0}
+2026-12-21T19:58:44.6180861Z env:
+2026-12-21T19:58:44.6181851Z   TARGET_URL: ***
+2026-12-21T19:58:44.6182174Z ##[endgroup]
+2026-12-21T19:58:44.6634680Z (node:2448) Warning: SECURITY WARNING: The SSL modes 'prefer', 'require', and 'verify-ca' are treated as aliases for 'verify-full'.
+2026-12-21T19:58:44.6636219Z In the next major version (pg-connection-string v3.0.0 and pg v9.0.0), these modes will adopt standard libpq semantics, which have weaker security guarantees.
+2026-12-21T19:58:44.6636968Z 
+2026-12-21T19:58:44.6637238Z To prepare for this change:
+2026-12-21T19:58:44.6637858Z - If you want the current behavior, explicitly use 'sslmode=verify-full'
+2026-12-21T19:58:44.6638883Z - If you want libpq compatibility now, use 'uselibpqcompat=true&sslmode=require'
+2026-12-21T19:58:44.6639241Z 
+2026-12-21T19:58:44.6639580Z See https://www.postgresql.org/docs/current/libpq-ssl.html for libpq SSL mode definitions.
+2026-12-21T19:58:44.6640754Z (Use `node --trace-warnings ...` to show where the warning was created)
+2026-12-21T19:58:44.9738491Z Snapshot: 30 tables, 11 migrations, wallets matching ledger: true, audit chain intact: true
+2026-12-21T19:58:44.9826020Z ##[group]Run DATABASE_URL="$TARGET_URL" node tools/migrate.js
+2026-12-21T19:58:44.9826459Z [36;1mDATABASE_URL="$TARGET_URL" node tools/migrate.js[0m
+2026-12-21T19:58:44.9826862Z [36;1mDATABASE_URL="$TARGET_URL" node tools/migrate-3c.js[0m
+2026-12-21T19:58:44.9827222Z [36;1mDATABASE_URL="$TARGET_URL" node tools/migrate-ops.js[0m
+2026-12-21T19:58:44.9827612Z [36;1mDATABASE_URL="$TARGET_URL" node tools/migrate-ops.js --status[0m
+2026-12-21T19:58:44.9856641Z shell: /usr/bin/bash -e {0}
+2026-12-21T19:58:44.9856960Z env:
+2026-12-21T19:58:44.9857824Z   TARGET_URL: ***
+2026-12-21T19:58:44.9858162Z   DB_SCHEMA: sandbox
+2026-12-21T19:58:44.9858444Z   WALLET_ENV: sandbox
+2026-12-21T19:58:44.9858726Z   CONFIRM_SANDBOX_OPS_MIGRATION: yes
+2026-12-21T19:58:44.9859002Z ##[endgroup]
+2026-12-21T19:58:45.0309207Z (node:2461) Warning: SECURITY WARNING: The SSL modes 'prefer', 'require', and 'verify-ca' are treated as aliases for 'verify-full'.
+2026-12-21T19:58:45.0310640Z In the next major version (pg-connection-string v3.0.0 and pg v9.0.0), these modes will adopt standard libpq semantics, which have weaker security guarantees.
+2026-12-21T19:58:45.0311149Z 
+2026-12-21T19:58:45.0311358Z To prepare for this change:
+2026-12-21T19:58:45.0311853Z - If you want the current behavior, explicitly use 'sslmode=verify-full'
+2026-12-21T19:58:45.0312328Z - If you want libpq compatibility now, use 'uselibpqcompat=true&sslmode=require'
+2026-12-21T19:58:45.0312659Z 
+2026-12-21T19:58:45.0312976Z See https://www.postgresql.org/docs/current/libpq-ssl.html for libpq SSL mode definitions.
+2026-12-21T19:58:45.0313531Z (Use `node --trace-warnings ...` to show where the warning was created)
+2026-12-21T19:58:45.0865874Z Database is already up to date.
+2026-12-21T19:58:45.1346898Z (node:2473) Warning: SECURITY WARNING: The SSL modes 'prefer', 'require', and 'verify-ca' are treated as aliases for 'verify-full'.
+2026-12-21T19:58:45.1349035Z In the next major version (pg-connection-string v3.0.0 and pg v9.0.0), these modes will adopt standard libpq semantics, which have weaker security guarantees.
+2026-12-21T19:58:45.1349989Z 
+2026-12-21T19:58:45.1351113Z To prepare for this change:
+2026-12-21T19:58:45.1351680Z - If you want the current behavior, explicitly use 'sslmode=verify-full'
+2026-12-21T19:58:45.1352458Z - If you want libpq compatibility now, use 'uselibpqcompat=true&sslmode=require'
+2026-12-21T19:58:45.1352774Z 
+2026-12-21T19:58:45.1353221Z See https://www.postgresql.org/docs/current/libpq-ssl.html for libpq SSL mode definitions.
+2026-12-21T19:58:45.1353859Z (Use `node --trace-warnings ...` to show where the warning was created)
+2026-12-21T19:58:45.1843420Z Stage 3C tables are already up to date
+2026-12-21T19:58:45.2302541Z (node:2485) Warning: SECURITY WARNING: The SSL modes 'prefer', 'require', and 'verify-ca' are treated as aliases for 'verify-full'.
+2026-12-21T19:58:45.2303490Z In the next major version (pg-connection-string v3.0.0 and pg v9.0.0), these modes will adopt standard libpq semantics, which have weaker security guarantees.
+2026-12-21T19:58:45.2303959Z 
+2026-12-21T19:58:45.2304182Z To prepare for this change:
+2026-12-21T19:58:45.2304594Z - If you want the current behavior, explicitly use 'sslmode=verify-full'
+2026-12-21T19:58:45.2305128Z - If you want libpq compatibility now, use 'uselibpqcompat=true&sslmode=require'
+2026-12-21T19:58:45.2305385Z 
+2026-12-21T19:58:45.2305759Z See https://www.postgresql.org/docs/current/libpq-ssl.html for libpq SSL mode definitions.
+2026-12-21T19:58:45.2306318Z (Use `node --trace-warnings ...` to show where the warning was created)
+2026-12-21T19:58:45.3593878Z Operations migrations: applied 2 (0012_telecom_orders.sql, 0013_taxi_requests.sql).
+2026-12-21T19:58:45.4050363Z (node:2497) Warning: SECURITY WARNING: The SSL modes 'prefer', 'require', and 'verify-ca' are treated as aliases for 'verify-full'.
+2026-12-21T19:58:45.4052689Z In the next major version (pg-connection-string v3.0.0 and pg v9.0.0), these modes will adopt standard libpq semantics, which have weaker security guarantees.
+2026-12-21T19:58:45.4053314Z 
+2026-12-21T19:58:45.4053489Z To prepare for this change:
+2026-12-21T19:58:45.4054145Z - If you want the current behavior, explicitly use 'sslmode=verify-full'
+2026-12-21T19:58:45.4054886Z - If you want libpq compatibility now, use 'uselibpqcompat=true&sslmode=require'
+2026-12-21T19:58:45.4055304Z 
+2026-12-21T19:58:45.4055855Z See https://www.postgresql.org/docs/current/libpq-ssl.html for libpq SSL mode definitions.
+2026-12-21T19:58:45.4056601Z (Use `node --trace-warnings ...` to show where the warning was created)
+2026-12-21T19:58:45.4470900Z {"applied":13,"pending":[],"changed":[]}
+2026-12-21T19:58:45.4572466Z ##[group]Run node tools/neon-ci-verify.js compare --before "$RUNNER_TEMP/before.json"
+2026-12-21T19:58:45.4573174Z [36;1mnode tools/neon-ci-verify.js compare --before "$RUNNER_TEMP/before.json"[0m
+2026-12-21T19:58:45.4605560Z shell: /usr/bin/bash -e {0}
+2026-12-21T19:58:45.4605871Z env:
+2026-12-21T19:58:45.4606792Z   TARGET_URL: ***
+2026-12-21T19:58:45.4607060Z ##[endgroup]
+2026-12-21T19:58:45.5069101Z (node:2510) Warning: SECURITY WARNING: The SSL modes 'prefer', 'require', and 'verify-ca' are treated as aliases for 'verify-full'.
+2026-12-21T19:58:45.5070272Z In the next major version (pg-connection-string v3.0.0 and pg v9.0.0), these modes will adopt standard libpq semantics, which have weaker security guarantees.
+2026-12-21T19:58:45.5070871Z 
+2026-12-21T19:58:45.5071023Z To prepare for this change:
+2026-12-21T19:58:45.5071415Z - If you want the current behavior, explicitly use 'sslmode=verify-full'
+2026-12-21T19:58:45.5072132Z - If you want libpq compatibility now, use 'uselibpqcompat=true&sslmode=require'
+2026-12-21T19:58:45.5072448Z 
+2026-12-21T19:58:45.5072736Z See https://www.postgresql.org/docs/current/libpq-ssl.html for libpq SSL mode definitions.
+2026-12-21T19:58:45.5073330Z (Use `node --trace-warnings ...` to show where the warning was created)
+2026-12-21T19:58:45.6482422Z New migrations applied on the test branch: 12:telecom_orders, 13:taxi_requests
+2026-12-21T19:58:45.6483340Z New tables: taxi_requests, telecom_order_events, telecom_orders, telecom_products
+2026-12-21T19:58:45.6484053Z COMPARE OK: existing rows, balances, ledger, migration checksums unchanged; wallets match ledger; audit chain intact
+2026-12-21T19:58:45.6568507Z ##[group]Run DATABASE_URL="$TARGET_URL" node tools/migrate.js
+2026-12-21T19:58:45.6569036Z [36;1mDATABASE_URL="$TARGET_URL" node tools/migrate.js[0m
+2026-12-21T19:58:45.6569391Z [36;1mDATABASE_URL="$TARGET_URL" node tools/migrate-3c.js[0m
+2026-12-21T19:58:45.6569799Z [36;1mDATABASE_URL="$TARGET_URL" node tools/migrate-ops.js[0m
+2026-12-21T19:58:45.6570393Z [36;1mDATABASE_URL="$TARGET_URL" node tools/migrate-ops.js --status[0m
+2026-12-21T19:58:45.6600634Z shell: /usr/bin/bash -e {0}
+2026-12-21T19:58:45.6601032Z env:
+2026-12-21T19:58:45.6601893Z   TARGET_URL: ***
+2026-12-21T19:58:45.6602172Z   DB_SCHEMA: sandbox_staging
+2026-12-21T19:58:45.6602458Z   WALLET_ENV: sandbox
+2026-12-21T19:58:45.6602709Z   CONFIRM_SANDBOX_OPS_MIGRATION: yes
+2026-12-21T19:58:45.6603005Z ##[endgroup]
+2026-12-21T19:58:45.7074303Z (node:2523) Warning: SECURITY WARNING: The SSL modes 'prefer', 'require', and 'verify-ca' are treated as aliases for 'verify-full'.
+2026-12-21T19:58:45.7076319Z In the next major version (pg-connection-string v3.0.0 and pg v9.0.0), these modes will adopt standard libpq semantics, which have weaker security guarantees.
+2026-12-21T19:58:45.7077350Z 
+2026-12-21T19:58:45.7078367Z To prepare for this change:
+2026-12-21T19:58:45.7078921Z - If you want the current behavior, explicitly use 'sslmode=verify-full'
+2026-12-21T19:58:45.7079507Z - If you want libpq compatibility now, use 'uselibpqcompat=true&sslmode=require'
+2026-12-21T19:58:45.7079857Z 
+2026-12-21T19:58:45.7080469Z See https://www.postgresql.org/docs/current/libpq-ssl.html for libpq SSL mode definitions.
+2026-12-21T19:58:45.7081096Z (Use `node --trace-warnings ...` to show where the warning was created)
+2026-12-21T19:58:45.7541613Z Database is already up to date.
+2026-12-21T19:58:45.8000248Z (node:2535) Warning: SECURITY WARNING: The SSL modes 'prefer', 'require', and 'verify-ca' are treated as aliases for 'verify-full'.
+2026-12-21T19:58:45.8001876Z In the next major version (pg-connection-string v3.0.0 and pg v9.0.0), these modes will adopt standard libpq semantics, which have weaker security guarantees.
+2026-12-21T19:58:45.8002444Z 
+2026-12-21T19:58:45.8002822Z To prepare for this change:
+2026-12-21T19:58:45.8003473Z - If you want the current behavior, explicitly use 'sslmode=verify-full'
+2026-12-21T19:58:45.8004201Z - If you want libpq compatibility now, use 'uselibpqcompat=true&sslmode=require'
+2026-12-21T19:58:45.8004621Z 
+2026-12-21T19:58:45.8005152Z See https://www.postgresql.org/docs/current/libpq-ssl.html for libpq SSL mode definitions.
+2026-12-21T19:58:45.8005874Z (Use `node --trace-warnings ...` to show where the warning was created)
+2026-12-21T19:58:45.8469999Z Stage 3C tables are already up to date
+2026-12-21T19:58:45.8949510Z (node:2547) Warning: SECURITY WARNING: The SSL modes 'prefer', 'require', and 'verify-ca' are treated as aliases for 'verify-full'.
+2026-12-21T19:58:45.8951321Z In the next major version (pg-connection-string v3.0.0 and pg v9.0.0), these modes will adopt standard libpq semantics, which have weaker security guarantees.
+2026-12-21T19:58:45.8952031Z 
+2026-12-21T19:58:45.8952257Z To prepare for this change:
+2026-12-21T19:58:45.8952820Z - If you want the current behavior, explicitly use 'sslmode=verify-full'
+2026-12-21T19:58:45.8953617Z - If you want libpq compatibility now, use 'uselibpqcompat=true&sslmode=require'
+2026-12-21T19:58:45.8953995Z 
+2026-12-21T19:58:45.8954438Z See https://www.postgresql.org/docs/current/libpq-ssl.html for libpq SSL mode definitions.
+2026-12-21T19:58:45.8955302Z (Use `node --trace-warnings ...` to show where the warning was created)
+2026-12-21T19:58:45.9873496Z Operations migrations: applied 2 (0012_telecom_orders.sql, 0013_taxi_requests.sql).
+2026-12-21T19:58:46.0343153Z (node:2559) Warning: SECURITY WARNING: The SSL modes 'prefer', 'require', and 'verify-ca' are treated as aliases for 'verify-full'.
+2026-12-21T19:58:46.0344601Z In the next major version (pg-connection-string v3.0.0 and pg v9.0.0), these modes will adopt standard libpq semantics, which have weaker security guarantees.
+2026-12-21T19:58:46.0345010Z 
+2026-12-21T19:58:46.0345163Z To prepare for this change:
+2026-12-21T19:58:46.0345592Z - If you want the current behavior, explicitly use 'sslmode=verify-full'
+2026-12-21T19:58:46.0346082Z - If you want libpq compatibility now, use 'uselibpqcompat=true&sslmode=require'
+2026-12-21T19:58:46.0346675Z 
+2026-12-21T19:58:46.0347014Z See https://www.postgresql.org/docs/current/libpq-ssl.html for libpq SSL mode definitions.
+2026-12-21T19:58:46.0347520Z (Use `node --trace-warnings ...` to show where the warning was created)
+2026-12-21T19:58:46.0792578Z {"applied":13,"pending":[],"changed":[]}
+2026-12-21T19:58:46.0933241Z Post job cleanup.
+2026-12-21T19:58:46.1878827Z (node:2571) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-21T19:58:46.1879557Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-21T19:58:46.2056305Z Post job cleanup.
+2026-12-21T19:58:46.2771663Z [command]/usr/bin/git version
+2026-12-21T19:58:46.2807533Z git version 2.56.1
+2026-12-21T19:58:46.2840071Z Temporarily overriding HOME='/home/runner/work/_temp/e3ffbdd3-54fd-404e-9b0f-73c356ab107c' before making global git config changes
+2026-12-21T19:58:46.2841088Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-21T19:58:46.2844835Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/miri-iran-v6/miri-iran-v6
+2026-12-21T19:58:46.2882637Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-21T19:58:46.2909514Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-21T19:58:46.3124640Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-21T19:58:46.3172233Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-21T19:58:46.3359027Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-21T19:58:46.3381786Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-21T19:58:46.3712853Z Cleaning up orphan processes
+2026-12-21T19:58:46.3993363Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@11d5960a326750d5838078e36cf38b85af677262, actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

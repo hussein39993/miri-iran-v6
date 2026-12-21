@@ -1,0 +1,12 @@
+R7.0 test evidence (2026-12-21T20:03Z); Node v22.23.5; PostgreSQL 18.7 local; Chrome 158.0.8127.107
+test:all 28/28 PASSED, 0 skipped (test-all.log). New in test:all: 26-payment-gateway, 27-owner-release-guard, 28-owner-release-http.
+PostgreSQL 18 live 16/16 PASSED (pg18-*.log), new: test_r70_services_live, test_r70_browser_live.
+ r70 services: telecom catalogue/prices (staff), invalid number/price/idempotency, fulfilled once, rejection released, late success held -> recovery captured once,
+   owner-only refund (idempotent), numbers encrypted, staff list last-4 only; taxi quote/validation/idempotency/staff flow/notification/cancel, wallet untouched,
+   phone encrypted; flight booking with itinerary, ticket PDF ar/fa/en (customer) + staff print, no session no ticket, staff cancel (permission, reason,
+   refund to wallet, idempotent, audited once), profit report; owner-only guard denies all 10 new commercial routes.
+ r70 browser: owner MFA, telecom/taxi/profit cards, price+activate in UI; phone Arabic top-up purchase; flight filters (airline, max price, sort), booking,
+   PDF download (%PDF-); hotel filters (city, stars, name) in English LTR; no page leak after language switch.
+Mutation checks: page-leak guard disabled -> browser test FAILS ("no flight box leaks"). Restored.
+Neon: integration 50886206021 (0012+0013 on a copy of production, data unchanged, test:all + owner-release + 16 live suites) SUCCESS;
+      staging 50886207154 (1-13) SUCCESS. Logs without secrets.

@@ -1,5 +1,19 @@
 # Changelog
 
+## R7.0 (sandbox) — internal functions complete; only external providers remain
+Built on `release/accounts-only-r69` (R6.9 owner-only production, unchanged). Branch `r7.0`. No production change, no cost, no real money.
+- **Telecom** (migration 0012): top-up + internet packages for MCI, Irancell, RighTel, Asiacell, Zain, Korek; staff catalogue/prices; wallet-paid
+  orders with hold -> capture/release, unknown -> recovery, owner refunds; numbers encrypted; `TELECOM_ORDERS_MODE` off|sandbox only.
+- **Taxi** (migration 0013): the map flow ends in an assisted request (staff arrange the ride, fare to the driver), estimate, notifications, staff status flow.
+- **Flights**: filters/sort (airline, direct, max price, time), **e-ticket PDF** in Arabic/Persian/English with or without price (pdfkit + Vazirmatn OFL,
+  "test copy" mark), itinerary stored with each booking, staff cancel for the customer (reason, audited once), staff ticket print.
+- **Hotels**: filters by city, stars, name; map link.
+- **Admin**: telecom, taxi and profit cards; booking print/cancel; permissions `telecom.manage`, `taxi.manage`; profit report (fees kept + supplier commission).
+- **Payments**: `server/payments/gateway-port.js` (contract + sandbox gateway with signed, fresh, amount-checked callbacks).
+- Fixes: async page modules no longer insert into a page the user already left (caught by a new browser assertion, mutation-checked).
+- Docs: GO-NO-GO-R7.0, RELEASE-R7.0-PLAN (rollout + rollback + backup secret), SNAPPTRIP-API-REQUEST, EXTERNAL-BLOCKERS, ROADMAP, RESUME.
+- Tests: test:all 28/28 (owner-release tests now included), 16/16 PostgreSQL 18 live suites, Neon runs 50886206021 / 50886207154.
+
 ## R6.8 (sandbox) — flight booking screens, commissions in the admin panel, staging test switch, Render role check
 Nothing deployed commercially; no real booking, payment or cost; production not changed; PR #2 not merged.
 - **Customer flight booking** (`r532-preview/public/js/flights-book.js`): search -> results -> quote -> passengers -> wallet payment -> ticket number ->

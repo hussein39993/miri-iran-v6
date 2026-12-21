@@ -1,0 +1,1130 @@
+﻿2026-12-21T19:58:14.8473952Z Current runner version: '2.338.2'
+2026-12-21T19:58:14.8494991Z ##[group]Runner Image Provisioner
+2026-12-21T19:58:14.8495751Z Hosted Compute Agent
+2026-12-21T19:58:14.8496323Z Version: 20261207.648
+2026-12-21T19:58:14.8496884Z Commit: 28fb6ac5947595b6550f32bd231881ac121b6eb5
+2026-12-21T19:58:14.8497505Z Build Date: 2026-12-07T12:11:09Z
+2026-12-21T19:58:14.8498084Z Worker ID: {5f0509b4-dfc3-4bd9-9552-9b5f01cafb44}
+2026-12-21T19:58:14.8498700Z Region: westus2
+2026-12-21T19:58:14.8499227Z Cloud: Azure
+2026-12-21T19:58:14.8499681Z ##[endgroup]
+2026-12-21T19:58:14.8500775Z ##[group]Operating System
+2026-12-21T19:58:14.8501303Z Ubuntu
+2026-12-21T19:58:14.8501781Z 26.04.1
+2026-12-21T19:58:14.8502285Z LTS
+2026-12-21T19:58:14.8502871Z ##[endgroup]
+2026-12-21T19:58:14.8503361Z ##[group]Runner Image
+2026-12-21T19:58:14.8503880Z Image: ubuntu-26.04
+2026-12-21T19:58:14.8504402Z Version: 20261214.36.1
+2026-12-21T19:58:14.8505513Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261214.36/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-21T19:58:14.8506861Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261214.36
+2026-12-21T19:58:14.8507690Z ##[endgroup]
+2026-12-21T19:58:14.8508660Z ##[group]GITHUB_TOKEN Permissions
+2026-12-21T19:58:14.8510369Z Contents: read
+2026-12-21T19:58:14.8510952Z Metadata: read
+2026-12-21T19:58:14.8511467Z ##[endgroup]
+2026-12-21T19:58:14.8513282Z Secret source: Actions
+2026-12-21T19:58:14.8514154Z Cache mode: write
+2026-12-21T19:58:14.8514981Z Prepare workflow directory
+2026-12-21T19:58:14.8772647Z Prepare all required actions
+2026-12-21T19:58:14.8832508Z Getting action download info
+2026-12-21T19:58:15.2844514Z Download action repository 'actions/checkout@11d5960a326750d5838078e36cf38b85af677262' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-21T19:58:15.3692297Z Download action repository 'actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020' (SHA:49933ea5288caeca8642d1e84afbd3f7d6820020)
+2026-12-21T19:58:15.5405593Z Complete job name: neon
+2026-12-21T19:58:15.6106207Z ##[group]Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+2026-12-21T19:58:15.6107008Z with:
+2026-12-21T19:58:15.6107424Z   persist-credentials: false
+2026-12-21T19:58:15.6107868Z   repository: hussein39993/miri-iran-v6
+2026-12-21T19:58:15.6110837Z   token: ***
+2026-12-21T19:58:15.6111207Z   ssh-strict: true
+2026-12-21T19:58:15.6111573Z   ssh-user: git
+2026-12-21T19:58:15.6111922Z   clean: true
+2026-12-21T19:58:15.6112292Z   sparse-checkout-cone-mode: true
+2026-12-21T19:58:15.6112874Z   fetch-depth: 1
+2026-12-21T19:58:15.6113233Z   fetch-tags: false
+2026-12-21T19:58:15.6113598Z   show-progress: true
+2026-12-21T19:58:15.6113962Z   lfs: false
+2026-12-21T19:58:15.6114303Z   submodules: false
+2026-12-21T19:58:15.6114683Z   set-safe-directory: true
+2026-12-21T19:58:15.6115101Z   allow-unsafe-pr-checkout: false
+2026-12-21T19:58:15.6115687Z ##[endgroup]
+2026-12-21T19:58:15.6952901Z Syncing repository: hussein39993/miri-iran-v6
+2026-12-21T19:58:15.6954771Z ##[group]Getting Git version info
+2026-12-21T19:58:15.6955788Z Working directory is '/home/runner/work/miri-iran-v6/miri-iran-v6'
+2026-12-21T19:58:15.6956980Z [command]/usr/bin/git version
+2026-12-21T19:58:15.6992587Z git version 2.56.1
+2026-12-21T19:58:15.7016176Z ##[endgroup]
+2026-12-21T19:58:15.7021725Z Temporarily overriding HOME='/home/runner/work/_temp/3b90c4a5-0c4d-4853-b18d-84075b915f30' before making global git config changes
+2026-12-21T19:58:15.7023349Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-21T19:58:15.7026110Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/miri-iran-v6/miri-iran-v6
+2026-12-21T19:58:15.7087395Z Deleting the contents of '/home/runner/work/miri-iran-v6/miri-iran-v6'
+2026-12-21T19:58:15.7094638Z ##[group]Initializing the repository
+2026-12-21T19:58:15.7101716Z [command]/usr/bin/git init /home/runner/work/miri-iran-v6/miri-iran-v6
+2026-12-21T19:58:15.7186712Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-21T19:58:15.7188305Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-21T19:58:15.7189530Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-21T19:58:15.7190533Z hint: call:
+2026-12-21T19:58:15.7191107Z hint:
+2026-12-21T19:58:15.7191788Z hint: 	git config --global init.defaultBranch <name>
+2026-12-21T19:58:15.7192953Z hint:
+2026-12-21T19:58:15.7194035Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-21T19:58:15.7195341Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-21T19:58:15.7196575Z hint:
+2026-12-21T19:58:15.7197356Z hint: 	git branch -m <name>
+2026-12-21T19:58:15.7198238Z hint:
+2026-12-21T19:58:15.7199385Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-21T19:58:15.7209826Z Initialized empty Git repository in /home/runner/work/miri-iran-v6/miri-iran-v6/.git/
+2026-12-21T19:58:15.7218410Z [command]/usr/bin/git remote add origin https://github.com/hussein39993/miri-iran-v6
+2026-12-21T19:58:15.7346699Z ##[endgroup]
+2026-12-21T19:58:15.7347666Z ##[group]Disabling automatic garbage collection
+2026-12-21T19:58:15.7349211Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-21T19:58:15.7380480Z ##[endgroup]
+2026-12-21T19:58:15.7386616Z ##[group]Setting up auth
+2026-12-21T19:58:15.7387595Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-21T19:58:15.7426598Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-21T19:58:15.7780873Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-21T19:58:15.7811071Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-21T19:58:15.8048036Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-21T19:58:15.8077618Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-21T19:58:15.8309735Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-21T19:58:15.8343983Z ##[endgroup]
+2026-12-21T19:58:15.8344981Z ##[group]Fetching the repository
+2026-12-21T19:58:15.8352488Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +58755669ca9ca73e351c83c44b291df90785b250:refs/remotes/origin/ci/neon-integration
+2026-12-21T19:58:16.9276938Z From https://github.com/hussein39993/miri-iran-v6
+2026-12-21T19:58:16.9279348Z  * [new ref]         58755669ca9ca73e351c83c44b291df90785b250 -> origin/ci/neon-integration
+2026-12-21T19:58:16.9284646Z ##[endgroup]
+2026-12-21T19:58:16.9286263Z ##[group]Determining the checkout info
+2026-12-21T19:58:16.9287816Z ##[endgroup]
+2026-12-21T19:58:16.9288964Z [command]/usr/bin/git sparse-checkout disable
+2026-12-21T19:58:16.9336129Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-21T19:58:16.9361595Z ##[group]Checking out the ref
+2026-12-21T19:58:16.9370386Z [command]/usr/bin/git checkout --progress --force -B ci/neon-integration refs/remotes/origin/ci/neon-integration
+2026-12-21T19:58:17.0271282Z Switched to a new branch 'ci/neon-integration'
+2026-12-21T19:58:17.0273981Z branch 'ci/neon-integration' set up to track 'origin/ci/neon-integration'.
+2026-12-21T19:58:17.0283659Z ##[endgroup]
+2026-12-21T19:58:17.0324843Z [command]/usr/bin/git log -1 --format=%H
+2026-12-21T19:58:17.0346575Z 58755669ca9ca73e351c83c44b291df90785b250
+2026-12-21T19:58:17.0355871Z ##[group]Removing auth
+2026-12-21T19:58:17.0358818Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-21T19:58:17.0386423Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-21T19:58:17.0617786Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-21T19:58:17.0636698Z http.https://github.com/.extraheader
+2026-12-21T19:58:17.0643138Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-21T19:58:17.0671584Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-21T19:58:17.0894934Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-21T19:58:17.0920969Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-21T19:58:17.1147587Z ##[endgroup]
+2026-12-21T19:58:17.1512212Z ##[group]Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+2026-12-21T19:58:17.1513744Z with:
+2026-12-21T19:58:17.1514479Z   node-version: 22
+2026-12-21T19:58:17.1515272Z   always-auth: false
+2026-12-21T19:58:17.1516098Z   check-latest: false
+2026-12-21T19:58:17.1523839Z   token: ***
+2026-12-21T19:58:17.1524617Z ##[endgroup]
+2026-12-21T19:58:17.2703993Z Found in cache @ /opt/hostedtoolcache/node/22.24.0/x64
+2026-12-21T19:58:17.2707355Z (node:2193) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-21T19:58:17.2710885Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-21T19:58:17.2714132Z ##[group]Environment details
+2026-12-21T19:58:17.5684286Z node: v22.24.0
+2026-12-21T19:58:17.5684821Z npm: 10.9.9
+2026-12-21T19:58:17.5685145Z yarn: 1.22.22
+2026-12-21T19:58:17.5685890Z ##[endgroup]
+2026-12-21T19:58:17.5806387Z ##[group]Run npm ci --no-audit --no-fund
+2026-12-21T19:58:17.5806822Z [36;1mnpm ci --no-audit --no-fund[0m
+2026-12-21T19:58:17.5807197Z [36;1mnpm i --no-save --no-audit --no-fund playwright@1.66.1[0m
+2026-12-21T19:58:17.5850910Z shell: /usr/bin/bash -e {0}
+2026-12-21T19:58:17.5851195Z ##[endgroup]
+2026-12-21T19:58:18.3757689Z 
+2026-12-21T19:58:18.3763901Z added 26 packages in 742ms
+2026-12-21T19:58:19.6885730Z 
+2026-12-21T19:58:19.6886477Z added 2 packages in 1s
+2026-12-21T19:58:19.7125914Z ##[group]Run export CHROME_PATH="$(command -v google-chrome || command -v google-chrome-stable)"
+2026-12-21T19:58:19.7126534Z [36;1mexport CHROME_PATH="$(command -v google-chrome || command -v google-chrome-stable)"[0m
+2026-12-21T19:58:19.7126934Z [36;1mnpm run test:owner-release[0m
+2026-12-21T19:58:19.7127174Z [36;1mnpm run test:unified[0m
+2026-12-21T19:58:19.7127381Z [36;1mnpm run test:all[0m
+2026-12-21T19:58:19.7162469Z shell: /usr/bin/bash -e {0}
+2026-12-21T19:58:19.7162706Z ##[endgroup]
+2026-12-21T19:58:19.8124338Z 
+2026-12-21T19:58:19.8125166Z > miri-iran-v6@6.0.0-stage3c-m2 test:owner-release
+2026-12-21T19:58:19.8125783Z > node --test tests/test_owner_release_guard.js tests/test_owner_release_http.js
+2026-12-21T19:58:19.8126084Z 
+2026-12-21T19:58:19.8570396Z TAP version 13
+2026-12-21T19:58:19.8861098Z # Subtest: explicit owner release, correct DB and MFA
+2026-12-21T19:58:19.8883740Z ok 1 - explicit owner release, correct DB and MFA
+2026-12-21T19:58:19.8884611Z   ---
+2026-12-21T19:58:19.8885298Z   duration_ms: 1.450211
+2026-12-21T19:58:19.8885845Z   type: 'test'
+2026-12-21T19:58:19.8886327Z   ...
+2026-12-21T19:58:19.8886974Z # Subtest: fail closed for unsafe or missing settings
+2026-12-21T19:58:19.8887815Z ok 2 - fail closed for unsafe or missing settings
+2026-12-21T19:58:19.8888448Z   ---
+2026-12-21T19:58:19.8888918Z   duration_ms: 0.917427
+2026-12-21T19:58:19.8889397Z   type: 'test'
+2026-12-21T19:58:19.8889834Z   ...
+2026-12-21T19:58:19.8890491Z # Subtest: only unified login and authorized owner panel reads
+2026-12-21T19:58:19.8891969Z ok 3 - only unified login and authorized owner panel reads
+2026-12-21T19:58:19.8892895Z   ---
+2026-12-21T19:58:19.8893405Z   duration_ms: 0.159898
+2026-12-21T19:58:19.8893899Z   type: 'test'
+2026-12-21T19:58:19.8894362Z   ...
+2026-12-21T19:58:19.8895272Z # Subtest: customer login/registration/recovery and all mutations forbidden
+2026-12-21T19:58:19.8896450Z ok 4 - customer login/registration/recovery and all mutations forbidden
+2026-12-21T19:58:19.8897353Z   ---
+2026-12-21T19:58:19.8897920Z   duration_ms: 0.761986
+2026-12-21T19:58:19.8898488Z   type: 'test'
+2026-12-21T19:58:19.8898998Z   ...
+2026-12-21T19:58:19.8899827Z # Subtest: preview utilities public, real and unknown endpoints not public
+2026-12-21T19:58:19.8901018Z ok 5 - preview utilities public, real and unknown endpoints not public
+2026-12-21T19:58:19.8901784Z   ---
+2026-12-21T19:58:19.8902267Z   duration_ms: 0.129503
+2026-12-21T19:58:19.8902981Z   type: 'test'
+2026-12-21T19:58:19.8903431Z   ...
+2026-12-21T19:58:20.1347744Z # Subtest: owner-only HTTP: no customer or staff login, MFA required, owner read works, mutations blocked
+2026-12-21T19:58:20.1349359Z ok 6 - owner-only HTTP: no customer or staff login, MFA required, owner read works, mutations blocked
+2026-12-21T19:58:20.1350490Z   ---
+2026-12-21T19:58:20.1350924Z   duration_ms: 222.751639
+2026-12-21T19:58:20.1351227Z   type: 'test'
+2026-12-21T19:58:20.1351479Z   ...
+2026-12-21T19:58:20.1479103Z 1..6
+2026-12-21T19:58:20.1479585Z # tests 6
+2026-12-21T19:58:20.1479890Z # suites 0
+2026-12-21T19:58:20.1480170Z # pass 6
+2026-12-21T19:58:20.1480459Z # fail 0
+2026-12-21T19:58:20.1480739Z # cancelled 0
+2026-12-21T19:58:20.1481040Z # skipped 0
+2026-12-21T19:58:20.1481345Z # todo 0
+2026-12-21T19:58:20.1481691Z # duration_ms 302.875123
+2026-12-21T19:58:20.2342988Z 
+2026-12-21T19:58:20.2343616Z > miri-iran-v6@6.0.0-stage3c-m2 test:unified
+2026-12-21T19:58:20.2344340Z > node --test tests/test_unified_candidate.js tests/test_admin_provision.js
+2026-12-21T19:58:20.2344753Z 
+2026-12-21T19:58:20.2731653Z TAP version 13
+2026-12-21T19:58:20.5295060Z # Subtest: provision generates separate private config, never stores plaintext, supports login and rotation
+2026-12-21T19:58:20.5327307Z ok 1 - provision generates separate private config, never stores plaintext, supports login and rotation
+2026-12-21T19:58:20.5328067Z   ---
+2026-12-21T19:58:20.5328347Z   duration_ms: 227.970814
+2026-12-21T19:58:20.5328747Z   type: 'test'
+2026-12-21T19:58:20.5329246Z   ...
+2026-12-21T19:58:20.5659052Z # Subtest: reject weak, generic or ambiguous credentials without creating files
+2026-12-21T19:58:20.5683690Z ok 2 - reject weak, generic or ambiguous credentials without creating files
+2026-12-21T19:58:20.5684145Z   ---
+2026-12-21T19:58:20.5713116Z   duration_ms: 1.918009
+2026-12-21T19:58:20.5713438Z   type: 'test'
+2026-12-21T19:58:20.5713687Z   ...
+2026-12-21T19:58:20.5714345Z # Subtest: non-interactive or command-line provisioning refused without exposing credentials
+2026-12-21T19:58:20.5715298Z ok 3 - non-interactive or command-line provisioning refused without exposing credentials
+2026-12-21T19:58:20.5716021Z   ---
+2026-12-21T19:58:20.5726372Z   duration_ms: 33.416607
+2026-12-21T19:58:20.5743240Z   type: 'test'
+2026-12-21T19:58:20.5749967Z   ...
+2026-12-21T19:58:20.5750668Z # Subtest: R6.8 staging database link: only the Neon staging direct host, never production or the pooler
+2026-12-21T19:58:20.5751706Z ok 4 - R6.8 staging database link: only the Neon staging direct host, never production or the pooler
+2026-12-21T19:58:20.5752308Z   ---
+2026-12-21T19:58:20.5752700Z   duration_ms: 0.708075
+2026-12-21T19:58:20.5753004Z   type: 'test'
+2026-12-21T19:58:20.5753261Z   ...
+2026-12-21T19:58:20.6084012Z # Subtest: R6.8 provision writes DATABASE_URL into the private file when given
+2026-12-21T19:58:20.6084879Z ok 5 - R6.8 provision writes DATABASE_URL into the private file when given
+2026-12-21T19:58:20.6085522Z   ---
+2026-12-21T19:58:20.6085806Z   duration_ms: 41.338018
+2026-12-21T19:58:20.6086128Z   type: 'test'
+2026-12-21T19:58:20.6086704Z   ...
+2026-12-21T19:58:20.6309192Z # Subtest: health declares sandbox not commercial
+2026-12-21T19:58:20.6310550Z ok 6 - health declares sandbox not commercial
+2026-12-21T19:58:20.6311522Z   ---
+2026-12-21T19:58:20.6322870Z   duration_ms: 77.08841
+2026-12-21T19:58:20.6323286Z   type: 'test'
+2026-12-21T19:58:20.6323617Z   ...
+2026-12-21T19:58:20.6324231Z # Subtest: customer registers, verifies sandbox mail, logs in without role escalation
+2026-12-21T19:58:20.6325214Z ok 7 - customer registers, verifies sandbox mail, logs in without role escalation
+2026-12-21T19:58:20.6326023Z   ---
+2026-12-21T19:58:20.6326408Z   duration_ms: 170.512758
+2026-12-21T19:58:20.6326715Z   type: 'test'
+2026-12-21T19:58:20.6326975Z   ...
+2026-12-21T19:58:20.6327563Z # Subtest: customer bearer and anonymous requests cannot access admin or edit VPN
+2026-12-21T19:58:20.6328396Z ok 8 - customer bearer and anonymous requests cannot access admin or edit VPN
+2026-12-21T19:58:20.6328916Z   ---
+2026-12-21T19:58:20.6329180Z   duration_ms: 10.444497
+2026-12-21T19:58:20.6329493Z   type: 'test'
+2026-12-21T19:58:20.6329748Z   ...
+2026-12-21T19:58:20.6330401Z # Subtest: admin wrong password rejected; no fallback; cross-origin and missing header rejected
+2026-12-21T19:58:20.6331406Z ok 9 - admin wrong password rejected; no fallback; cross-origin and missing header rejected
+2026-12-21T19:58:20.6331972Z   ---
+2026-12-21T19:58:20.6332221Z   duration_ms: 44.166449
+2026-12-21T19:58:20.6332704Z   type: 'test'
+2026-12-21T19:58:20.6332959Z   ...
+2026-12-21T19:58:20.6701074Z # Subtest: admin unified login sets protected cookie, no bearer, admin resources authorize
+2026-12-21T19:58:20.6702557Z ok 10 - admin unified login sets protected cookie, no bearer, admin resources authorize
+2026-12-21T19:58:20.6703251Z   ---
+2026-12-21T19:58:20.6703658Z   duration_ms: 39.243783
+2026-12-21T19:58:20.6703965Z   type: 'test'
+2026-12-21T19:58:20.6704203Z   ...
+2026-12-21T19:58:20.6715030Z # Subtest: legacy admin sign-in route disabled in candidate
+2026-12-21T19:58:20.6717135Z ok 11 - legacy admin sign-in route disabled in candidate
+2026-12-21T19:58:20.6717584Z   ---
+2026-12-21T19:58:20.6717853Z   duration_ms: 1.747515
+2026-12-21T19:58:20.6718154Z   type: 'test'
+2026-12-21T19:58:20.6718433Z   ...
+2026-12-21T19:58:20.6808961Z # Subtest: VPN catalogue is read-only to public, not configured until database migration
+2026-12-21T19:58:20.6813584Z ok 12 - VPN catalogue is read-only to public, not configured until database migration
+2026-12-21T19:58:20.6814477Z   ---
+2026-12-21T19:58:20.6814942Z   duration_ms: 4.693475
+2026-12-21T19:58:20.6815423Z   type: 'test'
+2026-12-21T19:58:20.6815869Z   ...
+2026-12-21T19:58:20.6825987Z # Subtest: VPN price validation requires integer amounts, both currencies, no client enable flag
+2026-12-21T19:58:20.6826977Z ok 13 - VPN price validation requires integer amounts, both currencies, no client enable flag
+2026-12-21T19:58:20.6827551Z   ---
+2026-12-21T19:58:20.6827804Z   duration_ms: 3.993542
+2026-12-21T19:58:20.6828087Z   type: 'test'
+2026-12-21T19:58:20.6828357Z   ...
+2026-12-21T19:58:20.8225907Z # Subtest: customer password recovery invalidates previous credential in sandbox
+2026-12-21T19:58:20.8226858Z ok 14 - customer password recovery invalidates previous credential in sandbox
+2026-12-21T19:58:20.8227388Z   ---
+2026-12-21T19:58:20.8227661Z   duration_ms: 141.597891
+2026-12-21T19:58:20.8227985Z   type: 'test'
+2026-12-21T19:58:20.8228245Z   ...
+2026-12-21T19:58:21.0230928Z # Subtest: candidate page uses the current customer frontend and unified flag; source not served
+2026-12-21T19:58:21.0232172Z ok 15 - candidate page uses the current customer frontend and unified flag; source not served
+2026-12-21T19:58:21.0233275Z   ---
+2026-12-21T19:58:21.0233777Z   duration_ms: 3.776108
+2026-12-21T19:58:21.0234119Z   type: 'test'
+2026-12-21T19:58:21.0234388Z   ...
+2026-12-21T19:58:22.5187613Z # Subtest: Chromium: one customer-facing sign-in form routes operator to central admin and back
+2026-12-21T19:58:22.5188812Z ok 16 - Chromium: one customer-facing sign-in form routes operator to central admin and back
+2026-12-21T19:58:22.5189947Z   ---
+2026-12-21T19:58:22.5190288Z   duration_ms: 1691.185277
+2026-12-21T19:58:22.5190604Z   type: 'test'
+2026-12-21T19:58:22.5190864Z   ...
+2026-12-21T19:58:22.5191494Z # Subtest: large exchange-rate change needs literal true, not truthy strings
+2026-12-21T19:58:22.5192267Z ok 17 - large exchange-rate change needs literal true, not truthy strings
+2026-12-21T19:58:22.5192982Z   ---
+2026-12-21T19:58:22.5193260Z   duration_ms: 0.482889
+2026-12-21T19:58:22.5193555Z   type: 'test'
+2026-12-21T19:58:22.5193810Z   ...
+2026-12-21T19:58:22.5194472Z # Subtest: admin VPN prices persist transactionally with audit; public view cannot activate sales
+2026-12-21T19:58:22.5195508Z ok 18 - admin VPN prices persist transactionally with audit; public view cannot activate sales
+2026-12-21T19:58:22.5196100Z   ---
+2026-12-21T19:58:22.5196347Z   duration_ms: 0.730509
+2026-12-21T19:58:22.5196647Z   type: 'test'
+2026-12-21T19:58:22.5196899Z   ...
+2026-12-21T19:58:22.5395409Z 1..18
+2026-12-21T19:58:22.5395682Z # tests 18
+2026-12-21T19:58:22.5395928Z # suites 0
+2026-12-21T19:58:22.5396156Z # pass 18
+2026-12-21T19:58:22.5396382Z # fail 0
+2026-12-21T19:58:22.5396625Z # cancelled 0
+2026-12-21T19:58:22.5396920Z # skipped 0
+2026-12-21T19:58:22.5397170Z # todo 0
+2026-12-21T19:58:22.5397589Z # duration_ms 2278.362004
+2026-12-21T19:58:22.6206221Z 
+2026-12-21T19:58:22.6206746Z > miri-iran-v6@6.0.0-stage3c-m2 test:all
+2026-12-21T19:58:22.6207136Z > node tools/run-all-tests.js
+2026-12-21T19:58:22.6207290Z 
+2026-12-21T19:58:22.8538014Z [local-chrome] browser tests will use /usr/bin/google-chrome
+2026-12-21T19:59:32.8573204Z Miri Iran V6 - Stage 3B Part 2 - test run
+2026-12-21T19:59:32.8573758Z Started: 2026-12-21T19:58:22.644Z
+2026-12-21T19:59:32.8574147Z Node v22.24.0 on linux 7.0.0-1024-azure
+2026-12-21T19:59:32.8574387Z 
+2026-12-21T19:59:32.8575063Z PASSED   01-accounts                    exit 0  1.5 s  | ALL 91 MOCKED ACCOUNT TESTS PASSED (SQL not executed: see tests/live)
+2026-12-21T19:59:32.8576235Z PASSED   02-airport-combobox            exit 0  9.1 s  | 43 passed, 0 failed (Chromium 159.0.8154.58, local mock API)
+2026-12-21T19:59:32.8577381Z PASSED   03-wallet-ledger               exit 0  0.1 s  | ALL 131 MOCKED WALLET LEDGER TESTS PASSED (SQL not executed: see tests/live)
+2026-12-21T19:59:32.8578883Z PASSED   04-wallet-http                 exit 0  0.9 s  | ALL 113 WALLET HTTP / AUTHORIZATION TESTS PASSED (SQL not executed: see tests/live)
+2026-12-21T19:59:32.8580227Z PASSED   05-wallet-migrations           exit 0  0.0 s  | ALL 55 MIGRATION / ROLLBACK TESTS PASSED (SQL not executed on PostgreSQL: see tests/live)
+2026-12-21T19:59:32.8581390Z PASSED   06-wallet-ui-core-static       exit 0  0.1 s  | ALL 129 WALLET UI CORE + STATIC SAFETY TESTS PASSED
+2026-12-21T19:59:32.8582278Z PASSED   07-wallet-i18n                 exit 0  0.0 s  | ALL 2939 TRANSLATION CHECKS PASSED
+2026-12-21T19:59:32.8583559Z PASSED   08-preservation                exit 0  0.0 s  | ALL 157 PRESERVATION CHECKS PASSED (123 Part 1 files compared; 17 documented modifications)
+2026-12-21T19:59:32.8585165Z PASSED   09-wallet-ui-browser           exit 0  35.4 s  | 25 tests passed, 0 failed; 280 assertions (Chromium 159.0.8154.58, real backend code + in-memory DB emulation, SQL not executed)
+2026-12-21T19:59:32.8586887Z PASSED   10-wallet-admin-browser        exit 0  13.1 s  | 17 tests passed, 0 failed; 116 assertions (Chromium 159.0.8154.58, real backend code + in-memory DB emulation, SQL not executed)
+2026-12-21T19:59:32.8588238Z PASSED   11-legacy-regression-browser   exit 0  5.0 s  | [recharge] catalog failed: IranSupplierAdapter NOT_INTEGRATED
+2026-12-21T19:59:32.8589564Z PASSED   12-fix-stage3b-regression      exit 0  0.0 s  | ALL 21 STAGE 3B FIX REGRESSION TESTS PASSED (MOCKED: no PostgreSQL contacted; see tests/live)
+2026-12-21T19:59:32.8590819Z PASSED   13-local-chrome-config         exit 0  0.2 s  | ALL 14 LOCAL-CHROME CONFIG TESTS PASSED (MOCKED)
+2026-12-21T19:59:32.8591834Z PASSED   14-stage3b-polish              exit 0  0.1 s  | ALL 19 STAGE 3B POLISH TESTS PASSED (MOCKED, no browser)
+2026-12-21T19:59:32.8593528Z PASSED   15-stage3c-booking-domain      exit 0  0.1 s  | ALL 44 BOOKING DOMAIN TESTS PASSED (MOCKED: no PostgreSQL, no network; see tests/live/test_booking_live.js)
+2026-12-21T19:59:32.8595252Z PASSED   16-stage3c-m2-booking-service  exit 0  0.1 s  | ALL 93 BOOKING M2 TESTS PASSED (MOCKED: no PostgreSQL, no network; real SQL: tests/live/test_booking_m2_live.js NOT RUN by the author)
+2026-12-21T19:59:32.8596487Z PASSED   17-unified-login               exit 0  2.1 s  | # duration_ms 1862.948842
+2026-12-21T19:59:32.8597263Z PASSED   18-admin-provision             exit 0  0.3 s  | # duration_ms 314.329056
+2026-12-21T19:59:32.8598542Z PASSED   19-client-ip-security          exit 0  0.4 s  | ok 4 - admin lockout cannot be bypassed by rotating a fake first X-Forwarded-For entry
+2026-12-21T19:59:32.8599595Z PASSED   20-rates-confirmation          exit 0  0.3 s  | # duration_ms 230.903557
+2026-12-21T19:59:32.8600415Z PASSED   21-allowlist-enforcement       exit 0  0.1 s  | # duration_ms 114.512578
+2026-12-21T19:59:32.8601192Z PASSED   22-db-backup                   exit 0  0.2 s  | # duration_ms 218.495424
+2026-12-21T19:59:32.8601936Z PASSED   23-staff-access-unit           exit 0  0.1 s  | # duration_ms 51.152318
+2026-12-21T19:59:32.8603007Z PASSED   24-providers-snapptrip         exit 0  0.1 s  | # duration_ms 66.724291
+2026-12-21T19:59:32.8603794Z PASSED   25-candidate-guard             exit 0  0.1 s  | # duration_ms 42.846784
+2026-12-21T19:59:32.8604554Z PASSED   26-payment-gateway             exit 0  0.1 s  | # duration_ms 47.911806
+2026-12-21T19:59:32.8605405Z PASSED   27-owner-release-guard         exit 0  0.1 s  | # duration_ms 46.134276
+2026-12-21T19:59:32.8606234Z PASSED   28-owner-release-http          exit 0  0.3 s  | # duration_ms 263.245586
+2026-12-21T19:59:32.8606638Z 
+2026-12-21T19:59:32.8606780Z ALL SUITES PASSED
+2026-12-21T19:59:32.8607115Z Finished: 2026-12-21T19:59:32.856Z
+2026-12-21T19:59:32.8608537Z NOT RUN HERE: tests/live/* (they need a real PostgreSQL: npm.cmd run test:live, test:wallet-live, test:booking-live, test:booking-m2-live); legacy suites tests/test*.js of the Part 0 repo (missing from the uploaded ZIP).
+2026-12-21T19:59:32.8758432Z ##[group]Run test -n "$NEW_DATABASE_URL" || { echo "Missing secret NEW_DATABASE_URL"; exit 1; }
+2026-12-21T19:59:32.8759001Z [36;1mtest -n "$NEW_DATABASE_URL" || { echo "Missing secret NEW_DATABASE_URL"; exit 1; }[0m
+2026-12-21T19:59:32.8759358Z [36;1mnode -e '[0m
+2026-12-21T19:59:32.8759818Z [36;1m  const fs = require("fs"), t = JSON.parse(fs.readFileSync("ci/neon-target.json", "utf8")), u = new URL(process.env.NEW_DATABASE_URL);[0m
+2026-12-21T19:59:32.8760589Z [36;1m  if (!u.hostname.startsWith(t.productionEndpoint + ".")) throw Error("NEW_DATABASE_URL does not point at the expected production endpoint");[0m
+2026-12-21T19:59:32.8761455Z [36;1m  if (!/^ep-[a-z0-9-]+$/.test(t.testEndpoint) || t.testEndpoint === t.productionEndpoint || t.testEndpoint.includes("pooler")) throw Error("bad test endpoint");[0m
+2026-12-21T19:59:32.8762225Z [36;1m  const prodHost = u.hostname; u.hostname = u.hostname.replace(t.productionEndpoint, t.testEndpoint);[0m
+2026-12-21T19:59:32.8763325Z [36;1m  if (u.hostname === prodHost || !u.hostname.endsWith(".neon.tech")) throw Error("refusing: target would be production");[0m
+2026-12-21T19:59:32.8764196Z [36;1m  console.log("::add-mask::" + u.toString()); console.log("::add-mask::" + decodeURIComponent(u.password));[0m
+2026-12-21T19:59:32.8765237Z [36;1m  fs.appendFileSync(process.env.GITHUB_ENV, "TARGET_URL=" + u.toString() + "\nNEON_CI_ALLOWED_HOST=" + u.hostname + "\nNEON_CI_PRODUCTION_HOST=" + prodHost + "\n");[0m
+2026-12-21T19:59:32.8765970Z [36;1m  console.log("Target: Neon test branch " + t.testBranch + " (production endpoint excluded)");'[0m
+2026-12-21T19:59:32.8798476Z shell: /usr/bin/bash -e {0}
+2026-12-21T19:59:32.8798693Z env:
+2026-12-21T19:59:32.8799496Z   NEW_DATABASE_URL: ***
+2026-12-21T19:59:32.8799846Z ##[endgroup]
+2026-12-21T19:59:32.9057881Z Target: Neon test branch ci-r65-integration-2 (production endpoint excluded)
+2026-12-21T19:59:32.9131959Z ##[group]Run node tools/neon-ci-verify.js tls
+2026-12-21T19:59:32.9132273Z [36;1mnode tools/neon-ci-verify.js tls[0m
+2026-12-21T19:59:32.9162250Z shell: /usr/bin/bash -e {0}
+2026-12-21T19:59:32.9162700Z env:
+2026-12-21T19:59:32.9163417Z   TARGET_URL: ***
+2026-12-21T19:59:32.9163719Z   NEON_CI_ALLOWED_HOST: ep-orange-base-bfti2h1a.c-5.us-west-2.aws.neon.tech
+2026-12-21T19:59:32.9164166Z   NEON_CI_PRODUCTION_HOST: ep-silent-surf-bf0uqfrv.c-5.us-west-2.aws.neon.tech
+2026-12-21T19:59:32.9164511Z ##[endgroup]
+2026-12-21T19:59:33.7206246Z TLS OK: client socket encrypted, certificate chain + hostname verified (rejectUnauthorized=true), TLSv1.3, PostgreSQL 18.7
+2026-12-21T19:59:33.7207332Z App pool TLS: certificate verification ON for ep-***.c-5.us-west-2.aws.neon.tech
+2026-12-21T19:59:33.7207778Z Direct connection (not the transaction pooler): OK
+2026-12-21T19:59:33.7282577Z ##[group]Run sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-common
+2026-12-21T19:59:33.7283122Z [36;1msudo apt-get update -qq && sudo apt-get install -y -qq postgresql-common[0m
+2026-12-21T19:59:33.7283701Z [36;1msudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y && sudo apt-get install -y -qq postgresql-client-18[0m
+2026-12-21T19:59:33.7284263Z [36;1mexport PATH="/usr/lib/postgresql/18/bin:$PATH"[0m
+2026-12-21T19:59:33.7285154Z [36;1mDATABASE_URL="$TARGET_URL" node -e 'const e=require("./tools/db-backup").pgEnv(process.env.DATABASE_URL); if(e.PGSSLMODE!=="verify-full"||e.PGSSLROOTCERT!=="system") throw Error("not verify-full"); console.log("libpq sslmode=verify-full, sslrootcert=system")'[0m
+2026-12-21T19:59:33.7286227Z [36;1mDATABASE_URL="$TARGET_URL" node tools/db-backup.js backup --out "$RUNNER_TEMP/tlsdump" | sed -E 's/sha256 [0-9a-f]+/sha256 (hidden)/'[0m
+2026-12-21T19:59:33.7286705Z [36;1mrm -rf "$RUNNER_TEMP/tlsdump"[0m
+2026-12-21T19:59:33.7319174Z shell: /usr/bin/bash -e {0}
+2026-12-21T19:59:33.7319392Z env:
+2026-12-21T19:59:33.7320095Z   TARGET_URL: ***
+2026-12-21T19:59:33.7320385Z   NEON_CI_ALLOWED_HOST: ep-orange-base-bfti2h1a.c-5.us-west-2.aws.neon.tech
+2026-12-21T19:59:33.7320805Z   NEON_CI_PRODUCTION_HOST: ep-silent-surf-bf0uqfrv.c-5.us-west-2.aws.neon.tech
+2026-12-21T19:59:33.7321116Z ##[endgroup]
+2026-12-21T19:59:37.2981800Z This script will enable the PostgreSQL APT repository on apt.postgresql.org on
+2026-12-21T19:59:37.2982572Z your system. The distribution codename used will be resolute-pgdg.
+2026-12-21T19:59:37.2982823Z 
+2026-12-21T19:59:37.2984646Z Using keyring /usr/share/postgresql-common/pgdg/apt.postgresql.org.gpg
+2026-12-21T19:59:37.2985283Z Writing /etc/apt/sources.list.d/pgdg.sources ...
+2026-12-21T19:59:37.3015421Z 
+2026-12-21T19:59:37.3015574Z Running apt-get update ...
+2026-12-21T19:59:37.3523714Z Get:1 file:/etc/apt/apt-mirrors.txt Mirrorlist [144 B]
+2026-12-21T19:59:37.3752897Z Hit:6 https://packages.microsoft.com/ubuntu/26.04/prod resolute InRelease
+2026-12-21T19:59:37.3754150Z Hit:2 http://azure.archive.ubuntu.com/ubuntu resolute InRelease
+2026-12-21T19:59:37.3767772Z Hit:3 http://azure.archive.ubuntu.com/ubuntu resolute-updates InRelease
+2026-12-21T19:59:37.3771334Z Hit:4 http://azure.archive.ubuntu.com/ubuntu resolute-backports InRelease
+2026-12-21T19:59:37.3782914Z Hit:5 http://azure.archive.ubuntu.com/ubuntu resolute-security InRelease
+2026-12-21T19:59:37.4277152Z Get:7 https://apt.postgresql.org/pub/repos/apt resolute-pgdg InRelease [189 kB]
+2026-12-21T19:59:37.4578289Z Get:8 https://apt.postgresql.org/pub/repos/apt resolute-pgdg/main amd64 Packages [1340 kB]
+2026-12-21T19:59:37.7511785Z Fetched 1529 kB in 0s (4981 kB/s)
+2026-12-21T19:59:38.3611091Z Reading package lists...
+2026-12-21T19:59:38.3757942Z 
+2026-12-21T19:59:38.3758658Z You can now start installing packages from apt.postgresql.org.
+2026-12-21T19:59:38.3758994Z 
+2026-12-21T19:59:38.3759291Z Have a look at https://wiki.postgresql.org/wiki/Apt for more information;
+2026-12-21T19:59:38.3760094Z most notably the FAQ at https://wiki.postgresql.org/wiki/Apt/FAQ
+2026-12-21T19:59:38.7575803Z libpq sslmode=verify-full, sslrootcert=system
+2026-12-21T19:59:41.4618628Z BACKUP OK  miri-db-2026-12-21T19-59-38Z.dump  131908 bytes  30 tables  196 rows  sha256 (hidden)
+2026-12-21T19:59:41.4619188Z MANIFEST   miri-db-2026-12-21T19-59-38Z.manifest.json
+2026-12-21T19:59:41.4666249Z ##[group]Run node tools/neon-ci-verify.js snapshot --out "$RUNNER_TEMP/before.json"
+2026-12-21T19:59:41.4666751Z [36;1mnode tools/neon-ci-verify.js snapshot --out "$RUNNER_TEMP/before.json"[0m
+2026-12-21T19:59:41.4699460Z shell: /usr/bin/bash -e {0}
+2026-12-21T19:59:41.4699682Z env:
+2026-12-21T19:59:41.4700393Z   TARGET_URL: ***
+2026-12-21T19:59:41.4700688Z   NEON_CI_ALLOWED_HOST: ep-orange-base-bfti2h1a.c-5.us-west-2.aws.neon.tech
+2026-12-21T19:59:41.4701135Z   NEON_CI_PRODUCTION_HOST: ep-silent-surf-bf0uqfrv.c-5.us-west-2.aws.neon.tech
+2026-12-21T19:59:41.4701468Z ##[endgroup]
+2026-12-21T19:59:41.5175242Z (node:7101) Warning: SECURITY WARNING: The SSL modes 'prefer', 'require', and 'verify-ca' are treated as aliases for 'verify-full'.
+2026-12-21T19:59:41.5177057Z In the next major version (pg-connection-string v3.0.0 and pg v9.0.0), these modes will adopt standard libpq semantics, which have weaker security guarantees.
+2026-12-21T19:59:41.5178183Z 
+2026-12-21T19:59:41.5178650Z To prepare for this change:
+2026-12-21T19:59:41.5179286Z - If you want the current behavior, explicitly use 'sslmode=verify-full'
+2026-12-21T19:59:41.5180094Z - If you want libpq compatibility now, use 'uselibpqcompat=true&sslmode=require'
+2026-12-21T19:59:41.5180517Z 
+2026-12-21T19:59:41.5181034Z See https://www.postgresql.org/docs/current/libpq-ssl.html for libpq SSL mode definitions.
+2026-12-21T19:59:41.5181874Z (Use `node --trace-warnings ...` to show where the warning was created)
+2026-12-21T19:59:42.2888193Z Snapshot: 30 tables, 11 migrations, wallets matching ledger: true, audit chain intact: true
+2026-12-21T19:59:42.3111632Z ##[group]Run DATABASE_URL="$TARGET_URL" node tools/migrate.js --status >/dev/null
+2026-12-21T19:59:42.3112129Z [36;1mDATABASE_URL="$TARGET_URL" node tools/migrate.js --status >/dev/null[0m
+2026-12-21T19:59:42.3112786Z [36;1mDATABASE_URL="$TARGET_URL" node tools/migrate-3c.js[0m
+2026-12-21T19:59:42.3113283Z [36;1mDATABASE_URL="$TARGET_URL" node tools/migrate-ops.js[0m
+2026-12-21T19:59:42.3146443Z shell: /usr/bin/bash -e {0}
+2026-12-21T19:59:42.3146669Z env:
+2026-12-21T19:59:42.3147596Z   TARGET_URL: ***
+2026-12-21T19:59:42.3147899Z   NEON_CI_ALLOWED_HOST: ep-orange-base-bfti2h1a.c-5.us-west-2.aws.neon.tech
+2026-12-21T19:59:42.3148349Z   NEON_CI_PRODUCTION_HOST: ep-silent-surf-bf0uqfrv.c-5.us-west-2.aws.neon.tech
+2026-12-21T19:59:42.3148691Z   DB_SCHEMA: sandbox
+2026-12-21T19:59:42.3148922Z   WALLET_ENV: sandbox
+2026-12-21T19:59:42.3149128Z   CONFIRM_SANDBOX_OPS_MIGRATION: yes
+2026-12-21T19:59:42.3149354Z ##[endgroup]
+2026-12-21T19:59:42.3627982Z (node:7114) Warning: SECURITY WARNING: The SSL modes 'prefer', 'require', and 'verify-ca' are treated as aliases for 'verify-full'.
+2026-12-21T19:59:42.3629818Z In the next major version (pg-connection-string v3.0.0 and pg v9.0.0), these modes will adopt standard libpq semantics, which have weaker security guarantees.
+2026-12-21T19:59:42.3630763Z 
+2026-12-21T19:59:42.3631168Z To prepare for this change:
+2026-12-21T19:59:42.3631867Z - If you want the current behavior, explicitly use 'sslmode=verify-full'
+2026-12-21T19:59:42.3632945Z - If you want libpq compatibility now, use 'uselibpqcompat=true&sslmode=require'
+2026-12-21T19:59:42.3633478Z 
+2026-12-21T19:59:42.3634191Z See https://www.postgresql.org/docs/current/libpq-ssl.html for libpq SSL mode definitions.
+2026-12-21T19:59:42.3637546Z (Use `node --trace-warnings ...` to show where the warning was created)
+2026-12-21T19:59:42.5731677Z (node:7127) Warning: SECURITY WARNING: The SSL modes 'prefer', 'require', and 'verify-ca' are treated as aliases for 'verify-full'.
+2026-12-21T19:59:42.5733509Z In the next major version (pg-connection-string v3.0.0 and pg v9.0.0), these modes will adopt standard libpq semantics, which have weaker security guarantees.
+2026-12-21T19:59:42.5734664Z 
+2026-12-21T19:59:42.5734828Z To prepare for this change:
+2026-12-21T19:59:42.5735436Z - If you want the current behavior, explicitly use 'sslmode=verify-full'
+2026-12-21T19:59:42.5736260Z - If you want libpq compatibility now, use 'uselibpqcompat=true&sslmode=require'
+2026-12-21T19:59:42.5736703Z 
+2026-12-21T19:59:42.5737221Z See https://www.postgresql.org/docs/current/libpq-ssl.html for libpq SSL mode definitions.
+2026-12-21T19:59:42.5738081Z (Use `node --trace-warnings ...` to show where the warning was created)
+2026-12-21T19:59:42.7978206Z Stage 3C tables are already up to date
+2026-12-21T19:59:42.8596543Z (node:7139) Warning: SECURITY WARNING: The SSL modes 'prefer', 'require', and 'verify-ca' are treated as aliases for 'verify-full'.
+2026-12-21T19:59:42.8597715Z In the next major version (pg-connection-string v3.0.0 and pg v9.0.0), these modes will adopt standard libpq semantics, which have weaker security guarantees.
+2026-12-21T19:59:42.8598315Z 
+2026-12-21T19:59:42.8598431Z To prepare for this change:
+2026-12-21T19:59:42.8598801Z - If you want the current behavior, explicitly use 'sslmode=verify-full'
+2026-12-21T19:59:42.8599396Z - If you want libpq compatibility now, use 'uselibpqcompat=true&sslmode=require'
+2026-12-21T19:59:42.8599668Z 
+2026-12-21T19:59:42.8600069Z See https://www.postgresql.org/docs/current/libpq-ssl.html for libpq SSL mode definitions.
+2026-12-21T19:59:42.8600682Z (Use `node --trace-warnings ...` to show where the warning was created)
+2026-12-21T19:59:43.2820519Z Operations migrations: applied 2 (0012_telecom_orders.sql, 0013_taxi_requests.sql).
+2026-12-21T19:59:43.3042945Z ##[group]Run node tools/neon-ci-verify.js compare --before "$RUNNER_TEMP/before.json"
+2026-12-21T19:59:43.3043527Z [36;1mnode tools/neon-ci-verify.js compare --before "$RUNNER_TEMP/before.json"[0m
+2026-12-21T19:59:43.3075502Z shell: /usr/bin/bash -e {0}
+2026-12-21T19:59:43.3075734Z env:
+2026-12-21T19:59:43.3076438Z   TARGET_URL: ***
+2026-12-21T19:59:43.3076731Z   NEON_CI_ALLOWED_HOST: ep-orange-base-bfti2h1a.c-5.us-west-2.aws.neon.tech
+2026-12-21T19:59:43.3077172Z   NEON_CI_PRODUCTION_HOST: ep-silent-surf-bf0uqfrv.c-5.us-west-2.aws.neon.tech
+2026-12-21T19:59:43.3077501Z ##[endgroup]
+2026-12-21T19:59:43.3539565Z (node:7153) Warning: SECURITY WARNING: The SSL modes 'prefer', 'require', and 'verify-ca' are treated as aliases for 'verify-full'.
+2026-12-21T19:59:43.3541504Z In the next major version (pg-connection-string v3.0.0 and pg v9.0.0), these modes will adopt standard libpq semantics, which have weaker security guarantees.
+2026-12-21T19:59:43.3542702Z 
+2026-12-21T19:59:43.3543199Z To prepare for this change:
+2026-12-21T19:59:44.7421751Z - If you want the current behavior, explicitly use 'sslmode=verify-full'
+2026-12-21T19:59:44.7422584Z - If you want libpq compatibility now, use 'uselibpqcompat=true&sslmode=require'
+2026-12-21T19:59:44.7422918Z 
+2026-12-21T19:59:44.7423263Z See https://www.postgresql.org/docs/current/libpq-ssl.html for libpq SSL mode definitions.
+2026-12-21T19:59:44.7423793Z (Use `node --trace-warnings ...` to show where the warning was created)
+2026-12-21T19:59:44.7424312Z New migrations applied on the test branch: 12:telecom_orders, 13:taxi_requests
+2026-12-21T19:59:44.7424823Z New tables: taxi_requests, telecom_order_events, telecom_orders, telecom_products
+2026-12-21T19:59:44.7425437Z COMPARE OK: existing rows, balances, ledger, migration checksums unchanged; wallets match ledger; audit chain intact
+2026-12-21T19:59:44.7649968Z ##[group]Run export CHROME_PATH="$(command -v google-chrome || command -v google-chrome-stable)"
+2026-12-21T19:59:44.7650939Z [36;1mexport CHROME_PATH="$(command -v google-chrome || command -v google-chrome-stable)"[0m
+2026-12-21T19:59:44.7651539Z [36;1mfail=0[0m
+2026-12-21T19:59:44.7652673Z [36;1mrun() { echo "::group::$1"; if eval "$2"; then echo "PASS $1" | tee -a "$RUNNER_TEMP/summary.txt"; else echo "FAIL $1" | tee -a "$RUNNER_TEMP/summary.txt"; fail=1; fi; echo "::endgroup::"; }[0m
+2026-12-21T19:59:44.7654121Z [36;1mrun accounts      'DATABASE_URL="$TARGET_URL" node tests/live/test_accounts_live.js'[0m
+2026-12-21T19:59:44.7654897Z [36;1mrun wallet        'DATABASE_URL="$TARGET_URL" node tests/live/test_wallet_live.js'[0m
+2026-12-21T19:59:44.7655680Z [36;1mrun booking       'DATABASE_URL="$TARGET_URL" node tests/live/test_booking_live.js'[0m
+2026-12-21T19:59:44.7656520Z [36;1mrun booking-m2    'DATABASE_URL="$TARGET_URL" node tests/live/test_booking_m2_live.js'[0m
+2026-12-21T19:59:44.7657434Z [36;1mrun unified       'UNIFIED_QA_DATABASE_URL="$TARGET_URL" node --test tests/live/test_unified_postgres.js'[0m
+2026-12-21T19:59:44.7658409Z [36;1mrun staff         'STAFF_QA_DATABASE_URL="$TARGET_URL" node --test tests/live/test_staff_live.js'[0m
+2026-12-21T19:59:44.7659334Z [36;1mrun staff-browser 'STAFF_QA_DATABASE_URL="$TARGET_URL" node --test tests/live/test_staff_browser_live.js'[0m
+2026-12-21T19:59:44.7660280Z [36;1mrun vpn           'VPN_QA_DATABASE_URL="$TARGET_URL" node --test tests/live/test_vpn_live.js'[0m
+2026-12-21T19:59:44.7661179Z [36;1mrun vpn-browser   'VPN_QA_DATABASE_URL="$TARGET_URL" node --test tests/live/test_vpn_browser_live.js'[0m
+2026-12-21T19:59:44.7662164Z [36;1mrun operator      'OPS_QA_DATABASE_URL="$TARGET_URL" node --test tests/live/test_booking_operator_live.js'[0m
+2026-12-21T19:59:44.7663274Z [36;1mrun hotels        'HOTELS_QA_DATABASE_URL="$TARGET_URL" node --test tests/live/test_hotels_live.js'[0m
+2026-12-21T19:59:44.7664261Z [36;1mrun hotels-browser 'HOTELS_QA_DATABASE_URL="$TARGET_URL" node --test tests/live/test_hotels_browser_live.js'[0m
+2026-12-21T19:59:44.7665254Z [36;1mrun snapptrip     'SNAPP_QA_DATABASE_URL="$TARGET_URL" node --test tests/live/test_booking_snapptrip_live.js'[0m
+2026-12-21T19:59:44.7666268Z [36;1mrun e2e-browser   'E2E_QA_DATABASE_URL="$TARGET_URL" node --test tests/live/test_platform_e2e_browser_live.js'[0m
+2026-12-21T19:59:44.7667352Z [36;1mrun r70-services  'R70_QA_DATABASE_URL="$TARGET_URL" node --test tests/live/test_r70_services_live.js'[0m
+2026-12-21T19:59:44.7668314Z [36;1mrun r70-browser   'R70_QA_DATABASE_URL="$TARGET_URL" node --test tests/live/test_r70_browser_live.js'[0m
+2026-12-21T19:59:44.7669082Z [36;1mecho "---- summary ----"; cat "$RUNNER_TEMP/summary.txt"[0m
+2026-12-21T19:59:44.7669570Z [36;1mexit $fail[0m
+2026-12-21T19:59:44.7715147Z shell: /usr/bin/bash -e {0}
+2026-12-21T19:59:44.7715492Z env:
+2026-12-21T19:59:44.7716619Z   TARGET_URL: ***
+2026-12-21T19:59:44.7717110Z   NEON_CI_ALLOWED_HOST: ep-orange-base-bfti2h1a.c-5.us-west-2.aws.neon.tech
+2026-12-21T19:59:44.7717824Z   NEON_CI_PRODUCTION_HOST: ep-silent-surf-bf0uqfrv.c-5.us-west-2.aws.neon.tech
+2026-12-21T19:59:44.7718402Z   CONFIRM_DISPOSABLE_LOCAL_DB: yes
+2026-12-21T19:59:44.7718728Z ##[endgroup]
+2026-12-21T19:59:44.7774450Z ##[group]accounts
+2026-12-21T19:59:44.8229641Z (node:7167) Warning: SECURITY WARNING: The SSL modes 'prefer', 'require', and 'verify-ca' are treated as aliases for 'verify-full'.
+2026-12-21T19:59:44.8230754Z In the next major version (pg-connection-string v3.0.0 and pg v9.0.0), these modes will adopt standard libpq semantics, which have weaker security guarantees.
+2026-12-21T19:59:44.8231267Z 
+2026-12-21T19:59:44.8231382Z To prepare for this change:
+2026-12-21T19:59:44.8231754Z - If you want the current behavior, explicitly use 'sslmode=verify-full'
+2026-12-21T19:59:44.8232247Z - If you want libpq compatibility now, use 'uselibpqcompat=true&sslmode=require'
+2026-12-21T19:59:44.8232719Z 
+2026-12-21T19:59:44.8233365Z See https://www.postgresql.org/docs/current/libpq-ssl.html for libpq SSL mode definitions.
+2026-12-21T19:59:44.8233942Z (Use `node --trace-warnings ...` to show where the warning was created)
+2026-12-21T19:59:45.3957105Z PASS migrations apply on an empty schema
+2026-12-21T19:59:45.4624255Z PASS migrations are idempotent (second run applies nothing)
+2026-12-21T19:59:45.4768663Z PASS status: nothing pending
+2026-12-21T19:59:45.6665037Z PASS concurrent migration runs are safe
+2026-12-21T19:59:45.8750284Z PASS register stores a customer in PostgreSQL
+2026-12-21T19:59:45.8889446Z PASS customer_no format and default status
+2026-12-21T19:59:45.9027097Z PASS password stored only as scrypt hash
+2026-12-21T19:59:45.9169570Z PASS duplicate e-mail rejected by the unique index (23505)
+2026-12-21T19:59:45.9308271Z PASS CHECK: environment must be sandbox
+2026-12-21T19:59:45.9445315Z PASS CHECK: invalid status rejected
+2026-12-21T19:59:46.5408830Z PASS 8 parallel registrations of one e-mail create exactly one customer
+2026-12-21T19:59:46.5556235Z PASS sandbox outbox received the verification mail
+2026-12-21T19:59:46.7314941Z PASS 10 parallel uses of one verification link: exactly one succeeds
+2026-12-21T19:59:46.7458254Z PASS account is active and verified
+2026-12-21T19:59:46.9139015Z PASS login creates a session row holding only an HMAC fingerprint
+2026-12-21T19:59:46.9288659Z PASS authenticate finds the session through the join
+2026-12-21T19:59:47.0205759Z PASS profile update persisted (COALESCE / phone CASE SQL)
+2026-12-21T19:59:47.1114774Z PASS phone can be cleared
+2026-12-21T19:59:47.4687440Z PASS password change keeps this session and revokes the other (uuid exclusion SQL)
+2026-12-21T19:59:47.4976662Z PASS idle expiry enforced by SQL
+2026-12-21T19:59:47.8936227Z PASS reset works and the link is single use
+2026-12-21T19:59:48.0409775Z PASS login with the reset password
+2026-12-21T19:59:48.3032682Z PASS expired reset link refused (database clock)
+2026-12-21T19:59:48.3753522Z PASS admin search by e-mail fragment, name and customer number
+2026-12-21T19:59:48.3898676Z PASS LIKE wildcards in the search box are escaped
+2026-12-21T19:59:48.7681650Z PASS suspension revokes sessions and blocks login
+2026-12-21T19:59:48.7976962Z PASS audit hash chain verifies (22 rows)
+2026-12-21T19:59:48.8128171Z PASS audit log is append-only: UPDATE refused
+2026-12-21T19:59:48.8270538Z PASS audit log is append-only: DELETE refused
+2026-12-21T19:59:48.8413924Z PASS audit log is append-only: TRUNCATE refused
+2026-12-21T19:59:48.8558034Z PASS audit rows hold no raw IP address or password
+2026-12-21T19:59:49.5245561Z PASS parallel audit writers keep the chain intact
+2026-12-21T19:59:49.5786847Z PASS transaction rollback leaves nothing behind
+2026-12-21T19:59:49.5787600Z PASS no node-postgres deprecation / concurrent-query warning was raised
+2026-12-21T19:59:49.6092206Z cleanup: dropped schema sandbox_test_739cb00a
+2026-12-21T19:59:49.6093364Z ALL 34 LIVE TESTS PASSED
+2026-12-21T19:59:49.6229172Z PASS accounts
+2026-12-21T19:59:49.6233455Z ##[endgroup]
+2026-12-21T19:59:49.6233922Z ##[group]wallet
+2026-12-21T19:59:49.6715772Z (node:7181) Warning: SECURITY WARNING: The SSL modes 'prefer', 'require', and 'verify-ca' are treated as aliases for 'verify-full'.
+2026-12-21T19:59:49.6717708Z In the next major version (pg-connection-string v3.0.0 and pg v9.0.0), these modes will adopt standard libpq semantics, which have weaker security guarantees.
+2026-12-21T19:59:49.6718807Z 
+2026-12-21T19:59:49.6719222Z To prepare for this change:
+2026-12-21T19:59:49.6719673Z - If you want the current behavior, explicitly use 'sslmode=verify-full'
+2026-12-21T19:59:49.6720274Z - If you want libpq compatibility now, use 'uselibpqcompat=true&sslmode=require'
+2026-12-21T19:59:49.6720550Z 
+2026-12-21T19:59:49.6720949Z See https://www.postgresql.org/docs/current/libpq-ssl.html for libpq SSL mode definitions.
+2026-12-21T19:59:49.6721534Z (Use `node --trace-warnings ...` to show where the warning was created)
+2026-12-21T19:59:50.0249433Z PASS baseline migrations 0001+0002 apply (Stage 3A state)
+2026-12-21T19:59:50.2355620Z PASS a customer that exists BEFORE the wallet migration is present
+2026-12-21T19:59:50.4681307Z PASS migrations 0003 + 0004 apply on top
+2026-12-21T19:59:50.5373849Z PASS migrations are idempotent
+2026-12-21T19:59:50.5517842Z PASS status: 4 applied, 0 pending, 0 changed
+2026-12-21T19:59:50.7383956Z PASS concurrent migration runs are safe
+2026-12-21T19:59:50.7819598Z PASS back-fill: the existing customer received an empty IRT wallet, nothing else changed
+2026-12-21T19:59:51.4174603Z PASS registration creates the wallet in the same transaction (system audit row)
+2026-12-21T19:59:51.6160183Z PASS deposit
+2026-12-21T19:59:51.8149812Z PASS debit
+2026-12-21T19:59:52.0286435Z PASS reserve
+2026-12-21T19:59:52.2243863Z PASS capture (partial)
+2026-12-21T19:59:52.4235628Z PASS release (rest)
+2026-12-21T19:59:52.6181286Z PASS refund of a capture
+2026-12-21T19:59:53.0114211Z PASS pending deposit then confirm
+2026-12-21T19:59:53.4628723Z PASS payment intent flow (sandbox)
+2026-12-21T19:59:53.7418206Z PASS idempotent replay (real jsonb round-trip)
+2026-12-21T19:59:53.8105386Z PASS same key + different body => 422
+2026-12-21T19:59:53.9346516Z PASS insufficient funds => 409 and nothing written
+2026-12-21T19:59:54.0591774Z PASS duplicate business reference => DUPLICATE_REFERENCE (unique index)
+2026-12-21T19:59:54.3371414Z PASS integrity: wallet agrees with its ledger
+2026-12-21T19:59:54.3789296Z PASS ledger rows cannot be UPDATEd
+2026-12-21T19:59:54.3929029Z PASS ledger rows cannot be DELETEd
+2026-12-21T19:59:54.4069542Z PASS ledger cannot be TRUNCATEd (trigger or foreign-key guard)
+2026-12-21T19:59:54.4210401Z PASS a negative balance is refused by the database
+2026-12-21T19:59:54.6158099Z PASS balance changed WITHOUT a ledger row is refused at COMMIT
+2026-12-21T19:59:54.6299355Z PASS a ledger row with an impossible shape is refused
+2026-12-21T19:59:54.6442818Z PASS a non-positive amount is refused
+2026-12-21T19:59:54.6582596Z PASS currency other than IRT is refused
+2026-12-21T19:59:54.6724924Z PASS environment other than sandbox is refused
+2026-12-21T19:59:54.6867321Z PASS a duplicate sequence number is refused
+2026-12-21T19:59:54.7014206Z PASS a customer that owns a wallet cannot be deleted (RESTRICT)
+2026-12-21T19:59:54.7298433Z PASS the refused DELETE names the wallets foreign key and removed nothing
+2026-12-21T19:59:54.7440160Z PASS a second wallet for the same customer is refused
+2026-12-21T19:59:56.8063610Z PASS 40 parallel debits of 1000 on 10000: exactly 10 succeed, 30 INSUFFICIENT_FUNDS
+2026-12-21T19:59:56.9562018Z PASS ...balance exactly 0 and ledger consistent
+2026-12-21T19:59:57.5536610Z PASS 20 parallel requests with ONE idempotency key: money moves once
+2026-12-21T19:59:58.9034079Z PASS capture vs release race: at most 3 of 3000 win
+2026-12-21T20:00:00.5788262Z PASS 12 parallel refunds of 1000 against a 5000 debit: exactly 5 succeed
+2026-12-21T20:00:01.7589194Z PASS parallel confirm / cancel of one pending deposit: exactly one wins
+2026-12-21T20:00:02.3029994Z PASS 20 parallel first accesses of a customer without wallet create exactly one
+2026-12-21T20:00:03.0061772Z PASS two expiry jobs at once release the reservation once
+2026-12-21T20:00:03.9164376Z PASS verifyAll: every wallet agrees with its ledger after the storms
+2026-12-21T20:00:03.9586872Z PASS audit hash chain is valid after all wallet writes
+2026-12-21T20:00:03.9877476Z PASS every ledger row has a matching audit row
+2026-12-21T20:00:04.0023830Z PASS SQL cross-check: no wallet differs from the sum of its ledger deltas
+2026-12-21T20:00:04.0857765Z PASS rollback refuses while wallets hold money
+2026-12-21T20:00:04.1878523Z PASS rollback --to 3 (pending intents) is refused or removes 0004
+2026-12-21T20:00:04.3383778Z PASS rollback --to 2 --force removes wallet tables, keeps customers and audit
+2026-12-21T20:00:04.3528841Z PASS after rollback the two wallet migrations are pending again
+2026-12-21T20:00:04.6026452Z PASS migrations re-apply cleanly after a rollback (with back-fill)
+2026-12-21T20:00:04.6028184Z PASS no node-postgres deprecation / concurrent-query warning was raised
+2026-12-21T20:00:04.6325032Z 
+2026-12-21T20:00:04.6325525Z ALL 52 LIVE WALLET CHECKS PASSED
+2026-12-21T20:00:04.6473047Z PASS wallet
+2026-12-21T20:00:04.6476755Z ##[endgroup]
+2026-12-21T20:00:04.6477216Z ##[group]booking
+2026-12-21T20:00:04.6967547Z (node:7202) Warning: SECURITY WARNING: The SSL modes 'prefer', 'require', and 'verify-ca' are treated as aliases for 'verify-full'.
+2026-12-21T20:00:04.6969201Z In the next major version (pg-connection-string v3.0.0 and pg v9.0.0), these modes will adopt standard libpq semantics, which have weaker security guarantees.
+2026-12-21T20:00:04.6969788Z 
+2026-12-21T20:00:04.6969901Z To prepare for this change:
+2026-12-21T20:00:04.6970350Z - If you want the current behavior, explicitly use 'sslmode=verify-full'
+2026-12-21T20:00:04.6970858Z - If you want libpq compatibility now, use 'uselibpqcompat=true&sslmode=require'
+2026-12-21T20:00:04.6971215Z 
+2026-12-21T20:00:04.6971546Z See https://www.postgresql.org/docs/current/libpq-ssl.html for libpq SSL mode definitions.
+2026-12-21T20:00:04.6972150Z (Use `node --trace-warnings ...` to show where the warning was created)
+2026-12-21T20:00:05.2276202Z PASS Stage 3B migrations 0001-0004 apply on a fresh schema
+2026-12-21T20:00:05.4620271Z PASS 0005_bookings applies from the 3C track (exactly 0005 + 0006, the 3C track since M2)
+2026-12-21T20:00:05.5384255Z PASS 0005 is idempotent
+2026-12-21T20:00:05.5680605Z PASS status: Stage 3B files unchanged (checksums), 3C has nothing pending
+2026-12-21T20:00:06.1273484Z PASS constraint: a plain "created" booking is accepted
+2026-12-21T20:00:06.1424243Z PASS constraint: mode "provider" (real provider) is refused by the database
+2026-12-21T20:00:06.1572133Z PASS constraint: provider "charter724" is refused (blocked until officially verified)
+2026-12-21T20:00:06.1717780Z PASS constraint: environment other than sandbox is refused
+2026-12-21T20:00:06.1864138Z PASS constraint: currency other than IRT is refused
+2026-12-21T20:00:06.2009163Z PASS constraint: total must equal fare + platform fee
+2026-12-21T20:00:06.2153724Z PASS constraint: negative amounts are refused
+2026-12-21T20:00:06.2305062Z PASS constraint: a "funds_held" booking without a wallet reservation is refused
+2026-12-21T20:00:06.2453551Z PASS constraint: customer / wallet rows that own bookings cannot be deleted (RESTRICT)
+2026-12-21T20:00:06.5522040Z PASS a held booking exists and the wallet shows the money reserved
+2026-12-21T20:00:06.5669875Z PASS database refuses an illegal status jump (funds_held -> ticketed)
+2026-12-21T20:00:06.5671618Z PASS application refuses an illegal compare-and-set before touching the database
+2026-12-21T20:00:07.0897374Z PASS "ticketed" without a capture transaction is refused by the database (constraint)
+2026-12-21T20:00:07.1337977Z PASS booking_events cannot be updated, deleted or truncated
+2026-12-21T20:00:07.3521139Z PASS submit: success -> reserved, provider reference stored, money untouched (still reserved, not captured)
+2026-12-21T20:00:07.3668184Z PASS events: created -> submit_started -> provider_reserved are recorded in order
+2026-12-21T20:00:07.8813080Z PASS timeout: booking is provider_unknown, the hold now lasts about 30 days, the reservation is still active
+2026-12-21T20:00:07.8813762Z PASS timeout: wallet balances did not change at all (funds never became available)
+2026-12-21T20:00:08.4348232Z PASS the generic "release expired" job releases the ordinary expired hold (control) but NOT the unknown booking's money
+2026-12-21T20:00:08.4349242Z PASS timeout: the provider received exactly one reserve call
+2026-12-21T20:00:09.2566714Z PASS 20 parallel submits: exactly one provider call, one winner, no duplicate booking at the provider
+2026-12-21T20:00:10.2059417Z PASS 10 parallel refunds of 100,000 on a 300,000 booking: exactly 3 succeed, 7 are refused, total = 300,000
+2026-12-21T20:00:10.7335722Z PASS DATABASE backstop: two raw concurrent inserts of 200,000 (bypassing the application) -> exactly one commits, total never exceeds 300,000
+2026-12-21T20:00:11.4139573Z PASS the same refund idempotency key returns the first refund and creates no second row
+2026-12-21T20:00:11.4286169Z PASS refund arithmetic is enforced by the database (refund = gross - airline fee - platform fee)
+2026-12-21T20:00:11.4631804Z PASS provider inbox: the same event delivered 20 times in parallel is stored once
+2026-12-21T20:00:11.5974583Z PASS wallet ledger integrity still passes after all booking scenarios
+2026-12-21T20:00:11.5976286Z PASS rollback refuses a non-sandbox schema name
+2026-12-21T20:00:11.7021215Z PASS rollback refuses while unfinished bookings / active booking reservations exist
+2026-12-21T20:00:11.9169942Z PASS rollback left customers, wallets and the whole ledger exactly as they were
+2026-12-21T20:00:12.1561440Z PASS 0005 (and 0006) can be applied again after a full rollback
+2026-12-21T20:00:12.1562559Z PASS no node-postgres deprecation / concurrent-query warning was raised
+2026-12-21T20:00:12.1971897Z 
+2026-12-21T20:00:12.1972647Z ALL 36 LIVE BOOKING CHECKS PASSED
+2026-12-21T20:00:12.2052517Z PASS booking
+2026-12-21T20:00:12.2056605Z ##[endgroup]
+2026-12-21T20:00:12.2056947Z ##[group]booking-m2
+2026-12-21T20:00:12.2600798Z (node:7218) Warning: SECURITY WARNING: The SSL modes 'prefer', 'require', and 'verify-ca' are treated as aliases for 'verify-full'.
+2026-12-21T20:00:12.2602528Z In the next major version (pg-connection-string v3.0.0 and pg v9.0.0), these modes will adopt standard libpq semantics, which have weaker security guarantees.
+2026-12-21T20:00:12.2603329Z 
+2026-12-21T20:00:12.2603494Z To prepare for this change:
+2026-12-21T20:00:12.2604055Z - If you want the current behavior, explicitly use 'sslmode=verify-full'
+2026-12-21T20:00:12.2604831Z - If you want libpq compatibility now, use 'uselibpqcompat=true&sslmode=require'
+2026-12-21T20:00:12.2605268Z 
+2026-12-21T20:00:12.2605776Z See https://www.postgresql.org/docs/current/libpq-ssl.html for libpq SSL mode definitions.
+2026-12-21T20:00:12.2606634Z (Use `node --trace-warnings ...` to show where the warning was created)
+2026-12-21T20:00:12.7637650Z PASS Stage 3B migrations apply
+2026-12-21T20:00:12.9890444Z PASS 0005 and 0006 apply from the 3C track
+2026-12-21T20:00:13.0709568Z PASS 0006 is idempotent and nothing of Stage 3B changed
+2026-12-21T20:00:15.1192147Z PASS success: ticketed, captured, nothing reserved, available reduced by the total
+2026-12-21T20:00:15.1328086Z PASS success: capture ledger entry is linked to the booking and has the right amount
+2026-12-21T20:00:15.1603214Z PASS success: events and audit rows were written
+2026-12-21T20:00:15.1740321Z PASS privacy: the passport number is encrypted in the database (no plain text anywhere in the row)
+2026-12-21T20:00:15.9619809Z PASS insufficient funds: 409 INSUFFICIENT_FUNDS and not a single row was written
+2026-12-21T20:00:16.3830566Z PASS rollback: a failure after the reserve undoes booking, reservation, ledger entry and audit together
+2026-12-21T20:00:19.4450356Z PASS concurrent: 10 parallel bookings with money for 3: exactly 3 succeed, 7 refused, no overdraft
+2026-12-21T20:00:19.8657607Z PASS concurrent: wallet ledger verification passes
+2026-12-21T20:00:20.8400300Z PASS duplicate: one Idempotency-Key used 10 times in parallel = ONE booking, charged once, ONE provider booking
+2026-12-21T20:00:21.5101632Z PASS unknown: timeout -> provider_unknown, money still reserved, hold extended ~30 days in the same step
+2026-12-21T20:00:21.5355669Z PASS unknown: the generic release-expired job leaves it alone
+2026-12-21T20:00:21.5356306Z PASS unknown: exactly one provider call
+2026-12-21T20:00:22.9693868Z PASS late success: recovery finds the provider booking -> reserved; then the ticket is issued and captured once
+2026-12-21T20:00:24.2133155Z PASS ticket unknown: money stays reserved, recovery captures it exactly once even when run twice
+2026-12-21T20:00:24.9933496Z PASS failed booking: definite rejection releases the money
+2026-12-21T20:00:25.5537503Z PASS crash: the booking stays "submitting" with the money reserved and one provider call
+2026-12-21T20:00:26.1569406Z PASS crash: recovery -> provider_unknown -> reserved; still exactly one provider call; then ticketed
+2026-12-21T20:00:27.5631554Z PASS full refund: 4.2M - 10 % = 3,780,000 back, booking cancelled
+2026-12-21T20:00:27.6669148Z PASS duplicate refund: the same request again returns the first result and refunds nothing
+2026-12-21T20:00:29.2805803Z PASS partial refund: one of three passengers: 3,780,000 refunded, 105,000 platform share kept, booking partially_cancelled
+2026-12-21T20:00:29.2934623Z PASS partial refund: the database refuses to un-cancel a passenger
+2026-12-21T20:00:29.9232155Z PASS concurrent cancel: 6 parallel cancellations of one passenger -> exactly one refund
+2026-12-21T20:00:29.9361686Z PASS refund cap: total refunds never exceed the charge
+2026-12-21T20:00:31.2167419Z PASS cancel unknown: no refund yet, a second request is refused while it is unresolved
+2026-12-21T20:00:32.2791448Z PASS access: another customer gets NOT_FOUND for reading and cancelling
+2026-12-21T20:00:32.6988589Z PASS wallet ledger integrity passes after everything
+2026-12-21T20:00:32.7383158Z PASS audit hash chain verifies after all booking records (90 rows)
+2026-12-21T20:00:32.7513340Z PASS every ticketed booking has a capture of exactly its total
+2026-12-21T20:00:32.7641720Z PASS no money is stuck: no reservation is active for a failed or cancelled booking
+2026-12-21T20:00:32.8788716Z PASS rollback refuses while bookings are unfinished
+2026-12-21T20:00:32.9822906Z PASS rollback --force removes 0006 only (passengers); bookings stay
+2026-12-21T20:00:33.0920122Z PASS rollback --all removes 0005 too
+2026-12-21T20:00:33.5389424Z PASS rollback left wallets and the ledger exactly as they were
+2026-12-21T20:00:33.7513643Z PASS 0005 and 0006 can be applied again
+2026-12-21T20:00:33.7514795Z PASS no node-postgres deprecation / concurrent-query warning was raised
+2026-12-21T20:00:33.7903059Z 
+2026-12-21T20:00:33.7903479Z ALL 38 LIVE BOOKING M2 CHECKS PASSED
+2026-12-21T20:00:33.8025370Z PASS booking-m2
+2026-12-21T20:00:33.8029455Z ##[endgroup]
+2026-12-21T20:00:33.8029792Z ##[group]unified
+2026-12-21T20:00:33.8349791Z TAP version 13
+2026-12-21T20:00:33.9433722Z # (node:7244) Warning: SECURITY WARNING: The SSL modes 'prefer', 'require', and 'verify-ca' are treated as aliases for 'verify-full'.
+2026-12-21T20:00:33.9435468Z # In the next major version (pg-connection-string v3.0.0 and pg v9.0.0), these modes will adopt standard libpq semantics, which have weaker security guarantees.
+2026-12-21T20:00:33.9436655Z # To prepare for this change:
+2026-12-21T20:00:33.9438071Z # - If you want the current behavior, explicitly use 'sslmode=verify-full'
+2026-12-21T20:00:33.9439552Z # - If you want libpq compatibility now, use 'uselibpqcompat=true&sslmode=require'
+2026-12-21T20:00:33.9440533Z # See https://www.postgresql.org/docs/current/libpq-ssl.html for libpq SSL mode definitions.
+2026-12-21T20:00:33.9441351Z # (Use `node --trace-warnings ...` to show where the warning was created)
+2026-12-21T20:00:34.9355600Z # {"t":"2026-12-21T20:00:34.934Z","level":"info","msg":"Accounts ready (sandbox)","meta":{"schema":"sandbox_qa_71f4932d6385911a","rateLimiter":"memory"}}
+2026-12-21T20:00:35.9976999Z # Subtest: real PostgreSQL unified authentication and admin catalogue acceptance
+2026-12-21T20:00:35.9981921Z ok 1 - real PostgreSQL unified authentication and admin catalogue acceptance
+2026-12-21T20:00:35.9982606Z   ---
+2026-12-21T20:00:35.9982882Z   duration_ms: 2111.71997
+2026-12-21T20:00:35.9983134Z   type: 'test'
+2026-12-21T20:00:35.9983319Z   ...
+2026-12-21T20:00:36.0252453Z 1..1
+2026-12-21T20:00:36.0252736Z # tests 1
+2026-12-21T20:00:36.0252981Z # suites 0
+2026-12-21T20:00:36.0253228Z # pass 1
+2026-12-21T20:00:36.0253594Z # fail 0
+2026-12-21T20:00:36.0254404Z # cancelled 0
+2026-12-21T20:00:36.0254831Z # skipped 0
+2026-12-21T20:00:36.0255177Z # todo 0
+2026-12-21T20:00:36.0255544Z # duration_ms 2199.16282
+2026-12-21T20:00:36.0327607Z PASS unified
+2026-12-21T20:00:36.0331906Z ##[endgroup]
+2026-12-21T20:00:36.0332263Z ##[group]staff
+2026-12-21T20:00:36.0651250Z TAP version 13
+2026-12-21T20:00:36.1750785Z # (node:7278) Warning: SECURITY WARNING: The SSL modes 'prefer', 'require', and 'verify-ca' are treated as aliases for 'verify-full'.
+2026-12-21T20:00:36.1753737Z # In the next major version (pg-connection-string v3.0.0 and pg v9.0.0), these modes will adopt standard libpq semantics, which have weaker security guarantees.
+2026-12-21T20:00:36.1754467Z # To prepare for this change:
+2026-12-21T20:00:36.1755312Z # - If you want the current behavior, explicitly use 'sslmode=verify-full'
+2026-12-21T20:00:36.1756116Z # - If you want libpq compatibility now, use 'uselibpqcompat=true&sslmode=require'
+2026-12-21T20:00:36.1757212Z # See https://www.postgresql.org/docs/current/libpq-ssl.html for libpq SSL mode definitions.
+2026-12-21T20:00:36.1757756Z # (Use `node --trace-warnings ...` to show where the warning was created)
+2026-12-21T20:00:37.8961002Z # {"t":"2026-12-21T20:00:37.894Z","level":"info","msg":"Accounts ready (sandbox)","meta":{"schema":"sandbox_st_fd2b472bc399","rateLimiter":"memory"}}
+2026-12-21T20:00:42.2698774Z # Subtest: staff access: roles, permissions, MFA, lockout, revocation and audit on real PostgreSQL
+2026-12-21T20:00:42.2701963Z ok 1 - staff access: roles, permissions, MFA, lockout, revocation and audit on real PostgreSQL
+2026-12-21T20:00:42.2702783Z   ---
+2026-12-21T20:00:42.2703088Z   duration_ms: 6153.680805
+2026-12-21T20:00:42.2703321Z   type: 'test'
+2026-12-21T20:00:42.2703504Z   ...
+2026-12-21T20:00:42.3019858Z 1..1
+2026-12-21T20:00:42.3020135Z # tests 1
+2026-12-21T20:00:42.3020320Z # suites 0
+2026-12-21T20:00:42.3043200Z # pass 1
+2026-12-21T20:00:42.3048282Z # fail 0
+2026-12-21T20:00:42.3048575Z # cancelled 0
+2026-12-21T20:00:42.3048889Z # skipped 0
+2026-12-21T20:00:42.3049128Z # todo 0
+2026-12-21T20:00:42.3049392Z # duration_ms 6245.768509
+2026-12-21T20:00:42.3096287Z PASS staff
+2026-12-21T20:00:42.3100676Z ##[endgroup]
+2026-12-21T20:00:42.3102208Z ##[group]staff-browser
+2026-12-21T20:00:42.3419523Z TAP version 13
+2026-12-21T20:00:42.4516781Z # (node:7312) Warning: SECURITY WARNING: The SSL modes 'prefer', 'require', and 'verify-ca' are treated as aliases for 'verify-full'.
+2026-12-21T20:00:42.4518478Z # In the next major version (pg-connection-string v3.0.0 and pg v9.0.0), these modes will adopt standard libpq semantics, which have weaker security guarantees.
+2026-12-21T20:00:42.4519451Z # To prepare for this change:
+2026-12-21T20:00:42.4520981Z # - If you want the current behavior, explicitly use 'sslmode=verify-full'
+2026-12-21T20:00:42.4523043Z # - If you want libpq compatibility now, use 'uselibpqcompat=true&sslmode=require'
+2026-12-21T20:00:42.4524310Z # See https://www.postgresql.org/docs/current/libpq-ssl.html for libpq SSL mode definitions.
+2026-12-21T20:00:42.4525274Z # (Use `node --trace-warnings ...` to show where the warning was created)
+2026-12-21T20:00:43.9980072Z # {"t":"2026-12-21T20:00:43.996Z","level":"info","msg":"Accounts ready (sandbox)","meta":{"schema":"sandbox_sb_b03259792dd2","rateLimiter":"memory"}}
+2026-12-21T20:00:46.1829122Z # Subtest: Chrome: owner (MFA) creates an employee in the panel; the employee sees only permitted cards
+2026-12-21T20:00:46.1832598Z ok 1 - Chrome: owner (MFA) creates an employee in the panel; the employee sees only permitted cards
+2026-12-21T20:00:46.1833417Z   ---
+2026-12-21T20:00:46.1833641Z   duration_ms: 3788.732002
+2026-12-21T20:00:46.1833878Z   type: 'test'
+2026-12-21T20:00:46.1834057Z   ...
+2026-12-21T20:00:46.2173352Z 1..1
+2026-12-21T20:00:46.2174044Z # tests 1
+2026-12-21T20:00:46.2174525Z # suites 0
+2026-12-21T20:00:46.2174873Z # pass 1
+2026-12-21T20:00:46.2175296Z # fail 0
+2026-12-21T20:00:46.2175711Z # cancelled 0
+2026-12-21T20:00:46.2176136Z # skipped 0
+2026-12-21T20:00:46.2176477Z # todo 0
+2026-12-21T20:00:46.2176972Z # duration_ms 3884.047673
+2026-12-21T20:00:46.2251562Z PASS staff-browser
+2026-12-21T20:00:46.2256202Z ##[endgroup]
+2026-12-21T20:00:46.2256802Z ##[group]vpn
+2026-12-21T20:00:46.2571664Z TAP version 13
+2026-12-21T20:00:46.3658207Z # (node:7461) Warning: SECURITY WARNING: The SSL modes 'prefer', 'require', and 'verify-ca' are treated as aliases for 'verify-full'.
+2026-12-21T20:00:46.3659750Z # In the next major version (pg-connection-string v3.0.0 and pg v9.0.0), these modes will adopt standard libpq semantics, which have weaker security guarantees.
+2026-12-21T20:00:46.3660426Z # To prepare for this change:
+2026-12-21T20:00:46.3661178Z # - If you want the current behavior, explicitly use 'sslmode=verify-full'
+2026-12-21T20:00:46.3662909Z # - If you want libpq compatibility now, use 'uselibpqcompat=true&sslmode=require'
+2026-12-21T20:00:46.3664005Z # See https://www.postgresql.org/docs/current/libpq-ssl.html for libpq SSL mode definitions.
+2026-12-21T20:00:46.3664987Z # (Use `node --trace-warnings ...` to show where the warning was created)
+2026-12-21T20:00:47.8893411Z # {"t":"2026-12-21T20:00:47.888Z","level":"info","msg":"Accounts ready (sandbox)","meta":{"schema":"sandbox_vp_1e55a3f0f0ac","rateLimiter":"memory"}}
+2026-12-21T20:01:00.4585245Z # {"t":"2026-12-21T20:01:00.457Z","level":"info","msg":"Accounts ready (sandbox)","meta":{"schema":"sandbox_vp_f0a4e8322584","rateLimiter":"memory"}}
+2026-12-21T20:01:01.1389797Z # Subtest: VPN orders: wallet payment, idempotency, recovery, delivery, refunds and permissions on real PostgreSQL
+2026-12-21T20:01:01.1393133Z ok 1 - VPN orders: wallet payment, idempotency, recovery, delivery, refunds and permissions on real PostgreSQL
+2026-12-21T20:01:01.1393787Z   ---
+2026-12-21T20:01:01.1394011Z   duration_ms: 14830.491966
+2026-12-21T20:01:01.1394228Z   type: 'test'
+2026-12-21T20:01:01.1394411Z   ...
+2026-12-21T20:01:01.1696929Z 1..1
+2026-12-21T20:01:01.1697207Z # tests 1
+2026-12-21T20:01:01.1697465Z # suites 0
+2026-12-21T20:01:01.1697709Z # pass 1
+2026-12-21T20:01:01.1697978Z # fail 0
+2026-12-21T20:01:01.1698827Z # cancelled 0
+2026-12-21T20:01:01.1699187Z # skipped 0
+2026-12-21T20:01:01.1699568Z # todo 0
+2026-12-21T20:01:01.1699922Z # duration_ms 14921.361105
+2026-12-21T20:01:01.1765725Z PASS vpn
+2026-12-21T20:01:01.1769993Z ##[endgroup]
+2026-12-21T20:01:01.1770366Z ##[group]vpn-browser
+2026-12-21T20:01:01.2123427Z TAP version 13
+2026-12-21T20:01:01.3245702Z # (node:7484) Warning: SECURITY WARNING: The SSL modes 'prefer', 'require', and 'verify-ca' are treated as aliases for 'verify-full'.
+2026-12-21T20:01:01.3247523Z # In the next major version (pg-connection-string v3.0.0 and pg v9.0.0), these modes will adopt standard libpq semantics, which have weaker security guarantees.
+2026-12-21T20:01:01.3248675Z # To prepare for this change:
+2026-12-21T20:01:01.3250279Z # - If you want the current behavior, explicitly use 'sslmode=verify-full'
+2026-12-21T20:01:01.3252157Z # - If you want libpq compatibility now, use 'uselibpqcompat=true&sslmode=require'
+2026-12-21T20:01:01.3253507Z # See https://www.postgresql.org/docs/current/libpq-ssl.html for libpq SSL mode definitions.
+2026-12-21T20:01:01.3254263Z # (Use `node --trace-warnings ...` to show where the warning was created)
+2026-12-21T20:01:02.8030837Z # {"t":"2026-12-21T20:01:02.801Z","level":"info","msg":"Accounts ready (sandbox)","meta":{"schema":"sandbox_vb_6134a3428bd8","rateLimiter":"memory"}}
+2026-12-21T20:01:07.7841105Z # Subtest: Chrome: customer buys a sandbox VPN test subscription from the wallet and opens its configuration
+2026-12-21T20:01:07.7844795Z ok 1 - Chrome: customer buys a sandbox VPN test subscription from the wallet and opens its configuration
+2026-12-21T20:01:07.7845343Z   ---
+2026-12-21T20:01:07.7845543Z   duration_ms: 6517.502133
+2026-12-21T20:01:07.7845786Z   type: 'test'
+2026-12-21T20:01:07.7845966Z   ...
+2026-12-21T20:01:07.8193645Z 1..1
+2026-12-21T20:01:07.8193895Z # tests 1
+2026-12-21T20:01:07.8194153Z # suites 0
+2026-12-21T20:01:07.8194337Z # pass 1
+2026-12-21T20:01:07.8194589Z # fail 0
+2026-12-21T20:01:07.8195427Z # cancelled 0
+2026-12-21T20:01:07.8196024Z # skipped 0
+2026-12-21T20:01:07.8196325Z # todo 0
+2026-12-21T20:01:07.8196662Z # duration_ms 6615.83855
+2026-12-21T20:01:07.8270921Z PASS vpn-browser
+2026-12-21T20:01:07.8275307Z ##[endgroup]
+2026-12-21T20:01:07.8277177Z ##[group]operator
+2026-12-21T20:01:07.8595686Z TAP version 13
+2026-12-21T20:01:07.9675519Z # (node:7674) Warning: SECURITY WARNING: The SSL modes 'prefer', 'require', and 'verify-ca' are treated as aliases for 'verify-full'.
+2026-12-21T20:01:07.9677222Z # In the next major version (pg-connection-string v3.0.0 and pg v9.0.0), these modes will adopt standard libpq semantics, which have weaker security guarantees.
+2026-12-21T20:01:07.9678018Z # To prepare for this change:
+2026-12-21T20:01:07.9679206Z # - If you want the current behavior, explicitly use 'sslmode=verify-full'
+2026-12-21T20:01:07.9680642Z # - If you want libpq compatibility now, use 'uselibpqcompat=true&sslmode=require'
+2026-12-21T20:01:07.9681640Z # See https://www.postgresql.org/docs/current/libpq-ssl.html for libpq SSL mode definitions.
+2026-12-21T20:01:07.9682192Z # (Use `node --trace-warnings ...` to show where the warning was created)
+2026-12-21T20:01:09.3891622Z # {"t":"2026-12-21T20:01:09.387Z","level":"info","msg":"Accounts ready (sandbox)","meta":{"schema":"sandbox_op_daeebe9bf75f","rateLimiter":"memory"}}
+2026-12-21T20:01:16.3376559Z # Subtest: operator resolves stuck bookings with evidence; money moves once; owner-only for money
+2026-12-21T20:01:16.3379818Z ok 1 - operator resolves stuck bookings with evidence; money moves once; owner-only for money
+2026-12-21T20:01:16.3380287Z   ---
+2026-12-21T20:01:16.3380493Z   duration_ms: 8427.119446
+2026-12-21T20:01:16.3380708Z   type: 'test'
+2026-12-21T20:01:16.3380935Z   ...
+2026-12-21T20:01:16.3735366Z 1..1
+2026-12-21T20:01:16.3735817Z # tests 1
+2026-12-21T20:01:16.3736165Z # suites 0
+2026-12-21T20:01:16.3736526Z # pass 1
+2026-12-21T20:01:16.3736785Z # fail 0
+2026-12-21T20:01:16.3737121Z # cancelled 0
+2026-12-21T20:01:16.3737419Z # skipped 0
+2026-12-21T20:01:16.3737707Z # todo 0
+2026-12-21T20:01:16.3738043Z # duration_ms 8522.756183
+2026-12-21T20:01:16.3801893Z PASS operator
+2026-12-21T20:01:16.3806118Z ##[endgroup]
+2026-12-21T20:01:16.3806598Z ##[group]hotels
+2026-12-21T20:01:16.4125072Z TAP version 13
+2026-12-21T20:01:16.5193207Z # (node:7827) Warning: SECURITY WARNING: The SSL modes 'prefer', 'require', and 'verify-ca' are treated as aliases for 'verify-full'.
+2026-12-21T20:01:16.5194898Z # In the next major version (pg-connection-string v3.0.0 and pg v9.0.0), these modes will adopt standard libpq semantics, which have weaker security guarantees.
+2026-12-21T20:01:16.5195608Z # To prepare for this change:
+2026-12-21T20:01:16.5196888Z # - If you want the current behavior, explicitly use 'sslmode=verify-full'
+2026-12-21T20:01:16.5198239Z # - If you want libpq compatibility now, use 'uselibpqcompat=true&sslmode=require'
+2026-12-21T20:01:16.5199284Z # See https://www.postgresql.org/docs/current/libpq-ssl.html for libpq SSL mode definitions.
+2026-12-21T20:01:16.5199850Z # (Use `node --trace-warnings ...` to show where the warning was created)
+2026-12-21T20:01:17.9177904Z # {"t":"2026-12-21T20:01:17.916Z","level":"info","msg":"Accounts ready (sandbox)","meta":{"schema":"sandbox_ho_80d10b4e1322","rateLimiter":"memory"}}
+2026-12-21T20:01:21.8325326Z # Subtest: hotels: admin catalogue, assisted requests, staff workflow, notifications, permissions
+2026-12-21T20:01:21.8329264Z ok 1 - hotels: admin catalogue, assisted requests, staff workflow, notifications, permissions
+2026-12-21T20:01:21.8329684Z   ---
+2026-12-21T20:01:21.8329886Z   duration_ms: 5370.584866
+2026-12-21T20:01:21.8330102Z   type: 'test'
+2026-12-21T20:01:21.8330296Z   ...
+2026-12-21T20:01:21.8631287Z 1..1
+2026-12-21T20:01:21.8631578Z # tests 1
+2026-12-21T20:01:21.8631814Z # suites 0
+2026-12-21T20:01:21.8632006Z # pass 1
+2026-12-21T20:01:21.8632237Z # fail 0
+2026-12-21T20:01:21.8633247Z # cancelled 0
+2026-12-21T20:01:21.8633667Z # skipped 0
+2026-12-21T20:01:21.8633989Z # todo 0
+2026-12-21T20:01:21.8634439Z # duration_ms 5459.617978
+2026-12-21T20:01:21.8707480Z PASS hotels
+2026-12-21T20:01:21.8711521Z ##[endgroup]
+2026-12-21T20:01:21.8711865Z ##[group]hotels-browser
+2026-12-21T20:01:21.9024835Z TAP version 13
+2026-12-21T20:01:22.0096268Z # (node:7848) Warning: SECURITY WARNING: The SSL modes 'prefer', 'require', and 'verify-ca' are treated as aliases for 'verify-full'.
+2026-12-21T20:01:22.0097765Z # In the next major version (pg-connection-string v3.0.0 and pg v9.0.0), these modes will adopt standard libpq semantics, which have weaker security guarantees.
+2026-12-21T20:01:22.0099829Z # To prepare for this change:
+2026-12-21T20:01:22.0101739Z # - If you want the current behavior, explicitly use 'sslmode=verify-full'
+2026-12-21T20:01:22.0103816Z # - If you want libpq compatibility now, use 'uselibpqcompat=true&sslmode=require'
+2026-12-21T20:01:22.0105173Z # See https://www.postgresql.org/docs/current/libpq-ssl.html for libpq SSL mode definitions.
+2026-12-21T20:01:22.0106078Z # (Use `node --trace-warnings ...` to show where the warning was created)
+2026-12-21T20:01:23.4611862Z # {"t":"2026-12-21T20:01:23.459Z","level":"info","msg":"Accounts ready (sandbox)","meta":{"schema":"sandbox_hb_f14f843d1c10","rateLimiter":"memory"}}
+2026-12-21T20:01:27.5027397Z # Subtest: Chrome: phone + Persian hotel request, agent confirms on desktop, customer notified
+2026-12-21T20:01:27.5030978Z ok 1 - Chrome: phone + Persian hotel request, agent confirms on desktop, customer notified
+2026-12-21T20:01:27.5031554Z   ---
+2026-12-21T20:01:27.5031761Z   duration_ms: 5549.626781
+2026-12-21T20:01:27.5031975Z   type: 'test'
+2026-12-21T20:01:27.5032162Z   ...
+2026-12-21T20:01:27.5389817Z 1..1
+2026-12-21T20:01:27.5390366Z # tests 1
+2026-12-21T20:01:27.5390818Z # suites 0
+2026-12-21T20:01:27.5391150Z # pass 1
+2026-12-21T20:01:27.5391508Z # fail 0
+2026-12-21T20:01:27.5391858Z # cancelled 0
+2026-12-21T20:01:27.5392240Z # skipped 0
+2026-12-21T20:01:27.5393811Z # todo 0
+2026-12-21T20:01:27.5394087Z # duration_ms 5645.272917
+2026-12-21T20:01:27.5465119Z PASS hotels-browser
+2026-12-21T20:01:27.5469232Z ##[endgroup]
+2026-12-21T20:01:27.5469615Z ##[group]snapptrip
+2026-12-21T20:01:27.5792799Z TAP version 13
+2026-12-21T20:01:27.6908269Z # (node:8046) Warning: SECURITY WARNING: The SSL modes 'prefer', 'require', and 'verify-ca' are treated as aliases for 'verify-full'.
+2026-12-21T20:01:27.6909518Z # In the next major version (pg-connection-string v3.0.0 and pg v9.0.0), these modes will adopt standard libpq semantics, which have weaker security guarantees.
+2026-12-21T20:01:27.6910830Z # To prepare for this change:
+2026-12-21T20:01:27.6912104Z # - If you want the current behavior, explicitly use 'sslmode=verify-full'
+2026-12-21T20:01:27.6913696Z # - If you want libpq compatibility now, use 'uselibpqcompat=true&sslmode=require'
+2026-12-21T20:01:27.6914803Z # See https://www.postgresql.org/docs/current/libpq-ssl.html for libpq SSL mode definitions.
+2026-12-21T20:01:27.6915656Z # (Use `node --trace-warnings ...` to show where the warning was created)
+2026-12-21T20:01:29.1360462Z # {"t":"2026-12-21T20:01:29.134Z","level":"info","msg":"Accounts ready (sandbox)","meta":{"schema":"sandbox_st_37df0da56d80","rateLimiter":"memory"}}
+2026-12-21T20:01:38.4808239Z # Subtest: Snapp Trip sandbox: search, quote, book+issue from the wallet, commissions, penalty refund, failures release money
+2026-12-21T20:01:38.4811299Z ok 1 - Snapp Trip sandbox: search, quote, book+issue from the wallet, commissions, penalty refund, failures release money
+2026-12-21T20:01:38.4811991Z   ---
+2026-12-21T20:01:38.4812473Z   duration_ms: 10848.215749
+2026-12-21T20:01:38.4812795Z   type: 'test'
+2026-12-21T20:01:38.4813062Z   ...
+2026-12-21T20:01:38.5085883Z 1..1
+2026-12-21T20:01:38.5086375Z # tests 1
+2026-12-21T20:01:38.5093270Z # suites 0
+2026-12-21T20:01:38.5093455Z # pass 1
+2026-12-21T20:01:38.5093719Z # fail 0
+2026-12-21T20:01:38.5093963Z # cancelled 0
+2026-12-21T20:01:38.5094239Z # skipped 0
+2026-12-21T20:01:38.5094479Z # todo 0
+2026-12-21T20:01:38.5094767Z # duration_ms 10938.192581
+2026-12-21T20:01:38.5158354Z PASS snapptrip
+2026-12-21T20:01:38.5164270Z ##[endgroup]
+2026-12-21T20:01:38.5165039Z ##[group]e2e-browser
+2026-12-21T20:01:38.5475393Z TAP version 13
+2026-12-21T20:01:38.6562597Z # (node:8070) Warning: SECURITY WARNING: The SSL modes 'prefer', 'require', and 'verify-ca' are treated as aliases for 'verify-full'.
+2026-12-21T20:01:38.6564167Z # In the next major version (pg-connection-string v3.0.0 and pg v9.0.0), these modes will adopt standard libpq semantics, which have weaker security guarantees.
+2026-12-21T20:01:38.6564969Z # To prepare for this change:
+2026-12-21T20:01:38.6566208Z # - If you want the current behavior, explicitly use 'sslmode=verify-full'
+2026-12-21T20:01:38.6567684Z # - If you want libpq compatibility now, use 'uselibpqcompat=true&sslmode=require'
+2026-12-21T20:01:38.6568945Z # See https://www.postgresql.org/docs/current/libpq-ssl.html for libpq SSL mode definitions.
+2026-12-21T20:01:38.6569591Z # (Use `node --trace-warnings ...` to show where the warning was created)
+2026-12-21T20:01:40.1896390Z # {"t":"2026-12-21T20:01:40.188Z","level":"info","msg":"Accounts ready (sandbox)","meta":{"schema":"sandbox_e2e_9cf31777bade","rateLimiter":"memory"}}
+2026-12-21T20:02:04.6581210Z # Subtest: platform E2E: owner MFA + all admin cards + commission + roles + phone flight booking (simulator) + cancel/refund
+2026-12-21T20:02:04.6584834Z ok 1 - platform E2E: owner MFA + all admin cards + commission + roles + phone flight booking (simulator) + cancel/refund
+2026-12-21T20:02:04.6585684Z   ---
+2026-12-21T20:02:04.6585977Z   duration_ms: 26059.825275
+2026-12-21T20:02:04.6586407Z   type: 'test'
+2026-12-21T20:02:04.6586673Z   ...
+2026-12-21T20:02:04.6942473Z 1..1
+2026-12-21T20:02:04.6942790Z # tests 1
+2026-12-21T20:02:04.6943042Z # suites 0
+2026-12-21T20:02:04.6943289Z # pass 1
+2026-12-21T20:02:04.6943527Z # fail 0
+2026-12-21T20:02:04.6944198Z # cancelled 0
+2026-12-21T20:02:04.6944564Z # skipped 0
+2026-12-21T20:02:04.6944882Z # todo 0
+2026-12-21T20:02:04.6945256Z # duration_ms 26155.460085
+2026-12-21T20:02:04.7010022Z PASS e2e-browser
+2026-12-21T20:02:04.7014222Z ##[endgroup]
+2026-12-21T20:02:04.7014561Z ##[group]r70-services
+2026-12-21T20:02:04.7344022Z TAP version 13
+2026-12-21T20:02:04.8427442Z # (node:8273) Warning: SECURITY WARNING: The SSL modes 'prefer', 'require', and 'verify-ca' are treated as aliases for 'verify-full'.
+2026-12-21T20:02:04.8428631Z # In the next major version (pg-connection-string v3.0.0 and pg v9.0.0), these modes will adopt standard libpq semantics, which have weaker security guarantees.
+2026-12-21T20:02:04.8430884Z # To prepare for this change:
+2026-12-21T20:02:04.8432490Z # - If you want the current behavior, explicitly use 'sslmode=verify-full'
+2026-12-21T20:02:04.8434218Z # - If you want libpq compatibility now, use 'uselibpqcompat=true&sslmode=require'
+2026-12-21T20:02:04.8435404Z # See https://www.postgresql.org/docs/current/libpq-ssl.html for libpq SSL mode definitions.
+2026-12-21T20:02:04.8436067Z # (Use `node --trace-warnings ...` to show where the warning was created)
+2026-12-21T20:02:06.3327031Z # {"t":"2026-12-21T20:02:06.331Z","level":"info","msg":"Accounts ready (sandbox)","meta":{"schema":"sandbox_r70_d4ec9c4597d4","rateLimiter":"memory"}}
+2026-12-21T20:02:15.0055575Z # Subtest: R7.0: telecom, taxi, staff cancel, ticket PDF, profit, permissions, owner-only guard
+2026-12-21T20:02:15.0058491Z ok 1 - R7.0: telecom, taxi, staff cancel, ticket PDF, profit, permissions, owner-only guard
+2026-12-21T20:02:15.0059043Z   ---
+2026-12-21T20:02:15.0059320Z   duration_ms: 10221.152271
+2026-12-21T20:02:15.0059626Z   type: 'test'
+2026-12-21T20:02:15.0059823Z   ...
+2026-12-21T20:02:15.0400616Z 1..1
+2026-12-21T20:02:15.0401144Z # tests 1
+2026-12-21T20:02:15.0401741Z # suites 0
+2026-12-21T20:02:15.0402076Z # pass 1
+2026-12-21T20:02:15.0402560Z # fail 0
+2026-12-21T20:02:15.0403012Z # cancelled 0
+2026-12-21T20:02:15.0403402Z # skipped 0
+2026-12-21T20:02:15.0403742Z # todo 0
+2026-12-21T20:02:15.0404111Z # duration_ms 10314.36881
+2026-12-21T20:02:15.0470680Z PASS r70-services
+2026-12-21T20:02:15.0475510Z ##[endgroup]
+2026-12-21T20:02:15.0476019Z ##[group]r70-browser
+2026-12-21T20:02:15.0795432Z TAP version 13
+2026-12-21T20:02:15.1904281Z # (node:8295) Warning: SECURITY WARNING: The SSL modes 'prefer', 'require', and 'verify-ca' are treated as aliases for 'verify-full'.
+2026-12-21T20:02:15.1905963Z # In the next major version (pg-connection-string v3.0.0 and pg v9.0.0), these modes will adopt standard libpq semantics, which have weaker security guarantees.
+2026-12-21T20:02:15.1907089Z # To prepare for this change:
+2026-12-21T20:02:15.1908673Z # - If you want the current behavior, explicitly use 'sslmode=verify-full'
+2026-12-21T20:02:15.1910409Z # - If you want libpq compatibility now, use 'uselibpqcompat=true&sslmode=require'
+2026-12-21T20:02:15.1911603Z # See https://www.postgresql.org/docs/current/libpq-ssl.html for libpq SSL mode definitions.
+2026-12-21T20:02:15.1912700Z # (Use `node --trace-warnings ...` to show where the warning was created)
+2026-12-21T20:02:16.6823243Z # {"t":"2026-12-21T20:02:16.681Z","level":"info","msg":"Accounts ready (sandbox)","meta":{"schema":"sandbox_r70b_785a79af3bec","rateLimiter":"memory"}}
+2026-12-21T20:02:35.4689667Z # {"t":"2026-12-21T20:02:35.468Z","level":"error","msg":"unhandled error","meta":{"name":"Error","message":"Cannot use a pool after calling end on the pool"}}
+2026-12-21T20:02:35.5517291Z # Subtest: R7.0 browser: admin cards, phone top-up, flight filters + PDF, hotel filters
+2026-12-21T20:02:35.5520740Z ok 1 - R7.0 browser: admin cards, phone top-up, flight filters + PDF, hotel filters
+2026-12-21T20:02:35.5521304Z   ---
+2026-12-21T20:02:35.5521497Z   duration_ms: 20419.363065
+2026-12-21T20:02:35.5521722Z   type: 'test'
+2026-12-21T20:02:35.5521939Z   ...
+2026-12-21T20:02:35.5902536Z 1..1
+2026-12-21T20:02:35.5903870Z # tests 1
+2026-12-21T20:02:35.5904433Z # suites 0
+2026-12-21T20:02:35.5904702Z # pass 1
+2026-12-21T20:02:35.5904951Z # fail 0
+2026-12-21T20:02:35.5905173Z # cancelled 0
+2026-12-21T20:02:35.5905373Z # skipped 0
+2026-12-21T20:02:35.5905671Z # todo 0
+2026-12-21T20:02:35.5905975Z # duration_ms 20519.530948
+2026-12-21T20:02:35.5974362Z PASS r70-browser
+2026-12-21T20:02:35.5978489Z ##[endgroup]
+2026-12-21T20:02:35.5978823Z ---- summary ----
+2026-12-21T20:02:35.5999587Z PASS accounts
+2026-12-21T20:02:35.5999884Z PASS wallet
+2026-12-21T20:02:35.6000146Z PASS booking
+2026-12-21T20:02:35.6000403Z PASS booking-m2
+2026-12-21T20:02:35.6000612Z PASS unified
+2026-12-21T20:02:35.6000797Z PASS staff
+2026-12-21T20:02:35.6000993Z PASS staff-browser
+2026-12-21T20:02:35.6001189Z PASS vpn
+2026-12-21T20:02:35.6001373Z PASS vpn-browser
+2026-12-21T20:02:35.6001562Z PASS operator
+2026-12-21T20:02:35.6001739Z PASS hotels
+2026-12-21T20:02:35.6001937Z PASS hotels-browser
+2026-12-21T20:02:35.6002136Z PASS snapptrip
+2026-12-21T20:02:35.6002453Z PASS e2e-browser
+2026-12-21T20:02:35.6002725Z PASS r70-services
+2026-12-21T20:02:35.6002911Z PASS r70-browser
+2026-12-21T20:02:35.6035093Z ##[group]Run node tools/neon-ci-verify.js compare --before "$RUNNER_TEMP/before.json"
+2026-12-21T20:02:35.6035614Z [36;1mnode tools/neon-ci-verify.js compare --before "$RUNNER_TEMP/before.json"[0m
+2026-12-21T20:02:35.6067865Z shell: /usr/bin/bash -e {0}
+2026-12-21T20:02:35.6068094Z env:
+2026-12-21T20:02:35.6068762Z   TARGET_URL: ***
+2026-12-21T20:02:35.6069061Z   NEON_CI_ALLOWED_HOST: ep-orange-base-bfti2h1a.c-5.us-west-2.aws.neon.tech
+2026-12-21T20:02:35.6069493Z   NEON_CI_PRODUCTION_HOST: ep-silent-surf-bf0uqfrv.c-5.us-west-2.aws.neon.tech
+2026-12-21T20:02:35.6069814Z ##[endgroup]
+2026-12-21T20:02:35.6518449Z (node:8497) Warning: SECURITY WARNING: The SSL modes 'prefer', 'require', and 'verify-ca' are treated as aliases for 'verify-full'.
+2026-12-21T20:02:35.6519492Z In the next major version (pg-connection-string v3.0.0 and pg v9.0.0), these modes will adopt standard libpq semantics, which have weaker security guarantees.
+2026-12-21T20:02:35.6520042Z 
+2026-12-21T20:02:35.6520201Z To prepare for this change:
+2026-12-21T20:02:35.6520573Z - If you want the current behavior, explicitly use 'sslmode=verify-full'
+2026-12-21T20:02:35.6521078Z - If you want libpq compatibility now, use 'uselibpqcompat=true&sslmode=require'
+2026-12-21T20:02:35.6521344Z 
+2026-12-21T20:02:35.6521657Z See https://www.postgresql.org/docs/current/libpq-ssl.html for libpq SSL mode definitions.
+2026-12-21T20:02:35.6522186Z (Use `node --trace-warnings ...` to show where the warning was created)
+2026-12-21T20:02:36.3853020Z New migrations applied on the test branch: 12:telecom_orders, 13:taxi_requests
+2026-12-21T20:02:36.3853624Z New tables: taxi_requests, telecom_order_events, telecom_orders, telecom_products
+2026-12-21T20:02:36.3854286Z COMPARE OK: existing rows, balances, ledger, migration checksums unchanged; wallets match ledger; audit chain intact
+2026-12-21T20:02:36.4123598Z Post job cleanup.
+2026-12-21T20:02:36.5117571Z (node:8509) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-21T20:02:36.5118642Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-21T20:02:36.5267729Z Post job cleanup.
+2026-12-21T20:02:36.6024609Z [command]/usr/bin/git version
+2026-12-21T20:02:36.6072515Z git version 2.56.1
+2026-12-21T20:02:36.6097902Z Temporarily overriding HOME='/home/runner/work/_temp/34d375a3-5869-4f28-8092-61f1517d330e' before making global git config changes
+2026-12-21T20:02:36.6098966Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-21T20:02:36.6101928Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/miri-iran-v6/miri-iran-v6
+2026-12-21T20:02:36.6138243Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-21T20:02:36.6170323Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-21T20:02:36.6439613Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-21T20:02:36.6477099Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-21T20:02:36.6729018Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-21T20:02:36.6758956Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-21T20:02:36.7168408Z Cleaning up orphan processes
+2026-12-21T20:02:36.7515527Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@11d5960a326750d5838078e36cf38b85af677262, actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

@@ -1,4 +1,4 @@
-# Miri Iran V6 — roadmap (updated R6.8, 2026-12-21)
+# Miri Iran V6 — roadmap (updated R7.0, 2026-12-21)
 
 Owner decision 2026-12-21: **Snapp Trip = primary provider** (domestic + international flights, hotels). **Charter724 excluded.**
 Real bookings, payments and any cost only with the owner's approval.
@@ -17,14 +17,15 @@ Real bookings, payments and any cost only with the owner's approval.
 | Customer flight booking screens (search to cancel), AR/FA/EN, phone + desktop | ✅ R6.8 (simulator; E2E browser test) |
 | Owner-managed commission setting (audited, history) + admin commission card | ✅ R6.8 |
 | Staging test switch (simulated bookings + owner sandbox test funds only) | ✅ R6.8 |
+| R6.9 owner-only production on Neon (by the owner) | ✅ live |
+| Telecom top-up + internet (sandbox), assisted taxi, e-ticket PDF ar/fa/en, flight filters, hotel filters, staff cancel/print, profit report, payment gateway port | ✅ R7.0 |
 
-## Next (in order)
-1. **Staging live:** owner enters secrets -> role sign-in tests on Render, admin panel, wallets, VPN sandbox, hotel requests.
-2. **Snapp Trip sandbox account:** run search/book/issue/inquiry/penalty/cancel against the real Snapp Trip sandbox (turns DOC_VERIFIED into SANDBOX_VERIFIED).
-3. Hotel booking screens + wallet payment for Snapp Trip hotels (after the hotel docs); customer booking history export; e-ticket PDF.
-4. **Snapp Trip hotels** once the official hotel Swagger + sandbox host arrive: availability -> lock -> confirm -> voucher, cancellation, wallet + commissions.
-5. **Database cutover to Neon** before 2026-12-27 (plan ready, owner approval).
-6. **Commercial launch** only after: Snapp Trip contract + production credentials, licensed payment partner, owner approval, Go/No-Go = GO.
+## Next (in order) — external or owner decisions only
+1. Owner chooses the production scope (docs/RELEASE-R7.0-PLAN.md options A/B/C) -> backup -> 0012/0013 -> deploy R7.0.
+2. Snapp Trip flight sandbox account -> run the real sandbox (switch `SNAPPTRIP_TRANSPORT` off simulator) -> production contract.
+3. Snapp Trip hotel API docs -> hotel adapter on `server/providers/hotel-port.js` -> wallet-paid hotel bookings.
+4. Payment gateway, telecom supplier, VPN provider, mail provider, map licence (docs/EXTERNAL-BLOCKERS.md).
+5. Commercial launch after a GO.
 
 ## Not planned
 - Charter724 integration (excluded 2026-12-21). Code kept, unused.
