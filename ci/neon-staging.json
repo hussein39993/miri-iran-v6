@@ -1,0 +1,7 @@
+{
+  "purpose": "Staging database (R6.6): Neon branch 'staging' = copy of the restored production data; schema 'sandbox' migrated to 0001-0008. Production branch is never written.",
+  "project": "steep-cell-39040336",
+  "productionEndpoint": "ep-silent-surf-bf0uqfrv",
+  "stagingBranch": "staging",
+  "stagingEndpoint": "ep-proud-glade-bfd0dtd4"
+}

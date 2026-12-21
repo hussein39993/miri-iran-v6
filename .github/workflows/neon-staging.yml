@@ -1,0 +1,58 @@
+# Prepares the STAGING database on the Neon branch "staging" (copy of production data): migrations 0005-0008 on schema "sandbox",
+# with the same "existing data unchanged" checks as the integration run. Never touches the production endpoint or the pooler.
+# Trigger: push to the branch ci/neon-staging (made by the maintainer). Public logs: no URL, password or data printed.
+name: Neon staging database
+
+on:
+  push:
+    branches: [ci/neon-staging]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: neon-staging
+  cancel-in-progress: false
+
+jobs:
+  staging-db:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - run: npm ci --no-audit --no-fund
+      - name: Build the staging-branch URL (never production, never the pooler)
+        env:
+          NEW_DATABASE_URL: ${{ secrets.NEW_DATABASE_URL }}
+        run: |
+          test -n "$NEW_DATABASE_URL" || { echo "Missing secret NEW_DATABASE_URL"; exit 1; }
+          node -e '
+            const fs = require("fs"), t = JSON.parse(fs.readFileSync("ci/neon-staging.json", "utf8")), u = new URL(process.env.NEW_DATABASE_URL);
+            if (!u.hostname.startsWith(t.productionEndpoint + ".")) throw Error("NEW_DATABASE_URL does not point at the expected production endpoint");
+            if (!/^ep-[a-z0-9-]+$/.test(t.stagingEndpoint) || t.stagingEndpoint === t.productionEndpoint || t.stagingEndpoint.includes("pooler")) throw Error("bad staging endpoint");
+            const prodHost = u.hostname; u.hostname = u.hostname.replace(t.productionEndpoint, t.stagingEndpoint);
+            if (u.hostname === prodHost || !u.hostname.endsWith(".neon.tech")) throw Error("refusing: target would be production");
+            console.log("::add-mask::" + u.toString()); console.log("::add-mask::" + decodeURIComponent(u.password));
+            fs.appendFileSync(process.env.GITHUB_ENV, "TARGET_URL=" + u.toString() + "\n");
+            console.log("Target: Neon branch " + t.stagingBranch + " (production endpoint excluded)");'
+      - name: TLS + direct connection
+        run: node tools/neon-ci-verify.js tls
+      - name: Snapshot before migrations
+        run: node tools/neon-ci-verify.js snapshot --out "$RUNNER_TEMP/before.json"
+      - name: Apply migrations 0005-0008 (schema sandbox on the staging branch)
+        env:
+          DB_SCHEMA: sandbox
+          WALLET_ENV: sandbox
+          CONFIRM_SANDBOX_OPS_MIGRATION: "yes"
+        run: |
+          DATABASE_URL="$TARGET_URL" node tools/migrate.js
+          DATABASE_URL="$TARGET_URL" node tools/migrate-3c.js
+          DATABASE_URL="$TARGET_URL" node tools/migrate-ops.js
+          DATABASE_URL="$TARGET_URL" node tools/migrate-ops.js --status
+      - name: Existing data unchanged (rows, balances, ledger, checksums, audit chain)
+        run: node tools/neon-ci-verify.js compare --before "$RUNNER_TEMP/before.json"
