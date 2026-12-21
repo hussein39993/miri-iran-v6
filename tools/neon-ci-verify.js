@@ -13,10 +13,12 @@ async function tls() {
   const c = new Client({ host: u.hostname, port: Number(u.port || 5432), user: decodeURIComponent(u.username), password: decodeURIComponent(u.password), database: u.pathname.slice(1),
     ssl: { rejectUnauthorized: true, servername: u.hostname }, connectionTimeoutMillis: 30000 });
   await c.connect();
-  const r = (await c.query('SELECT ssl, version FROM pg_stat_ssl WHERE pid = pg_backend_pid()')).rows[0], v = (await c.query('SHOW server_version')).rows[0].server_version;
+  // Checked on the CLIENT socket: Neon terminates TLS at its proxy, so the server-side pg_stat_ssl view describes the proxy hop, not ours.
+  const sock = c.connection && c.connection.stream, enc = !!(sock && sock.encrypted), authorized = !!(sock && sock.authorized), proto = sock && sock.getProtocol ? sock.getProtocol() : '?';
+  const v = (await c.query('SHOW server_version')).rows[0].server_version;
   await c.end();
-  if (!r || r.ssl !== true) throw new Error('connection is not TLS');
-  console.log('TLS OK: certificate verified (rejectUnauthorized=true, hostname checked), protocol ' + r.version + ', PostgreSQL ' + v.split(' ')[0]);
+  if (!enc || !authorized) throw new Error('TLS not verified on the client socket (encrypted=' + enc + ', authorized=' + authorized + ')');
+  console.log('TLS OK: client socket encrypted, certificate chain + hostname verified (rejectUnauthorized=true), ' + proto + ', PostgreSQL ' + v.split(' ')[0]);
   // the app path: server/db/pool.js sslFor() must also verify for Neon
   const { sslFor } = require('../server/db/pool'); const s = sslFor(url, 'auto');
   if (!s || s.rejectUnauthorized !== true) throw new Error('app pool would not verify the certificate');
