@@ -24,14 +24,18 @@ function pgEnv(url) {
   let u; try { u = new URL(url); } catch (_) { die('the database URL is not valid.'); }
   if (!/^postgres(ql)?:$/.test(u.protocol)) die('the database URL must start with postgres:// or postgresql://');
   const local = ['localhost', '127.0.0.1', '[::1]', '::1'].includes(u.hostname) || u.hostname.startsWith('/');
-  const ssl = u.searchParams.get('sslmode') || process.env.PGSSLMODE || (local ? 'disable' : 'require');
-  return { ...process.env, PGHOST: u.hostname.replace(/^\[|\]$/g, ''), PGPORT: u.port || '5432', PGUSER: decodeURIComponent(u.username),
+  // R6.5 TLS review: every remote host gets full certificate + hostname verification (libpq verify-full with the system CA store),
+  // except Render's database hosts, whose certificate chain is not established as publicly trusted (encrypted, not verified - documented).
+  const render = /\.render\.com$/.test(u.hostname);
+  let ssl = u.searchParams.get('sslmode') || process.env.PGSSLMODE || (local ? 'disable' : 'require');
+  if (!local && !render && ['require', 'prefer', 'allow'].includes(ssl)) ssl = 'verify-full';
+  return { ...process.env, ...(ssl === 'verify-full' && !process.env.PGSSLROOTCERT ? { PGSSLROOTCERT: 'system' } : {}), PGSSLVERIFY: render ? 'encrypt-only' : (ssl === 'disable' ? 'none' : 'verify'), PGHOST: u.hostname.replace(/^\[|\]$/g, ''), PGPORT: u.port || '5432', PGUSER: decodeURIComponent(u.username),
     PGPASSWORD: decodeURIComponent(u.password), PGDATABASE: decodeURIComponent(u.pathname.slice(1)), PGSSLMODE: ssl, PGCONNECT_TIMEOUT: '20' };
 }
 function client(url) {
   const e = pgEnv(url);
   return new Client({ host: e.PGHOST, port: +e.PGPORT, user: e.PGUSER, password: e.PGPASSWORD, database: e.PGDATABASE,
-    ssl: e.PGSSLMODE === 'disable' ? false : { rejectUnauthorized: false }, connectionTimeoutMillis: 20000 });
+    ssl: e.PGSSLMODE === 'disable' ? false : { rejectUnauthorized: e.PGSSLVERIFY === 'verify', servername: e.PGHOST }, connectionTimeoutMillis: 20000 });
 }
 function run(cmd, argv, env) {
   const r = spawnSync(cmd, argv, { env, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
