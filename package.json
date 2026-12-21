@@ -36,6 +36,8 @@
     "test:fix": "node tests/test_fix_stage3b.js && node tests/test_local_chrome_config.js && node tests/test_stage3b_polish.js",
     "test:all": "node tools/run-all-tests.js",
     "start:candidate": "node server/candidate.js",
+    "start:owner": "node server/owner-release.js",
+    "test:owner-release": "node --test tests/test_owner_release_guard.js tests/test_owner_release_http.js",
     "test:unified": "node --test tests/test_unified_candidate.js tests/test_admin_provision.js",
     "admin:provision": "node tools/provision-admin.js",
     "test:unified-postgres": "node --test tests/live/test_unified_postgres.js",
