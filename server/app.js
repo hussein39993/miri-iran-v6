@@ -39,6 +39,7 @@ function createApp(cfg, deps = {}) {
   const candidate = deps.candidate === true, ownerOnly = deps.ownerOnly === true;
   if (ownerOnly && (!candidate || cfg.mode === 'live' || cfg.allowLiveTransactions)) throw Error('Invalid owner-only runtime');
   const ownerReleaseAccess = ownerOnly ? require('./owner-release-guard').ownerReleaseAccess : null;
+  const ownerOpts = { adminWrites: ownerOnly && String((deps.env || process.env).OWNER_ADMIN_WRITES) === 'yes' };   // R7.0 option B
   const logger = deps.logger || createLogger(), mapping = deps.mapping || JSON.parse(fs.readFileSync(path.join(__dirname, 'charter724', 'mapping.json'), 'utf8'));
   const c724 = deps.charter724 || new Charter724Adapter({ cfg, mapping, fetchImpl: deps.fetchImpl, logger, now: deps.now });
   const problems = liveProblems(cfg, c724.isConfigured()), liveReady = cfg.mode === 'live' && problems.length === 0;
@@ -98,13 +99,13 @@ function createApp(cfg, deps = {}) {
     if (m === 'GET' && wallet.serveUi(p, res, candidate)) return; // /admin page (fixed 3-file allowlist)
     if (p.startsWith('/api/')) {
       if (ownerOnly) {
-        const access = ownerReleaseAccess(m,p);
+        const access = ownerReleaseAccess(m, p, ownerOpts);
         if (access === 'deny') throw new AppError(403,'OWNER_RELEASE_DISABLED','This operation is not enabled in the owner-only release.');
         if (access === 'owner') wallet.auth.session(req);
       }
       if (limited(clientIp(req))) { res.setHeader('Retry-After', '60'); throw new AppError(429, 'RATE_LIMITED', 'Too many requests. Try again in a minute.'); }
       if (candidate && p === '/api/admin/login') throw new AppError(404, 'USE_UNIFIED_LOGIN', 'Use the unified sign-in page.');
-      if (candidate && p === '/api/health' && m === 'GET') return json(res, 200, { ok: true, build: ownerOnly ? 'owner-only-r69' : 'unified-admin-candidate', mode: ownerOnly ? 'owner-only' : 'sandbox-candidate', database: accounts.state.status, productionBookings: false, payments: false, vpnSales: false });
+      if (candidate && p === '/api/health' && m === 'GET') return json(res, 200, { ok: true, build: ownerOnly ? (ownerOpts.adminWrites ? 'owner-admin-r70' : 'owner-only-r69') : 'unified-admin-candidate', mode: ownerOnly ? (ownerOpts.adminWrites ? 'owner-admin' : 'owner-only') : 'sandbox-candidate', database: accounts.state.status, productionBookings: false, payments: false, vpnSales: false });
       if (candidate && p === '/api/sandbox/flight/search' && m === 'POST' && deps.sandboxSearch) {
         wallet.auth.csrf(req); // requires a custom same-origin header, never allows cross-site request
         const q = await readJson(req), r = await deps.sandboxSearch.search(q);

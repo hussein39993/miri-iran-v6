@@ -16,7 +16,19 @@ test('customer login/registration/recovery and all mutations forbidden',()=>{
   for(const p of ['/api/admin/sandbox/outbox','/api/me','/api/wallet/me','/api/admin/unknown','/api/admin/me/']) assert.equal(ownerReleaseAccess('GET',p),'deny',p);
 });
 test('preview utilities public, real and unknown endpoints not public',()=>{
-  for(const p of ['/api/health','/api/config','/api/airports']) assert.equal(ownerReleaseAccess('GET',p),'public');
+  for(const p of ['/api/health','/api/health/wallet','/api/config','/api/airports']) assert.equal(ownerReleaseAccess('GET',p),'public');   // R7.0: the owner panel's wallet status card (non-sensitive) was 403
   assert.equal(ownerReleaseAccess('POST','/api/flights/search'),'public');
   assert.equal(ownerReleaseAccess('POST','/api/sandbox/flight/search'),'deny');
+});
+test('R7.0 option B: OWNER_ADMIN_WRITES opens every admin route to the owner session only; customer/commercial routes stay denied',()=>{
+  const W={adminWrites:true};
+  for(const [m,p] of [['POST','/api/admin/staff/create'],['POST','/api/admin/settings/commission'],['POST','/api/admin/wallet/deposit'],['POST','/api/admin/customers/status'],['POST','/api/admin/telecom/products/save'],['GET','/api/admin/reports/profit'],['GET','/api/admin/taxi/requests'],['POST','/api/admin/vpn/packages']]) assert.equal(ownerReleaseAccess(m,p,W),'owner',m+' '+p);
+  for(const [m,p] of [['POST','/api/auth/register'],['POST','/api/auth/login'],['POST','/api/auth/forgot-password'],['POST','/api/bookings'],['POST','/api/telecom/orders'],['POST','/api/taxi/requests'],['POST','/api/vpn/orders'],['GET','/api/me'],['POST','/api/admin/login'],['DELETE','/api/admin/staff'],['GET','/api/admin/../me']]) assert.equal(ownerReleaseAccess(m,p,W),'deny',m+' '+p);
+  assert.equal(ownerReleaseAccess('POST','/api/admin/staff/create'),'deny','without the switch the R6.9 behaviour is unchanged');
+  assert.deepEqual(ownerReleaseProblems({...e,OWNER_ADMIN_WRITES:'yes',WALLET_ADMIN_MONEY_OPS:'true'}),[]);
+  assert.ok(ownerReleaseProblems({...e,WALLET_ADMIN_MONEY_OPS:'true'}).length,'money ops only with the owner-admin switch');
+  assert.ok(ownerReleaseProblems({...e,OWNER_ADMIN_WRITES:'maybe'}).length);
+  assert.ok(ownerReleaseProblems({...e,OWNER_ADMIN_WRITES:'yes',TELECOM_ORDERS_MODE:'sandbox'}).length,'no top-up sales');
+  assert.ok(ownerReleaseProblems({...e,OWNER_ADMIN_WRITES:'yes',BOOKINGS_ENABLED:'true'}).length,'no bookings');
+  assert.ok(ownerReleaseProblems({...e,OWNER_ADMIN_WRITES:'yes',MAIL_DELIVERY:'brevo'}).length,'no customer mail before option C');
 });

@@ -63,7 +63,9 @@
     "test:hotels-browser-live": "node --test tests/live/test_hotels_browser_live.js",
     "test:vpn-browser-live": "node --test tests/live/test_vpn_browser_live.js",
     "vpn:recover": "node tools/vpn-recover.js",
-    "test:booking-operator-live": "node --test tests/live/test_booking_operator_live.js"
+    "test:booking-operator-live": "node --test tests/live/test_booking_operator_live.js",
+    "test:owner-admin-live": "node --test tests/live/test_owner_admin_live.js",
+    "test:mail-delivery": "node --test tests/test_mail_delivery.js"
   },
   "dependencies": {
     "pdfkit": "^0.21.0",

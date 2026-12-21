@@ -17,6 +17,7 @@ function createAccountsHandler(o = {}) {
   const state = { status: 'disabled', error: '', lastTry: 0, migrations: null };
   let db = o.db || null, service = o.service || null, limiter = o.limiter || null, repo = o.repo || defaultRepo;
   const redis = o.redis !== undefined ? o.redis : createRedis(env, o.fetchImpl);
+  let delivery = null;
 
   function build() {
     limiter = limiter || createLimiter({ redis, pepper: cfg.pepper, logger });
@@ -35,6 +36,7 @@ function createAccountsHandler(o = {}) {
       state.migrations = await m.status(db, cfg.schema);
       if (state.migrations.pending.length || state.migrations.changed.length) throw new Error('Database is not up to date (run: npm run db:migrate)');
       build(); state.status = 'ready'; state.error = '';
+      if (!o.noMailDelivery && String(env.MAIL_DELIVERY || 'off') !== 'off' && !delivery) { delivery = require('./mail-delivery').createMailDelivery({ db, env, logger, fetchImpl: o.fetchImpl }); delivery.start(); }   // R7.0 real mail (brevo|resend)
       log('info', 'Accounts ready (sandbox)', { schema: cfg.schema, rateLimiter: limiter.mode() });
     } catch (e) {
       state.status = 'error'; state.error = String(e && e.message || e).slice(0, 200);
@@ -137,6 +139,6 @@ function createAccountsHandler(o = {}) {
       default: throw new AppError(404, 'NOT_FOUND', 'Unknown API route.');
     }
   }
-  return { handle, owns, init, state, cfg, get service() { return service; }, get db() { return db; } };
+  return { handle, owns, init, state, cfg, get service() { return service; }, get db() { return db; }, get mailDelivery() { return delivery; } };
 }
 module.exports = { createAccountsHandler, OWNED };
