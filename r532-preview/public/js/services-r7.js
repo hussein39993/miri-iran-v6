@@ -27,7 +27,9 @@
 
   // ------------------------------ telecom ------------------------------
   async function mountTelecom(root) {
+    const head0 = root.querySelector('.svc-head');
     const r = await Api.get('/api/telecom/products', { retries: 1 }); if (!r.ok || !r.data || !Array.isArray(r.data.products)) return;
+    if (head0 && !root.contains(head0)) return;   // the page changed while loading
     const box = mk('section', null, 'card', { 'data-telecom': '' }); box.append(mk('h2', tx('tel')), mk('p', r.data.salesOpen ? tx('sandbox') : tx('closed'), 'banner'));
     const head = root.querySelector('.svc-head'); if (head) head.after(box); else root.prepend(box); hideDemo(root, box);
     const country = mk('select', null, null, { 'aria-label': 'country', 'data-tel-country': '' }); for (const c of ['IR', 'IQ']) { const o = mk('option', tx(c)); o.value = c; country.append(o); }

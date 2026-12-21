@@ -1,0 +1,17 @@
+TAP version 13
+# {"t":"2026-12-21T19:56:35.468Z","level":"info","msg":"Accounts ready (sandbox)","meta":{"schema":"sandbox_ho_4582e57cdac5","rateLimiter":"memory"}}
+# Subtest: hotels: admin catalogue, assisted requests, staff workflow, notifications, permissions
+ok 1 - hotels: admin catalogue, assisted requests, staff workflow, notifications, permissions
+  ---
+  duration_ms: 1056.0103
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1147.431323

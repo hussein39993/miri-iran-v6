@@ -20,7 +20,9 @@
   const day = n => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
 
   async function mount(root) {
+    const head0 = root.querySelector('.svc-head');
     const r = await Api.get('/api/hotels', { retries: 1 }); if (!r.ok || !r.data || !Array.isArray(r.data.hotels) || !r.data.hotels.length) return;
+    if (head0 && !root.contains(head0)) return;   // the page changed while loading
     const t = L(), lang = cur(), box = mk('section', null, 'card', { 'data-hotels': '' });
     box.append(mk('h2', t.title), mk('p', t.assisted, 'note'));
     const mine = mk('div', null, null, { 'data-hotel-requests': '' });

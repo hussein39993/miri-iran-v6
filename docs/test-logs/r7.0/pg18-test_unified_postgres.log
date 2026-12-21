@@ -1,0 +1,17 @@
+TAP version 13
+# {"t":"2026-12-21T19:56:22.047Z","level":"info","msg":"Accounts ready (sandbox)","meta":{"schema":"sandbox_qa_7f00ea01ea1c4940","rateLimiter":"memory"}}
+# Subtest: real PostgreSQL unified authentication and admin catalogue acceptance
+ok 1 - real PostgreSQL unified authentication and admin catalogue acceptance
+  ---
+  duration_ms: 754.819738
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 848.777721

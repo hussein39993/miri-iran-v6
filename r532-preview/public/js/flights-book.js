@@ -38,7 +38,9 @@
 
   async function available() { const r = await Api.get('/api/bookings', { retries: 0 }); return r.ok || r.status === 401; }
   async function mount(root) {
+    const head0 = root.querySelector('.svc-head');   // the page may change while we wait: never insert into another page
     if (!(await available())) return;
+    if (head0 && !root.contains(head0)) return;
     const box = mk('section', null, 'card', { 'data-flight-booking': '' }); box.append(mk('h2', tx('title')), mk('p', tx('sim'), 'banner', { 'data-simulation-notice': '' }));
     // Real booking replaces the old demo wizard on this page: place the card under the page title and hide the demo parts.
     const head = root.querySelector('.svc-head'); const demo = head ? Array.from(root.children).filter(x => x !== head) : [];
