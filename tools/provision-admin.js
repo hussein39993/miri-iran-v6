@@ -7,6 +7,7 @@ const path = require('node:path');
 const readline = require('node:readline');
 const { Writable } = require('node:stream');
 const { hashPassword, parseHash } = require('../server/wallet/auth');
+const TOTP = require('../server/staff/totp');   // R6.6: the Super Admin MFA key is generated with the account
 
 function validUsername(username) {
   return typeof username === 'string' && /^[a-zA-Z][a-zA-Z0-9_.-]{5,39}$/.test(username) &&
@@ -22,14 +23,14 @@ async function provision(username, password, confirmation, directory = os.homedi
       !password.trim() || password.toLowerCase().includes(username.toLowerCase()) ||
       password !== confirmation) throw Error('Use a unique password of 16–128 characters, not containing the username, and confirm it exactly.');
   const hash = await hashPassword(password);
-  const secret = crypto.randomBytes(32).toString('hex');
-  // POSIX permissions are enforced; Windows ACLs must be managed separately.
-  if (process.platform === 'win32') throw Error('Run provisioning in WSL/Linux or macOS with a private home directory.');
+  const secret = crypto.randomBytes(32).toString('hex'), totp = TOTP.newSecret();
+  // POSIX: folder 0700 + file 0600. Windows (R6.6): the file is created inside the user's own profile folder (C:\Users\<name>),
+  // which Windows restricts to that user (plus SYSTEM/Administrators) by default; chmod is a no-op there.
   const folder = await fs.mkdtemp(path.join(directory, '.miri-admin-'));
   try {
     await fs.chmod(folder, 0o700);
     const file = path.join(folder, '.env');
-    await fs.writeFile(file, ['WALLET_ADMIN_USER='+username,'WALLET_ADMIN_PASSWORD_HASH='+hash,'WALLET_ADMIN_SECRET='+secret,'WALLET_ADMIN_SESSION_MIN=30',''].join('\n'), { mode:0o600, flag:'wx' });
+    await fs.writeFile(file, ['WALLET_ADMIN_USER='+username,'WALLET_ADMIN_PASSWORD_HASH='+hash,'WALLET_ADMIN_SECRET='+secret,'WALLET_ADMIN_TOTP_SECRET='+totp,'WALLET_ADMIN_SESSION_MIN=30',''].join('\n'), { mode:0o600, flag:'wx' });
     return file;
   } catch (e) {
     await fs.rm(folder, {recursive:true,force:true}); throw e;
@@ -37,7 +38,6 @@ async function provision(username, password, confirmation, directory = os.homedi
 }
 async function main() {
   if (process.argv.length !== 2 || !process.stdin.isTTY || !process.stdout.isTTY) throw Error('Interactive private terminal required; do not pass secrets in arguments or stdin.');
-  if (process.platform === 'win32') throw Error('Run in WSL/Linux or macOS.');
   let muted = false;
   const out = new Writable({write(chunk, encoding, done) { if (!muted) process.stdout.write(chunk); done(); }});
   const rl = readline.createInterface({input:process.stdin,output:out,terminal:true,historySize:0});
@@ -51,7 +51,9 @@ async function main() {
     const password = await ask('New password (hidden): ', true);
     const confirmation = await ask('Confirm password (hidden): ', true);
     const file = await provision(username,password,confirmation);
-    process.stdout.write('Created private configuration: '+file+'\nCopy the configuration to protected staging settings only; do not commit or share it. No account or deployment was changed.\n');
+    const totp = (await fs.readFile(file, 'utf8')).match(/^WALLET_ADMIN_TOTP_SECRET=([A-Z2-7]+)$/m)[1];
+    process.stdout.write('\nCreated private configuration: '+file+'\n\nMFA setup key for your authenticator app (Google/Microsoft Authenticator -> "Enter a setup key", time based):\n\n  '+totp+'\n\n'+
+      'Next: copy the 5 lines of that file into Render -> Environment (staging service only), then DELETE the file and close this window.\nNever commit or share it. No account or deployment was changed.\n');
   } finally { rl.close(); }
 }
 if (require.main === module) main().catch(e=>{console.error('Provisioning failed: '+e.message);process.exitCode=1;});
