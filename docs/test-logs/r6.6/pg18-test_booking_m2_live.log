@@ -1,0 +1,55 @@
+TAP version 13
+# PASS Stage 3B migrations apply
+# PASS 0005 and 0006 apply from the 3C track
+# PASS 0006 is idempotent and nothing of Stage 3B changed
+# PASS success: ticketed, captured, nothing reserved, available reduced by the total
+# PASS success: capture ledger entry is linked to the booking and has the right amount
+# PASS success: events and audit rows were written
+# PASS privacy: the passport number is encrypted in the database (no plain text anywhere in the row)
+# PASS insufficient funds: 409 INSUFFICIENT_FUNDS and not a single row was written
+# PASS rollback: a failure after the reserve undoes booking, reservation, ledger entry and audit together
+# PASS concurrent: 10 parallel bookings with money for 3: exactly 3 succeed, 7 refused, no overdraft
+# PASS concurrent: wallet ledger verification passes
+# PASS duplicate: one Idempotency-Key used 10 times in parallel = ONE booking, charged once, ONE provider booking
+# PASS unknown: timeout -> provider_unknown, money still reserved, hold extended ~30 days in the same step
+# PASS unknown: the generic release-expired job leaves it alone
+# PASS unknown: exactly one provider call
+# PASS late success: recovery finds the provider booking -> reserved; then the ticket is issued and captured once
+# PASS ticket unknown: money stays reserved, recovery captures it exactly once even when run twice
+# PASS failed booking: definite rejection releases the money
+# PASS crash: the booking stays "submitting" with the money reserved and one provider call
+# PASS crash: recovery -> provider_unknown -> reserved; still exactly one provider call; then ticketed
+# PASS full refund: 4.2M - 10 % = 3,780,000 back, booking cancelled
+# PASS duplicate refund: the same request again returns the first result and refunds nothing
+# PASS partial refund: one of three passengers: 3,780,000 refunded, 105,000 platform share kept, booking partially_cancelled
+# PASS partial refund: the database refuses to un-cancel a passenger
+# PASS concurrent cancel: 6 parallel cancellations of one passenger -> exactly one refund
+# PASS refund cap: total refunds never exceed the charge
+# PASS cancel unknown: no refund yet, a second request is refused while it is unresolved
+# PASS access: another customer gets NOT_FOUND for reading and cancelling
+# PASS wallet ledger integrity passes after everything
+# PASS audit hash chain verifies after all booking records (90 rows)
+# PASS every ticketed booking has a capture of exactly its total
+# PASS no money is stuck: no reservation is active for a failed or cancelled booking
+# PASS rollback refuses while bookings are unfinished
+# PASS rollback --force removes 0006 only (passengers); bookings stay
+# PASS rollback --all removes 0005 too
+# PASS rollback left wallets and the ledger exactly as they were
+# PASS 0005 and 0006 can be applied again
+# PASS no node-postgres deprecation / concurrent-query warning was raised
+# ALL 38 LIVE BOOKING M2 CHECKS PASSED
+# Subtest: tests/live/test_booking_m2_live.js
+ok 1 - tests/live/test_booking_m2_live.js
+  ---
+  duration_ms: 875.74057
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 881.119685

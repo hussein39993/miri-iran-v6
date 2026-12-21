@@ -1,0 +1,52 @@
+TAP version 13
+# PASS migrations apply on an empty schema
+# PASS migrations are idempotent (second run applies nothing)
+# PASS status: nothing pending
+# PASS concurrent migration runs are safe
+# PASS register stores a customer in PostgreSQL
+# PASS customer_no format and default status
+# PASS password stored only as scrypt hash
+# PASS duplicate e-mail rejected by the unique index (23505)
+# PASS CHECK: environment must be sandbox
+# PASS CHECK: invalid status rejected
+# PASS 8 parallel registrations of one e-mail create exactly one customer
+# PASS sandbox outbox received the verification mail
+# PASS 10 parallel uses of one verification link: exactly one succeeds
+# PASS account is active and verified
+# PASS login creates a session row holding only an HMAC fingerprint
+# PASS authenticate finds the session through the join
+# PASS profile update persisted (COALESCE / phone CASE SQL)
+# PASS phone can be cleared
+# PASS password change keeps this session and revokes the other (uuid exclusion SQL)
+# PASS idle expiry enforced by SQL
+# PASS reset works and the link is single use
+# PASS login with the reset password
+# PASS expired reset link refused (database clock)
+# PASS admin search by e-mail fragment, name and customer number
+# PASS LIKE wildcards in the search box are escaped
+# PASS suspension revokes sessions and blocks login
+# PASS audit hash chain verifies (22 rows)
+# PASS audit log is append-only: UPDATE refused
+# PASS audit log is append-only: DELETE refused
+# PASS audit log is append-only: TRUNCATE refused
+# PASS audit rows hold no raw IP address or password
+# PASS parallel audit writers keep the chain intact
+# PASS transaction rollback leaves nothing behind
+# PASS no node-postgres deprecation / concurrent-query warning was raised
+# cleanup: dropped schema sandbox_test_6964c2c2
+# ALL 34 LIVE TESTS PASSED
+# Subtest: tests/live/test_accounts_live.js
+ok 1 - tests/live/test_accounts_live.js
+  ---
+  duration_ms: 697.861409
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 703.280549
