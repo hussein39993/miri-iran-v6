@@ -12,6 +12,12 @@ test('URL is split into PG* variables; remote defaults to sslmode=require, loopb
   assert.deepEqual([e.PGHOST, e.PGPORT, e.PGUSER, e.PGPASSWORD, e.PGDATABASE, e.PGSSLMODE], ['dpg-abc.oregon-postgres.render.com', '5432', 'u@x', 'p#ss', 'miri_db', 'require']);
   assert.equal(pgEnv('postgres://u:p@127.0.0.1:5433/x').PGSSLMODE, 'disable');
 });
+test('TLS: Neon and other remote hosts are fully verified (verify-full + system CAs); only Render stays encrypt-only', () => {
+  const n = pgEnv('postgresql://u:p@ep-x.c-5.us-west-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require');
+  assert.equal(n.PGSSLMODE, 'verify-full'); assert.equal(n.PGSSLROOTCERT, 'system'); assert.equal(n.PGSSLVERIFY, 'verify');
+  const r = pgEnv('postgresql://u:p@dpg-abc.oregon-postgres.render.com/db'); assert.equal(r.PGSSLMODE, 'require'); assert.equal(r.PGSSLVERIFY, 'encrypt-only');
+  assert.equal(pgEnv('postgres://u:p@db.example.org/x?sslmode=verify-ca').PGSSLMODE, 'verify-ca', 'an explicit stronger mode is kept');
+});
 test('redact hides any database URL', () => assert.equal(redact('failed for postgres://u:TOPSECRET@h/db now'), 'failed for postgres://*** now'));
 test('a failing backup never prints the password', () => {
   const r = run(['backup', '--out', fs.mkdtempSync(path.join(os.tmpdir(), 'bk-'))], { DATABASE_URL: 'postgres://u:TOPSECRET@127.0.0.1:1/x' });

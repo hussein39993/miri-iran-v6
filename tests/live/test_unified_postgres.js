@@ -10,9 +10,8 @@ const {loadConfig}=require('../../server/config');
 const {hashPassword}=require('../../server/wallet/auth');
 test('real PostgreSQL unified authentication and admin catalogue acceptance',async()=>{
   const url=process.env.UNIFIED_QA_DATABASE_URL;
-  assert.ok(url && process.env.CONFIRM_DISPOSABLE_LOCAL_DB==='yes','Explicit disposable local database required, not production.');
-  const parsed=new URL(url);
-  assert.ok(['localhost','127.0.0.1','[::1]'].includes(parsed.hostname) && !parsed.search && !parsed.hash && /^\/miri_unified_qa(?:_[a-z0-9]+)?$/.test(parsed.pathname),'Only loopback miri_unified_qa database allowed.');
+  const g=require('../helpers/qa-db').assertDisposableDb(url,/^\/miri_unified_qa(?:_[a-z0-9]+)?$/);
+  if(g.loopback){const parsed=new URL(url);assert.ok(!parsed.search && !parsed.hash,'Only loopback miri_unified_qa database allowed.');}
   const schema='sandbox_qa_'+crypto.randomBytes(8).toString('hex');
   const username='qa-owner-'+crypto.randomBytes(4).toString('hex'), password=crypto.randomBytes(24).toString('hex');
   const email='unified@example.test', customerPass=crypto.randomBytes(24).toString('hex');

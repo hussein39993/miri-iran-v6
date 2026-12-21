@@ -1,0 +1,7 @@
+{
+  "purpose": "Neon CI integration run (R6.5). The test branch is a copy-on-write copy of production data; production is never written.",
+  "project": "steep-cell-39040336",
+  "productionEndpoint": "ep-silent-surf-bf0uqfrv",
+  "testBranch": "ci-r65-integration",
+  "testEndpoint": "ep-still-flower-bfuemxz5"
+}

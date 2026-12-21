@@ -1,0 +1,102 @@
+# Neon integration (R6.5): runs the application against a Neon TEST BRANCH (copy-on-write copy of the restored production data).
+# Production is never written: the target is built from NEW_DATABASE_URL by swapping in the test endpoint from ci/neon-target.json,
+# and the job refuses to run if that would point at the production endpoint or at the transaction pooler.
+# Trigger: a push to the branch ci/neon-integration (made by the maintainer); manual re-runs from the Actions page.
+# Public repository: no URL, password, balance or customer data is printed (the derived URL is masked).
+name: Neon integration
+
+on:
+  push:
+    branches: [ci/neon-integration]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: neon-integration
+  cancel-in-progress: false
+
+jobs:
+  neon:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+
+      - name: Install dependencies (+ Playwright driver; uses the runner's Google Chrome)
+        run: |
+          npm ci --no-audit --no-fund
+          npm i --no-save --no-audit --no-fund playwright@1.66.1
+
+      - name: Build the test-branch URL (never production, never the pooler)
+        env:
+          NEW_DATABASE_URL: ${{ secrets.NEW_DATABASE_URL }}
+        run: |
+          test -n "$NEW_DATABASE_URL" || { echo "Missing secret NEW_DATABASE_URL"; exit 1; }
+          node -e '
+            const fs = require("fs"), t = JSON.parse(fs.readFileSync("ci/neon-target.json", "utf8")), u = new URL(process.env.NEW_DATABASE_URL);
+            if (!u.hostname.startsWith(t.productionEndpoint + ".")) throw Error("NEW_DATABASE_URL does not point at the expected production endpoint");
+            if (!/^ep-[a-z0-9-]+$/.test(t.testEndpoint) || t.testEndpoint === t.productionEndpoint || t.testEndpoint.includes("pooler")) throw Error("bad test endpoint");
+            const prodHost = u.hostname; u.hostname = u.hostname.replace(t.productionEndpoint, t.testEndpoint);
+            if (u.hostname === prodHost || !u.hostname.endsWith(".neon.tech")) throw Error("refusing: target would be production");
+            console.log("::add-mask::" + u.toString()); console.log("::add-mask::" + decodeURIComponent(u.password));
+            fs.appendFileSync(process.env.GITHUB_ENV, "TARGET_URL=" + u.toString() + "\nNEON_CI_ALLOWED_HOST=" + u.hostname + "\nNEON_CI_PRODUCTION_HOST=" + prodHost + "\n");
+            console.log("Target: Neon test branch " + t.testBranch + " (production endpoint excluded)");'
+
+      - name: 1) TLS certificate verification + direct connection
+        run: node tools/neon-ci-verify.js tls
+
+      - name: 1b) Backup tool against Neon with libpq verify-full (system CAs) - read-only dump of the test branch
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y && sudo apt-get install -y -qq postgresql-client-18
+          export PATH="/usr/lib/postgresql/18/bin:$PATH"
+          DATABASE_URL="$TARGET_URL" node -e 'const e=require("./tools/db-backup").pgEnv(process.env.DATABASE_URL); if(e.PGSSLMODE!=="verify-full"||e.PGSSLROOTCERT!=="system") throw Error("not verify-full"); console.log("libpq sslmode=verify-full, sslrootcert=system")'
+          DATABASE_URL="$TARGET_URL" node tools/db-backup.js backup --out "$RUNNER_TEMP/tlsdump" | sed -E 's/sha256 [0-9a-f]+/sha256 (hidden)/'
+          rm -rf "$RUNNER_TEMP/tlsdump"
+
+      - name: 2) Read-only snapshot of the restored data (test branch)
+        run: node tools/neon-ci-verify.js snapshot --out "$RUNNER_TEMP/before.json"
+
+      - name: 3) Apply the remaining migrations on the test branch (0005-0008)
+        env:
+          DB_SCHEMA: sandbox
+          WALLET_ENV: sandbox
+          CONFIRM_SANDBOX_OPS_MIGRATION: "yes"
+        run: |
+          DATABASE_URL="$TARGET_URL" node tools/migrate.js --status >/dev/null
+          DATABASE_URL="$TARGET_URL" node tools/migrate-3c.js
+          DATABASE_URL="$TARGET_URL" node tools/migrate-ops.js
+
+      - name: 4) Existing data unchanged after migrations (rows, balances, ledger, checksums, audit chain)
+        run: node tools/neon-ci-verify.js compare --before "$RUNNER_TEMP/before.json"
+
+      - name: 5) Live suites on the test branch (each in its own random schema, dropped afterwards)
+        env:
+          CONFIRM_DISPOSABLE_LOCAL_DB: "yes"
+        run: |
+          export CHROME_PATH="$(command -v google-chrome || command -v google-chrome-stable)"
+          fail=0
+          run() { echo "::group::$1"; if eval "$2"; then echo "PASS $1" | tee -a "$RUNNER_TEMP/summary.txt"; else echo "FAIL $1" | tee -a "$RUNNER_TEMP/summary.txt"; fail=1; fi; echo "::endgroup::"; }
+          run accounts      'DATABASE_URL="$TARGET_URL" node tests/live/test_accounts_live.js'
+          run wallet        'DATABASE_URL="$TARGET_URL" node tests/live/test_wallet_live.js'
+          run booking       'DATABASE_URL="$TARGET_URL" node tests/live/test_booking_live.js'
+          run booking-m2    'DATABASE_URL="$TARGET_URL" node tests/live/test_booking_m2_live.js'
+          run unified       'UNIFIED_QA_DATABASE_URL="$TARGET_URL" node --test tests/live/test_unified_postgres.js'
+          run staff         'STAFF_QA_DATABASE_URL="$TARGET_URL" node --test tests/live/test_staff_live.js'
+          run staff-browser 'STAFF_QA_DATABASE_URL="$TARGET_URL" node --test tests/live/test_staff_browser_live.js'
+          run vpn           'VPN_QA_DATABASE_URL="$TARGET_URL" node --test tests/live/test_vpn_live.js'
+          run vpn-browser   'VPN_QA_DATABASE_URL="$TARGET_URL" node --test tests/live/test_vpn_browser_live.js'
+          run operator      'OPS_QA_DATABASE_URL="$TARGET_URL" node --test tests/live/test_booking_operator_live.js'
+          echo "---- summary ----"; cat "$RUNNER_TEMP/summary.txt"
+          exit $fail
+
+      - name: 6) Restored data still unchanged after all suites
+        if: always()
+        run: node tools/neon-ci-verify.js compare --before "$RUNNER_TEMP/before.json"

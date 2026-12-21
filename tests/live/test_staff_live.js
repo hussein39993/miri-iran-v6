@@ -10,8 +10,7 @@ const { createStaffService } = require('../../server/staff/service'), TOTP = req
 
 test('staff access: roles, permissions, MFA, lockout, revocation and audit on real PostgreSQL', async () => {
   const url = process.env.STAFF_QA_DATABASE_URL;
-  assert.ok(url && process.env.CONFIRM_DISPOSABLE_LOCAL_DB === 'yes', 'Explicit disposable local database required.');
-  const parsed = new URL(url); assert.ok(['localhost', '127.0.0.1'].includes(parsed.hostname) && /^\/miri_staff_qa(_[a-z0-9]+)?$/.test(parsed.pathname), 'Only loopback miri_staff_qa databases.');
+  require('../helpers/qa-db').assertDisposableDb(url, /^\/miri_staff_qa(_[a-z0-9]+)?$/);
   const schema = 'sandbox_st_' + crypto.randomBytes(6).toString('hex'), clock = { t: Date.now() }, now = () => clock.t, step = () => { clock.t += 30000; };
   const owner = 'owner-qa-' + crypto.randomBytes(3).toString('hex'), ownerPass = crypto.randomBytes(18).toString('hex'), ownerTotp = TOTP.newSecret(), pepper = crypto.randomBytes(32).toString('hex');
   const env = { DATABASE_URL: url, DB_SCHEMA: schema, SESSION_PEPPER: pepper, WALLET_ENV: 'sandbox', MAIL_MODE: 'sandbox', DB_AUTO_MIGRATE: 'false', BOOKINGS_ENABLED: 'false',

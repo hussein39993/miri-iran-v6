@@ -30,7 +30,7 @@ async function boot(url, { mode = 'sandbox' } = {}) {
 
 test('VPN orders: wallet payment, idempotency, recovery, delivery, refunds and permissions on real PostgreSQL', async () => {
   const url = process.env.VPN_QA_DATABASE_URL;
-  assert.ok(url && process.env.CONFIRM_DISPOSABLE_LOCAL_DB === 'yes' && /^\/miri_vpn_qa(_[a-z0-9]+)?$/.test(new URL(url).pathname) && ['127.0.0.1', 'localhost'].includes(new URL(url).hostname), 'disposable loopback database only');
+  require('../helpers/qa-db').assertDisposableDb(url, /^\/miri_vpn_qa(_[a-z0-9]+)?$/);
   const T = await boot(url), { db, req, provider, ledger } = T;
   try {
     const o = await req('/api/auth/unified-login', { identifier: T.owner, password: T.ownerPass }); assert.equal(o.status, 200); const OWNER = { Cookie: o.cookie };

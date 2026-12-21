@@ -12,7 +12,7 @@ const { store } = require('../../server/booking/store'), { loadBookingConfig } =
 
 test('operator resolves stuck bookings with evidence; money moves once; owner-only for money', async () => {
   const url = process.env.OPS_QA_DATABASE_URL;
-  assert.ok(url && process.env.CONFIRM_DISPOSABLE_LOCAL_DB === 'yes' && /^\/miri_ops_qa(_[a-z0-9]+)?$/.test(new URL(url).pathname) && ['127.0.0.1', 'localhost'].includes(new URL(url).hostname));
+  require('../helpers/qa-db').assertDisposableDb(url, /^\/miri_ops_qa(_[a-z0-9]+)?$/);
   const schema = 'sandbox_op_' + crypto.randomBytes(6).toString('hex'), owner = 'owner-op-' + crypto.randomBytes(3).toString('hex'), ownerPass = crypto.randomBytes(18).toString('hex');
   const env = { DATABASE_URL: url, DB_SCHEMA: schema, SESSION_PEPPER: crypto.randomBytes(32).toString('hex'), WALLET_ENV: 'sandbox', MAIL_MODE: 'sandbox', DB_AUTO_MIGRATE: 'false', BOOKINGS_ENABLED: 'false',
     WALLET_ADMIN_USER: owner, WALLET_ADMIN_PASSWORD_HASH: await hashPassword(ownerPass), WALLET_ADMIN_SECRET: crypto.randomBytes(32).toString('hex'), FRONTEND_URL: 'http://127.0.0.1/', MAIL_LOG_LINKS: 'false' };

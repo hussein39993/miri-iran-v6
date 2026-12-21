@@ -10,7 +10,7 @@ const { createWalletHandler } = require('../../server/wallet/handler'), { memory
 
 test('Chrome: owner (MFA) creates an employee in the panel; the employee sees only permitted cards', { skip: !process.env.CHROME_PATH }, async () => {
   const url = process.env.STAFF_QA_DATABASE_URL;
-  assert.ok(url && process.env.CONFIRM_DISPOSABLE_LOCAL_DB === 'yes' && /^\/miri_staff_qa(_[a-z0-9]+)?$/.test(new URL(url).pathname) && ['127.0.0.1', 'localhost'].includes(new URL(url).hostname));
+  require('../helpers/qa-db').assertDisposableDb(url, /^\/miri_staff_qa(_[a-z0-9]+)?$/);
   const schema = 'sandbox_sb_' + crypto.randomBytes(6).toString('hex'), owner = 'owner-ui-' + crypto.randomBytes(3).toString('hex'), ownerPass = crypto.randomBytes(18).toString('hex'), ownerTotp = TOTP.newSecret();
   const env = { DATABASE_URL: url, DB_SCHEMA: schema, SESSION_PEPPER: crypto.randomBytes(32).toString('hex'), WALLET_ENV: 'sandbox', MAIL_MODE: 'sandbox', DB_AUTO_MIGRATE: 'false', BOOKINGS_ENABLED: 'false',
     WALLET_ADMIN_USER: owner, WALLET_ADMIN_PASSWORD_HASH: await hashPassword(ownerPass), WALLET_ADMIN_SECRET: crypto.randomBytes(32).toString('hex'), WALLET_ADMIN_TOTP_SECRET: ownerTotp, FRONTEND_URL: 'http://127.0.0.1/', MAIL_LOG_LINKS: 'false' };
