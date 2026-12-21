@@ -135,6 +135,27 @@
     h('p', null, 'المصادقة الثنائية للمدير الرئيسي: ' + (j.ownerMfa ? 'مفعّلة' : 'غير مفعّلة — مطلوبة قبل النشر')),
     table([['مسار الترحيلات', r => r[0]], ['معلّقة', r => r[1].pending.join(', ') || 'لا'], ['معدّلة', r => r[1].changed.join(', ') || 'لا']], Object.entries(j.migrations)),
     h('p', { class: 'muted' }, 'الحجز الحقيقي: ' + (j.flags.bookingsEnabled ? 'مفعّل' : 'معطّل') + ' · المعاملات الحقيقية: ' + (j.flags.liveTransactions ? 'مفعّلة' : 'معطّلة') + ' · بيع VPN: معطّل')));
+  const VPN_ST = { funds_held: 'قيد التنفيذ', provisioning: 'قيد التنفيذ', provision_unknown: 'قيد التأكيد (المبلغ محجوز)', delivered: 'مُسلَّم', failed: 'فشل (أُعيد المبلغ)', refunded: 'مُسترد' };
+  function vpnOrdersCard() {
+    const body = h('div'), msg = h('p', { role: 'status' }), reload = h('button', { type: 'button', class: 'ghost' }, 'تحديث');
+    async function load() {
+      const r = await api('vpn/orders?limit=100'); if (r.status === 401) return loginView('انتهت الجلسة.');
+      if (!r.ok) { body.replaceChildren(h('p', { class: 'err' }, errText(r.j))); return; }
+      const head = h('p', { class: 'muted' }, 'الوضع: ' + (r.j.mode === 'sandbox' ? 'تجريبي (Sandbox) — الإعدادات وهمية' : 'معطّل') + ' · البيع الحقيقي: معطّل');
+      if (!r.j.orders.length) { body.replaceChildren(head, h('p', { class: 'muted' }, 'لا توجد طلبات.')); return; }
+      const t = h('table', null, h('tr', null, ['الطلب', 'العميل', 'المدة', 'السعر (تومان)', 'الحالة', 'التاريخ', ''].map(x => h('th', null, x))));
+      r.j.orders.forEach(o => {
+        let action = '';
+        if (can('wallets.manage') && o.status === 'delivered') { action = h('button', { type: 'button', class: 'ghost' }, 'استرداد'); action.onclick = async () => {
+          const reason = prompt('سبب الاسترداد (مطلوب):'); if (!reason) return;
+          const x = await api('vpn/orders/refund', { orderNo: o.order_no, reason }); msg.className = x.ok ? 'banner good' : 'banner bad'; msg.textContent = x.ok ? 'تم استرداد ' + o.order_no + ' إلى محفظة العميل.' : errText(x.j); load(); }; }
+        t.append(h('tr', null, h('td', null, h('span', { class: 'ltr' }, o.order_no)), h('td', null, h('span', { class: 'ltr' }, o.customer_no)), h('td', null, o.months + ' شهر'), h('td', null, o.price_toman), h('td', null, VPN_ST[o.status] || o.status), h('td', null, fmtDate(o.created_at)), h('td', null, action)));
+      });
+      body.replaceChildren(head, t);
+    }
+    reload.onclick = load; load();
+    return h('section', { class: 'card' }, h('div', { class: 'row' }, h('h2', null, 'طلبات اشتراكات VPN'), reload), msg, body);
+  }
   function staffCard() {
     const list = h('div'), msg = h('p', { role: 'status' }), secretBox = h('div');
     const showSecret = (title, mfa) => secretBox.replaceChildren(h('div', { class: 'banner warn' }, h('strong', null, title), h('p', null, 'أدخل هذا المفتاح في تطبيق المصادقة (Google Authenticator أو Microsoft Authenticator). يظهر مرة واحدة فقط:'),
@@ -183,7 +204,7 @@
   }
   const logoutBtn = () => { const b = h('button', { type: 'button', class: 'ghost' }, 'تسجيل الخروج'); b.onclick = async () => { await api('session/logout', {}); location.assign('/#/profile'); }; return b; };
   // Owner extras shown under the existing rates screens; staff get only the cards their permissions allow.
-  const centralCards = () => [can('staff.manage') ? staffCard() : null, can('bookings.read') ? bookingsCard() : null, can('reports.read') ? reportsCard() : null,
+  const centralCards = () => [can('staff.manage') ? staffCard() : null, can('bookings.read') ? bookingsCard() : null, can('vpn.manage') ? vpnOrdersCard() : null, can('reports.read') ? reportsCard() : null,
     can('audit.read') ? auditCard() : null, can('notifications.read') ? notificationsCard() : null, can('system.read') ? systemCard() : null, securityCard()].filter(Boolean);
   function staffView() {
     app.replaceChildren(...[h('div', { class: 'row' }, h('h1', null, 'لوحة الإدارة المركزية — Miri Iran'), h('div', null, h('span', { class: 'muted' }, (ME.displayName || ME.user) + ' · ' + (ROLE_AR[ME.role] || ME.role) + ' '), logoutBtn())),

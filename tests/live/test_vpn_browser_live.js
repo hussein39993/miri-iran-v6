@@ -54,6 +54,19 @@ test('Chrome: customer buys a sandbox VPN test subscription from the wallet and 
     const w = (await db.query('SELECT available_balance::bigint a, reserved_balance::bigint r FROM wallets WHERE customer_id = $1', [c.id])).rows[0];
     assert.deepEqual([Number(w.a), Number(w.r)], [1200000, 0], 'charged exactly once');
     assert.equal((await db.query('SELECT count(*)::int n FROM vpn_orders')).rows[0].n, 1, 'one order');
+    // owner panel: the order is listed; the owner refunds it from the UI -> money back once
+    const no = (await db.query('SELECT order_no FROM vpn_orders')).rows[0].order_no;
+    const admin = await browser.newContext({ viewport: { width: 1200, height: 1200 } }); await admin.route('**/*', r => r.request().url().startsWith(base) ? r.continue() : r.abort());
+    const ap = await admin.newPage(); ap.on('pageerror', e => errors.push('admin: ' + e.message)); ap.on('dialog', d => d.type() === 'prompt' ? d.accept('customer asked') : d.accept());
+    await ap.goto(base + '/#/profile'); await ap.locator('#ac-email').waitFor({ timeout: 12000 });
+    await ap.locator('#ac-email').fill(owner); await ap.locator('#ac-pw').fill(ownerPass); await ap.locator('form:has(#ac-pw) button[type=submit]').click(); await ap.waitForURL(base + '/admin', { timeout: 12000 });
+    const card = ap.locator('section:has(h2:text-is("طلبات اشتراكات VPN"))'); await card.waitFor({ timeout: 12000 });
+    await card.getByText(no, { exact: true }).waitFor({ timeout: 12000 });
+    await card.getByRole('button', { name: 'استرداد', exact: true }).click();
+    await card.getByText('تم استرداد ' + no + ' إلى محفظة العميل.', { exact: true }).waitFor({ timeout: 12000 });
+    const w2 = (await db.query('SELECT available_balance::bigint a FROM wallets WHERE customer_id = $1', [c.id])).rows[0];
+    assert.equal(Number(w2.a), 2000000, 'refunded once to the wallet');
+    assert.equal((await db.query("SELECT status FROM vpn_orders WHERE order_no = $1", [no])).rows[0].status, 'refunded');
     assert.deepEqual(errors, []);
   } finally {
     if (browser) await browser.close(); if (server) await new Promise(r => server.close(r)); if (app && app.accounts.db) await app.accounts.db.close();
