@@ -1,7 +1,25 @@
 # Database continuity: Render Free -> Neon Free (plan, evidence, go/no-go)
 
-Status: **prepared, not executed.** Production `DATABASE_URL` is unchanged. The Render database is not deleted.
-Owner approval is required before step 6 (switching production).
+Status (2026-12-21, R6.5): **Neon project created and restored; integration verified; production NOT switched.** The Render database is not deleted.
+Owner approval is required before switching any production setting.
+
+## Evidence
+- Restore into Neon: Actions run https://github.com/hussein39993/miri-iran-v6/actions/runs/50700265069 (step "4) Optional - restore into the NEW database and compare" = success:
+  12 tables, 147 rows, money totals and migration checksums identical).
+- Neon project `miri-iran-db` (steep-cell-39040336), PostgreSQL 18.7, AWS us-west-2; production branch `production` holds schema `sandbox`
+  (migrations 0001-0004, 4 customers, 4 wallets, 20 ledger rows, every wallet equal to its ledger, audit chain intact) - read-only checks via the Neon connector.
+- Integration run on an isolated copy-on-write test branch `ci-r65-integration-2`: https://github.com/hussein39993/miri-iran-v6/actions/runs/50701888352 (all steps success):
+  TLS 1.3 with certificate + hostname verification on the client socket; app pool verifies; direct (not pooler) connection; backup tool with libpq verify-full;
+  migrations 0005-0008 applied to the copy of real data with rows / balances / ledger / earlier checksums / audit chain unchanged; 10 live suites passed
+  (accounts, wallet, booking, booking M2, unified, staff, staff browser, VPN, VPN browser, booking operator); data still unchanged afterwards.
+  Raw log: docs/test-logs/r6.5/neon-ci-run-50701888352.log. Production branch re-checked afterwards: unchanged, no test schemas.
+- Note: Neon terminates TLS at its proxy, so server-side `pg_stat_ssl` shows the proxy hop; TLS is verified on the client socket.
+- Leftover test branches (owner may delete them; deleting is not done automatically): `ci-r65-integration` (first, partial run), `ci-r65-integration-2`.
+
+## Important finding about the live site
+`npm start` on `main` runs `r532-preview/server.cjs`, which serves static files and the sandbox search and does NOT open the database.
+If the Render service uses that start command (not verifiable from here - the Render connector is not linked), the Render database expiry on 2026-12-27
+does not stop the live site. The customer/wallet data is safe either way (Render backup + Neon copy).
 
 ## Why
 Render Free PostgreSQL `miri-iran-db` expires on 2026-12-27; it becomes inaccessible, and Render deletes it after a 14-day grace period.
@@ -30,7 +48,16 @@ reviewed change, because the file is pinned by the preservation guard.
 ## TLS
 Neon requires TLS. `pool.js` uses `ssl: 'auto'`, which enables TLS for non-local hosts. Keep `sslmode=require` in the URL that Neon gives.
 
-## Migration runbook
+## Final cutover plan (before 2026-12-27; owner approval required)
+1. Owner (or the Render connector) confirms the live service's Start Command and whether any service still writes to the Render database.
+2. Fresh backup from Render (Actions "Database backup", no restore). Compare its manifest with the Neon production branch (rows, balances, ledger, migration checksums).
+   - identical -> nothing to sync; - different (new writes since 2026-12-21 00:21Z) -> restore the fresh dump into a NEW Neon branch, verify it, and make that the default branch.
+3. Apply migrations 0005-0008 on the Neon production branch only when the unified app is approved for deployment (they were proven on a copy in run 50701888352).
+4. Point the service's DATABASE_URL to the Neon DIRECT URL (never `-pooler`), keep `sslmode=require` (the app verifies certificates), redeploy, run post-deploy checks.
+5. Rollback: until 2026-12-27 put the old Render URL back; afterwards restore the latest encrypted backup (artifact + passphrase) into any PostgreSQL 18.
+6. Keep the encrypted backups (GitHub artifacts 90 days + owner's off-GitHub copies).
+
+## Migration runbook (original)
 1. Run the GitHub Actions **Database backup** workflow (secrets `DATABASE_URL`, `BACKUP_PASSPHRASE`). It must end with ✅ and `RESTORE VERIFY OK`. Download the artifact and keep 2 copies.
 2. The owner creates a Neon project: PostgreSQL **18**, region **AWS US West 2 (Oregon)** (same region as Render), database name `neondb` or `miri`.
 3. Copy the **direct** connection string into a new GitHub secret `NEW_DATABASE_URL`.

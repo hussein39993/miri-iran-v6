@@ -1,7 +1,7 @@
 # RESUME POINT — R6 (for the next session / next account)
 
-Last updated: 2026-12-21 (Asia/Baghdad), after R6.4. **GitHub write access works** (owner linked GitHub): push with `git -c push.negotiate=true push origin HEAD:refs/heads/unified-admin-sandbox-candidate-20261221` (fast-forward only, never force).
-main = c36516a (backup workflow only). PR #2 branch = latest R6.x work.
+Last updated: 2026-12-21 (Asia/Baghdad), after R6.5. **GitHub write access works** (owner linked GitHub): push with `git -c push.negotiate=true push origin HEAD:refs/heads/unified-admin-sandbox-candidate-20261221` (fast-forward only, never force).
+main = 599e996 (backup workflow + TLS fix only). PR #2 branch = latest R6.x work.
 Branches (local; shipped as `R6.2.bundle`):
 - `r6-integration` = PR #2 head `c543b5c` + R6.1 (0701668, 44a073f, ceafa8c, 10ab9fa) + R6.2 commits. Target: PR #2 branch `unified-admin-sandbox-candidate-20261221` (fast-forward, no force push).
 - `backup-workflow` = `main` `955e86d` + one commit with only the backup tool/workflow/docs (`f4e979f`; refresh it from r6-integration before pushing). Target: merge to `main` (workflow_dispatch needs the file on the default branch).
@@ -29,8 +29,10 @@ DATABASE_SSL=disable DATABASE_URL=postgres://postgres:x@127.0.0.1:5434/<fresh_db
 ```
 
 ## Next work, in order
-1. DONE: roles/MFA/admin panel (R6.3); VPN sandbox orders + admin VPN orders + booking operator resolution (R6.4).
-2. DONE: real backup succeeded (run 50697001212 attempt 3, artifact miri-db-2026-12-21T00-05-44Z, until 2027-03-21). Owner keeps an off-GitHub copy (download from the run page).
-3. BLOCKED on owner: Neon project (or connect the Neon connector) -> NEW_DATABASE_URL secret -> dispatch with restore_to_new=true.
-4. Next code: hotel management (no provider yet), customer notifications for VPN/booking outcomes, staging start command on a second free Render service (docs/GO-NO-GO-R6.3.md).
-5. Local test DBs: /home/claude/pgup.sh restarts PostgreSQL 16 (:5433) and 18.7 (:5434) if the environment stops them.
+1. DONE R6.3-R6.5: roles/MFA/admin; VPN sandbox orders; booking operator resolution; real backup (run 50697001212); Neon restore (run 50700265069);
+   Neon integration on test branch (run 50701888352). Neon connector is linked (project steep-cell-39040336; never write to branch `production` without owner approval).
+2. Re-run Neon CI: push the PR #2 head to `ci/neon-integration` (ci/neon-target.json names the test endpoint). Create a fresh branch for a clean run.
+3. BLOCKED on owner: Render staging (docs/RENDER-STAGING.md) - needs the Render connector or the owner's dashboard; confirm the live Start Command.
+4. Next code: hotel management (no provider), customer notifications (booking/VPN outcomes), reports, AR/FA/EN + mobile pass on new admin/VPN screens.
+5. Cutover before 2026-12-27: docs/NEON-MIGRATION-PLAN.md "Final cutover plan" (owner approval).
+6. Local test DBs: /home/claude/pgup.sh.

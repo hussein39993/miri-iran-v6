@@ -1,5 +1,16 @@
 # Changelog
 
+## R6.5 (sandbox) — Neon integration verified, TLS review, staging prepared
+Nothing deployed; production connection unchanged; PR #2 not merged; no real sale, payment or booking enabled.
+- **Neon restore documented** (run 50700265069) and **integration verified on an isolated Neon test branch** (run 50701888352, all steps success):
+  TLS 1.3 + certificate/hostname verification, direct connection, verify-full backup, migrations 0005-0008 on a copy of real data with existing data
+  unchanged, 10 live suites incl. browser tests. Production branch re-checked: unchanged. Workflow `.github/workflows/neon-integration.yml` (push to ci/neon-integration);
+  it builds the test-branch URL from NEW_DATABASE_URL and refuses production or the pooler. `tools/neon-ci-verify.js` prints no data.
+- **TLS review:** app pool already verifies certificates for Neon; the backup tool now uses verify-full + system CAs for every non-Render host (also merged to `main` as `599e996`).
+- **Live-test guard** `tests/helpers/qa-db.js`: loopback test DB, or only the named Neon CI test branch (never production, never pooler).
+- Finding: `npm start` (live preview) does not use the database; the Render DB expiry likely does not stop the live site (to be confirmed in Render settings).
+- Docs: `docs/NEON-MIGRATION-PLAN.md` (evidence + final cutover/rollback), `docs/RENDER-STAGING.md` (free-plan staging, not created yet).
+
 ## R6.4 (sandbox) — CP7-VPN orders, booking operator resolution, backup run attempt
 Pushed to GitHub (PR #2 branch). Nothing deployed; no production database touched; no real sale, payment or booking enabled.
 - **Backup:** the assistant dispatched "Database backup" on GitHub Actions; it stopped safely at the secrets check (DATABASE_URL / BACKUP_PASSPHRASE not added yet). Neon and Render connectors offered to the owner.
