@@ -19,7 +19,7 @@ Replaces docs/GO-NO-GO-R6.6.md and R6.3 (kept for history). Owner decision 2026-
 | Hotels / notifications / reports | ✅ assisted hotel requests (no payment), notifications for hotel/VPN/booking, reports | test_hotels_live, test_hotels_browser_live |
 | Mobile + desktop, AR/FA/EN | ✅ for the new screens (390px phone, rtl/ltr, no overflow) | docs/test-logs/r6.6/screens |
 | Charter724 | — excluded by owner decision 2026-12-21 | code kept, unused; `BOOKING_MODE=charter724` refused |
-| Snapp Trip flights (sandbox code path) | ✅ search, price re-check, book, issue, inquiry, penalty, cancel, wallet, commissions, recovery | tests/test_providers.js, test_booking_snapptrip_live.js (simulator) |
+| Snapp Trip flights (sandbox code path) | ✅ search, price re-check, book, issue, inquiry, penalty, cancel, wallet, commissions, recovery; also on Neon (run 50764030012) | tests/test_providers.js, test_booking_snapptrip_live.js (simulator) |
 | Snapp Trip flights against the real sandbox | ❌ needs a Snapp Trip sandbox agency account (book/issue/cancel) | docs/PROVIDER-REQUIREMENTS.md |
 | Snapp Trip hotels | ❌ waiting for the official hotel Swagger + sandbox host; assisted hotels meanwhile | server/providers/hotel-port.js |
 | Customer booking screens for Snapp Trip | ⏳ next stage (bookings are OFF everywhere) | docs/ROADMAP.md |

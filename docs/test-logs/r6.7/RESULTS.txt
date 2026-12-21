@@ -12,3 +12,9 @@ test_booking_snapptrip_live: search hides supplier codes; quote per passenger mi
 Mutation checks: (1) price re-check disabled -> test FAILS; (2) authoritative failure release disabled -> test FAILS. Both restored.
 Regression: existing booking suites unchanged (domain 44, M2 93, live 36, live M2 38).
 Migration 0010 applied and rolled back on a scratch schema (rollback refuses while snapptrip_sandbox bookings exist).
+
+Neon (GitHub Actions, commit d671ecb):
+  run 50764030012 integration SUCCESS (test branch = copy of restored production data): TLS verified; migration 0010 applied;
+    existing rows/balances/ledger/checksums/audit chain unchanged before and after; 13 live suites passed incl. Snapp Trip booking.
+  run 50764030267 staging SUCCESS: 0010 applied to schema sandbox (data copy, unchanged) and sandbox_staging (app); both at 1-10.
+  Logs: neon-integration-run-50764030012.log, neon-staging-run-50764030267.log (no secrets).
