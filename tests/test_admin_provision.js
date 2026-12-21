@@ -42,3 +42,19 @@ test('non-interactive or command-line provisioning refused without exposing cred
   const r=spawnSync(process.execPath,[path.join(__dirname,'../tools/provision-admin.js'),'fixture-secret'],{encoding:'utf8'});
   assert.equal(r.status,1);assert.ok(!r.stdout.includes('fixture-secret'));assert.ok(!r.stderr.includes('fixture-secret'));
 });
+
+test('R6.8 staging database link: only the Neon staging direct host, never production or the pooler', () => {
+  const { checkStagingDbUrl } = require('../tools/provision-admin');
+  const ok = checkStagingDbUrl('postgresql://u:p@ep-proud-glade-bfd0dtd4.c-5.us-west-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require');
+  assert.match(ok, /sslmode=require/); assert.ok(!ok.includes('channel_binding'));
+  assert.match(checkStagingDbUrl('postgres://u:p@ep-proud-glade-bfd0dtd4.c-5.us-west-2.aws.neon.tech/neondb'), /sslmode=require/);
+  for (const bad of ['postgresql://u:p@ep-silent-surf-bf0uqfrv.c-5.us-west-2.aws.neon.tech/neondb', 'postgresql://u:p@ep-proud-glade-bfd0dtd4-pooler.c-5.us-west-2.aws.neon.tech/neondb',
+    'postgresql://u:p@dpg-x.oregon-postgres.render.com/miri', 'postgresql://ep-proud-glade-bfd0dtd4.c-5.us-west-2.aws.neon.tech/neondb', 'not a url'])
+    assert.throws(() => checkStagingDbUrl(bad));
+});
+test('R6.8 provision writes DATABASE_URL into the private file when given', async () => {
+  const os = require('node:os'), fs = require('node:fs/promises'), path = require('node:path'), { provision } = require('../tools/provision-admin');
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'prov-')), f = await provision('owner.staging', 'a-long-unique-pass-123', 'a-long-unique-pass-123', dir, 'postgresql://u:p@ep-proud-glade-bfd0dtd4.c-5.us-west-2.aws.neon.tech/neondb');
+  const t = await fs.readFile(f, 'utf8'); assert.match(t, /^DATABASE_URL=postgresql:\/\/u:p@ep-proud-glade-bfd0dtd4/m); assert.equal(t.trim().split('\n').length, 7);
+  await fs.rm(dir, { recursive: true, force: true });
+});
