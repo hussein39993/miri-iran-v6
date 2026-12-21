@@ -1,0 +1,18 @@
+TAP version 13
+# {"t":"2026-12-21T10:15:10.214Z","level":"info","msg":"Accounts ready (sandbox)","meta":{"schema":"sandbox_vp_0ee2c341a3db","rateLimiter":"memory"}}
+# {"t":"2026-12-21T10:15:11.088Z","level":"info","msg":"Accounts ready (sandbox)","meta":{"schema":"sandbox_vp_c5c518c69293","rateLimiter":"memory"}}
+# Subtest: VPN orders: wallet payment, idempotency, recovery, delivery, refunds and permissions on real PostgreSQL
+ok 1 - VPN orders: wallet payment, idempotency, recovery, delivery, refunds and permissions on real PostgreSQL
+  ---
+  duration_ms: 1366.639916
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1431.123408

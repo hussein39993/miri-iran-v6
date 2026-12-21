@@ -1,0 +1,53 @@
+TAP version 13
+# PASS Stage 3B migrations 0001-0004 apply on a fresh schema
+# PASS 0005_bookings applies from the 3C track (exactly 0005 + 0006, the 3C track since M2)
+# PASS 0005 is idempotent
+# PASS status: Stage 3B files unchanged (checksums), 3C has nothing pending
+# PASS constraint: a plain "created" booking is accepted
+# PASS constraint: mode "provider" (real provider) is refused by the database
+# PASS constraint: provider "charter724" is refused (blocked until officially verified)
+# PASS constraint: environment other than sandbox is refused
+# PASS constraint: currency other than IRT is refused
+# PASS constraint: total must equal fare + platform fee
+# PASS constraint: negative amounts are refused
+# PASS constraint: a "funds_held" booking without a wallet reservation is refused
+# PASS constraint: customer / wallet rows that own bookings cannot be deleted (RESTRICT)
+# PASS a held booking exists and the wallet shows the money reserved
+# PASS database refuses an illegal status jump (funds_held -> ticketed)
+# PASS application refuses an illegal compare-and-set before touching the database
+# PASS "ticketed" without a capture transaction is refused by the database (constraint)
+# PASS booking_events cannot be updated, deleted or truncated
+# PASS submit: success -> reserved, provider reference stored, money untouched (still reserved, not captured)
+# PASS events: created -> submit_started -> provider_reserved are recorded in order
+# PASS timeout: booking is provider_unknown, the hold now lasts about 30 days, the reservation is still active
+# PASS timeout: wallet balances did not change at all (funds never became available)
+# PASS the generic "release expired" job releases the ordinary expired hold (control) but NOT the unknown booking's money
+# PASS timeout: the provider received exactly one reserve call
+# PASS 20 parallel submits: exactly one provider call, one winner, no duplicate booking at the provider
+# PASS 10 parallel refunds of 100,000 on a 300,000 booking: exactly 3 succeed, 7 are refused, total = 300,000
+# PASS DATABASE backstop: two raw concurrent inserts of 200,000 (bypassing the application) -> exactly one commits, total never exceeds 300,000
+# PASS the same refund idempotency key returns the first refund and creates no second row
+# PASS refund arithmetic is enforced by the database (refund = gross - airline fee - platform fee)
+# PASS provider inbox: the same event delivered 20 times in parallel is stored once
+# PASS wallet ledger integrity still passes after all booking scenarios
+# PASS rollback refuses a non-sandbox schema name
+# PASS rollback refuses while unfinished bookings / active booking reservations exist
+# PASS rollback left customers, wallets and the whole ledger exactly as they were
+# PASS 0005 (and 0006) can be applied again after a full rollback
+# PASS no node-postgres deprecation / concurrent-query warning was raised
+# ALL 36 LIVE BOOKING CHECKS PASSED
+# Subtest: tests/live/test_booking_live.js
+ok 1 - tests/live/test_booking_live.js
+  ---
+  duration_ms: 415.716124
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 421.524042

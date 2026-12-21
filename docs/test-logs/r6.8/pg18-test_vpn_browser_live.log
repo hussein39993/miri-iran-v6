@@ -1,0 +1,17 @@
+TAP version 13
+# {"t":"2026-12-21T10:15:11.441Z","level":"info","msg":"Accounts ready (sandbox)","meta":{"schema":"sandbox_vb_57bed02d7b2d","rateLimiter":"memory"}}
+# Subtest: Chrome: customer buys a sandbox VPN test subscription from the wallet and opens its configuration
+ok 1 - Chrome: customer buys a sandbox VPN test subscription from the wallet and opens its configuration
+  ---
+  duration_ms: 2497.885266
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2568.855373

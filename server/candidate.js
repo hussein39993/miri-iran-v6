@@ -6,15 +6,8 @@ const { createApp } = require('./app');
 const { validAdminConfig } = require('../tools/provision-admin');
 const { createLogger } = require('./redact');
 const { createSandboxSearch } = require('../r532-preview/sandbox-search.cjs');
-if (process.env.CANDIDATE_CONFIRM_ISOLATED_DATABASE !== 'yes' || !process.env.DATABASE_URL || !/^sandbox_[a-z0-9_]{1,30}$/.test(process.env.DB_SCHEMA || '')) {
-  throw Error('Candidate requires an explicitly named isolated sandbox_<name> PostgreSQL schema.');
-}
-if (process.env.WALLET_ENV !== 'sandbox' || process.env.MAIL_MODE !== 'sandbox' ||
-    process.env.BOOKINGS_ENABLED !== 'false' || process.env.ALLOW_LIVE_TRANSACTIONS !== 'false' ||
-    process.env.DB_AUTO_MIGRATE !== 'false' || process.env.WALLET_ADMIN_MONEY_OPS !== 'false' ||
-    process.env.WALLET_SANDBOX_SELF_DEPOSIT !== 'false') {
-  throw Error('Candidate refuses live money, booking and implicit migrations; see docs/UNIFIED-CANDIDATE.md.');
-}
+const { candidateProblems } = require('./candidate-guard');   // R6.8: same rules as before + explicit staging test switch (see the file)
+{ const problems = candidateProblems(process.env); if (problems.length) throw Error('Candidate refuses live money, real providers and implicit migrations: ' + problems.join('; ') + '. See docs/UNIFIED-CANDIDATE.md.'); }
 if (!validAdminConfig(process.env))
   throw Error('Set a dedicated non-email administrator username, scrypt hash and secure session secret in staging secret storage.');
 const cfg = {...loadConfig(), host: '0.0.0.0', mode: 'demo', allowLiveTransactions: false };

@@ -39,8 +39,8 @@ function readiness(env) {
 
 class SnappTripFlightProvider extends ProviderPort {
   // send: injected HTTP sender ({method,url,headers,body,signal}) -> {status, body}; tests pass a local simulator, production code passes fetch.
-  constructor({ env = process.env, send, now = Date.now, offerTtlMs = 10 * 60000, cancelReasonId = 1, client } = {}) {
-    super();
+  constructor({ env = process.env, send, now = Date.now, offerTtlMs = 10 * 60000, cancelReasonId = 1, client, simulated = false } = {}) {
+    super(); this.simulated = !!simulated;
     this.now = now; this.offerTtlMs = offerTtlMs; this.cancelReasonId = cancelReasonId; this.offers = new Map();
     if (client) { this.client = client; this.ready = { ok: true, problems: [] }; return; }
     this.ready = readiness(env);
@@ -80,14 +80,15 @@ class SnappTripFlightProvider extends ProviderPort {
       this.offers.set(id, { at: this.now(), offer: o, mix, international, item });
       offers.push(item);
     }
-    return { outcome: 'success', offers, testMode: true };
+    if (this.simulated) for (const x of offers) x.simulated = true;
+    return { outcome: 'success', offers, testMode: true, simulated: this.simulated };
   }
   // ---------- quote: price + availability from the cached offer (Snapp Trip re-confirms the payable amount at book time) ----------
   async quote(offerId) {
     this._prune(); const c = this.offers.get(offerId);
     if (!c) return { outcome: 'failure', code: 'NOT_FOUND' };                // unknown or expired: the customer searches again
     const o = c.offer, total = tomanUp(o.fare.totalFare), n = c.item.passengerCount;
-    return { outcome: 'success', offerId, fictional: false, testMode: true, passengerCount: n, totalFareToman: total, farePerPassengerToman: Math.ceil(total / n),
+    return { outcome: 'success', offerId, fictional: this.simulated, simulated: this.simulated, testMode: true, passengerCount: n, totalFareToman: total, farePerPassengerToman: Math.ceil(total / n),
       departureAt: c.item.departureAt, international: c.international, cancellationRules: [],
       supplier: { name: 'snapptrip', currency: o.fare.currency, payableToman: tomanUp(o.fare.supplierPayable), commissionToman: tomanDown(o.fare.totalCommission), itineraryDigest: o.itineraryDigest } };
   }
@@ -164,7 +165,7 @@ class SnappTripFlightProvider extends ProviderPort {
     }
     return { outcome: 'success', cancelledPassengerIds: passengerIds, providerFeeToman: penalty, supplierRefundPending: true };
   }
-  status() { return { name: NAME, configured: !!this.client, problems: this.ready.problems, evidence: EVIDENCE, cachedOffers: this.offers.size }; }
+  status() { return { name: NAME, transport: this.simulated ? 'simulator' : 'snapptrip-sandbox', configured: !!this.client, problems: this.ready.problems, evidence: EVIDENCE, cachedOffers: this.offers.size }; }
 }
 // Our booking passenger (+ encrypted profile) -> Snapp Trip passenger. Passenger type follows the age rule of the vendored validator.
 function toSnappPassenger(p, international, departureDay) {

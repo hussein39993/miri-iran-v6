@@ -36,6 +36,7 @@ const store = {
   // only gives the reservation a LATER expiry; the money stays in the reserved bucket
   async extendReservation(c, reservationId, ms) { await c.query("UPDATE wallet_reservations SET expires_at = GREATEST(COALESCE(expires_at, now()), now() + ($2::bigint * interval '1 millisecond')), updated_at = now() WHERE id = $1 AND status = 'active'", [reservationId, ms]); },
   async listByStatus(c, statuses, olderThanMs, limit) { return (await c.query("SELECT " + COLS + " FROM flight_bookings WHERE status = ANY($1::text[]) AND updated_at <= now() - ($2::bigint * interval '1 millisecond') ORDER BY updated_at LIMIT $3", [statuses, olderThanMs, limit])).rows; },
+  async ticketNo(c, bookingId) { const r = await c.query("SELECT detail->>'ticketNo' AS t FROM booking_events WHERE booking_id = $1 AND kind = 'ticketed' ORDER BY id DESC LIMIT 1", [bookingId]); return r.rows[0] ? r.rows[0].t : null; },   // R6.8: shown to the customer
   async events(c, bookingId) { return (await c.query('SELECT at, kind, from_status, to_status, actor_type, detail FROM booking_events WHERE booking_id = $1 ORDER BY id', [bookingId])).rows; }
 };
 module.exports = { store };

@@ -17,7 +17,12 @@ const HOLD_UNKNOWN_MS = 30 * 24 * 3600 * 1000, RESERVED_HOLD_MS = 24 * 3600 * 10
 const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', bookingNo = () => 'BK-' + Array.from(crypto.randomBytes(8)).map(b => ALPHA[b % 32]).join('');
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
 
-function createBookingService({ db, store, ledgerRepo, ledgerCfg, provider, cfg, logger = {}, now = () => new Date(), providerTimeoutMs = 15000 }) {
+function createBookingService({ db, store, ledgerRepo, ledgerCfg, provider, cfg, logger = {}, now = () => new Date(), providerTimeoutMs = 15000, settings = null }) {
+  // R6.8: the commission (platform fee) policy comes from the owner's admin setting when present, else from the environment.
+  async function policyNow() {
+    if (!settings) return { fee: cfg.feePolicy, refundable: cfg.refundablePlatformFee };
+    const p = await settings.feePolicy(); return { fee: p.type === 'fixed' ? { type: 'fixed', toman: p.toman } : p.type === 'percent' ? { type: 'percent', bps: p.bps } : { type: 'none' }, refundable: p.refundable !== false };
+  }
   const cipher = createPiiCipher(cfg.piiKey), log = (l, m, x) => { try { if (logger[l]) logger[l](m, x); } catch (_) { /* never break on logging */ } };
   // the ledger service, bound to an OPEN transaction: its operations join our transaction instead of starting their own
   const ledgerIn = c => createLedgerService({ db: { tx: fn => fn(c), query: (...a) => c.query(...a) }, repo: ledgerRepo, cfg: ledgerCfg, logger, now });
@@ -33,7 +38,7 @@ function createBookingService({ db, store, ledgerRepo, ledgerCfg, provider, cfg,
     passengers: (ps || []).map(p => ({ id: p.id, firstName: p.first_name, lastName: p.last_name, document: mask(p.document_last3), fareToman: Number(p.fare_toman), cancelled: !!p.cancelled_at }))
   });
   const owned = async (c, customerId, no) => { if (typeof no !== 'string' || !/^BK-[A-Z2-9]{8}$/.test(no)) throw new AppError(404, 'NOT_FOUND', 'Booking not found.'); const b = await store.byNoForCustomer(c, customerId, no); if (!b) throw new AppError(404, 'NOT_FOUND', 'Booking not found.'); return b; };   // another customer's booking looks exactly like a missing one
-  const fullView = async (c, b) => view(b, await store.passengers(c, b.id));
+  const fullView = async (c, b) => { const v = view(b, await store.passengers(c, b.id)); if (['ticketed', 'partially_cancelled', 'cancelled', 'completed'].includes(b.status)) v.ticketNo = typeof store.ticketNo === 'function' ? await store.ticketNo(c, b.id) : null; if ((b.price_snapshot || {}).simulated) v.simulated = true; return v; };
 
   // A provider that prices a whole passenger mix (Snapp Trip) gives totalFareToman; others give a fare per passenger.
   const fareOf = (q, n) => Number.isSafeInteger(q.totalFareToman) && q.totalFareToman > 0 ? q.totalFareToman : q.farePerPassengerToman * n;
@@ -49,10 +54,10 @@ function createBookingService({ db, store, ledgerRepo, ledgerCfg, provider, cfg,
   async function quote(customerId, { offerId, passengerCount }) {
     const q = await getQuote(offerId);
     if (Number.isInteger(q.passengerCount) && q.passengerCount !== passengerCount) throw new AppError(409, 'PASSENGER_COUNT_MISMATCH', 'This offer was priced for ' + q.passengerCount + ' passenger(s). Search again with the right number of passengers.', { passengerCount: q.passengerCount });
-    const fare = fareOf(q, passengerCount), fee = F.platformFee(cfg.feePolicy, fare);
+    const pol = await policyNow(), fare = fareOf(q, passengerCount), fee = F.platformFee(pol.fee, fare);
     const available = await db.tx(async c => { const w = await ledgerRepo.getWalletByCustomerId(c, customerId); return w ? w.available : 0; });
     return { offerId, fictional: !!q.fictional, testMode: !!q.testMode, provider: provider.name, passengerCount, farePerPassengerToman: q.farePerPassengerToman, fareToman: fare, platformFeeToman: fee, totalToman: fare + fee, currency: 'IRT', departureAt: q.departureAt || null,
-      cancellationRules: q.cancellationRules || [], refundPolicy: F.policyCode(cfg.refundablePlatformFee), sufficientFunds: available >= fare + fee, availableToman: available, holdSeconds: cfg.holdSeconds };
+      cancellationRules: q.cancellationRules || [], refundPolicy: F.policyCode(pol.refundable), sufficientFunds: available >= fare + fee, availableToman: available, holdSeconds: cfg.holdSeconds };
   }
   // ---------- create: balance check + reserve + booking + passengers + audit in ONE transaction ----------
   async function createBooking({ customerId, idemKey, body, ctx = {} }) {
@@ -62,8 +67,9 @@ function createBookingService({ db, store, ledgerRepo, ledgerCfg, provider, cfg,
     const req = V.createBody(body, { cfg, quote: q, nowMs: now().getTime(), profile: profileRule() });
     const fare = fareOf(q, req.passengers.length), pc = F.priceCheck(req.expectedFareToman, fare, req.confirmedFareToman);
     if (!pc.ok) throw new AppError(409, 'PRICE_INCREASED', 'The price went up. Confirm the new price to continue.', { newFareToman: fare, increaseToman: pc.increaseToman });
-    if (req.refundPolicy !== F.policyCode(cfg.refundablePlatformFee)) throw new AppError(409, 'REFUND_POLICY_CHANGED', 'The refund policy changed. Review it and confirm again.', { refundPolicy: F.policyCode(cfg.refundablePlatformFee) });
-    const fee = F.platformFee(cfg.feePolicy, fare), total = fare + fee, reqKey = 'bk-' + sha(customerId + '|' + idemKey).slice(0, 40);
+    const pol = await policyNow();
+    if (req.refundPolicy !== F.policyCode(pol.refundable)) throw new AppError(409, 'REFUND_POLICY_CHANGED', 'The refund policy changed. Review it and confirm again.', { refundPolicy: F.policyCode(pol.refundable) });
+    const fee = F.platformFee(pol.fee, fare), total = fare + fee, reqKey = 'bk-' + sha(customerId + '|' + idemKey).slice(0, 40);
     const hash = crypto.createHmac('sha256', Buffer.from(cfg.piiKey, 'hex')).update(stable(['create', req.offerId, req.refundPolicy, req.passengers])).digest('hex');
     const attempt = () => db.tx(async c => {
       const ex = await store.byRequestKey(c, reqKey);
@@ -74,8 +80,8 @@ function createBookingService({ db, store, ledgerRepo, ledgerCfg, provider, cfg,
       const w = await ledgerRepo.lockWallet(c, w0.id); if (!w) throw new AppError(404, 'WALLET_NOT_FOUND', 'Wallet not found.');
       const id = crypto.randomUUID(), no = bookingNo();
       let b = await store.insertBooking(c, { id, bookingNo: no, customerId, walletId: w.id, status: 'created', mode: cfg.mode, fareToman: fare, platformFeeToman: fee, totalToman: total, provider: cfg.mode,
-        priceSnapshot: { requestHash: hash, offerId: req.offerId, farePerPassengerToman: q.farePerPassengerToman, departureAt: q.departureAt || null, international: q.international !== false, cancellationRules: q.cancellationRules || [], fictional: !!q.fictional, quotedAt: now().toISOString(), ...(q.supplier ? { supplier: q.supplier, passengerCount: q.passengerCount } : {}) },
-        feePolicy: { ...cfg.feePolicy, refundablePlatformFee: cfg.refundablePlatformFee }, providerRequestKey: reqKey });
+        priceSnapshot: { requestHash: hash, offerId: req.offerId, farePerPassengerToman: q.farePerPassengerToman, departureAt: q.departureAt || null, international: q.international !== false, cancellationRules: q.cancellationRules || [], fictional: !!q.fictional, ...(q.simulated ? { simulated: true } : {}), quotedAt: now().toISOString(), ...(q.supplier ? { supplier: q.supplier, passengerCount: q.passengerCount } : {}) },
+        feePolicy: { ...pol.fee, refundablePlatformFee: pol.refundable }, providerRequestKey: reqKey });
       await ev(c, b, 'created', null, 'created', { type: 'customer', id: customerId });
       const r = await L.reserve({ actor: SYS, ctx, idemKey: 'bk:' + no + ':reserve', target: { customerId }, amount: total, reference: { type: 'booking', id: no }, description: 'Flight booking ' + no, expiresInSec: cfg.holdSeconds });   // INSUFFICIENT_FUNDS aborts everything
       b = await store.setStatus(c, id, 'funds_held', { reservation_id: r.reservation.id, hold_expires_at: new Date(now().getTime() + cfg.holdSeconds * 1000) });

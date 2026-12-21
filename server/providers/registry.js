@@ -19,21 +19,33 @@ const FLIGHT_MODES = Object.freeze({
 function modeProblems(mode, env) {
   if (EXCLUDED[mode]) return [mode + ' is excluded: ' + EXCLUDED[mode].reason];
   if (!FLIGHT_MODES[mode]) return ['BOOKING_MODE must be one of: ' + Object.keys(FLIGHT_MODES).join(', ') + ' (no real-provider mode exists)'];
-  if (mode === 'snapptrip_sandbox') return snappReadiness(env).problems;
+  if (mode === 'snapptrip_sandbox') {
+    if (isSimulator(env)) return env.WALLET_ENV === 'sandbox' ? [] : ['SNAPPTRIP_TRANSPORT=simulator needs WALLET_ENV=sandbox'];
+    return snappReadiness(env).problems;
+  }
   return [];
 }
+// R6.8 staging demo: the Snapp Trip provider code path with the local simulator as transport (fictional offers, labelled), until a
+// Snapp Trip sandbox agency account exists. Refused unless the wallet is in sandbox mode.
+const isSimulator = env => String(env.SNAPPTRIP_TRANSPORT || '').toLowerCase() === 'simulator';
 function createFlightProvider(cfg, deps = {}) {
-  if (cfg.mode === 'snapptrip_sandbox') return deps.snappFlight || new SnappTripFlightProvider({ env: deps.env || process.env, send: deps.send, now: deps.now });
+  const env = deps.env || process.env;
+  if (cfg.mode === 'snapptrip_sandbox' && !deps.snappFlight && isSimulator(env)) {
+    if (env.WALLET_ENV !== 'sandbox') throw Error('SNAPPTRIP_TRANSPORT=simulator needs WALLET_ENV=sandbox');
+    const { createSnappSim, SIM_ENV } = require('./snapptrip-sim'), sim = createSnappSim();
+    return new SnappTripFlightProvider({ env: SIM_ENV, send: sim.send, now: deps.now, simulated: true });
+  }
+  if (cfg.mode === 'snapptrip_sandbox') return deps.snappFlight || new SnappTripFlightProvider({ env, send: deps.send, now: deps.now });
   return new MockProvider({ assisted: cfg.mode === 'assisted' });
 }
 // Read-only status for the admin panel and docs. Never contains keys, URLs with secrets or customer data.
 function providerCatalogue(env = process.env, bookingMode) {
-  const snapp = snappReadiness(env);
+  const snapp = isSimulator(env) ? { ok: true, problems: [] } : snappReadiness(env);
   return {
     decision: DECISION,
     bookingMode: bookingMode || null,
     flight: [
-      { id: 'snapptrip', role: 'primary', environment: 'sandbox', ready: snapp.ok, problems: snapp.problems, operations: SNAPP_EVIDENCE,
+      { id: 'snapptrip', role: 'primary', environment: isSimulator(env) ? 'simulator (fictional offers, staging demo)' : 'sandbox', ready: snapp.ok, problems: snapp.problems, operations: SNAPP_EVIDENCE,
         services: ['domestic flights', 'international flights'], realBookings: false },
       { id: 'mock', role: 'testing', environment: 'sandbox', ready: true, realBookings: false },
       { id: 'assisted', role: 'fallback (operator)', environment: 'sandbox', ready: true, realBookings: false },

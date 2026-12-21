@@ -23,7 +23,8 @@ const { createVpnHandler } = require('./vpn/handler');
 const { MockVpnProvider } = require('./vpn/provider');
 const { loadLedgerConfig } = require('./ledger/config');
 const { createOperatorResolver } = require('./booking/operator');
-const { providerCatalogue } = require('./providers/registry'); // R6.7 provider decision + status (no secrets) // R6.4 D5 operator resolution of stuck bookings
+const { providerCatalogue } = require('./providers/registry');
+const { createSettings } = require('./settings'); const { loadBookingConfig } = require('./booking/config');   // R6.8 commissions // R6.7 provider decision + status (no secrets) // R6.4 D5 operator resolution of stuck bookings
 const { createHotelService } = require('./hotels/service'); // R6.6 hotel catalogue + assisted requests, customer notifications
 const { createHotelHandler } = require('./hotels/handler');
 const BUILD = '2026-11-28-wallet-3b-part1'; // shown by /api/health so you can confirm which version Render is running
@@ -52,13 +53,16 @@ function createApp(cfg, deps = {}) {
   const envV = deps.env || process.env, vpnMode = envV.VPN_ORDERS_MODE === 'sandbox' && (envV.WALLET_ENV || 'sandbox') === 'sandbox' ? 'sandbox' : 'off';
   let vpnSvc = null; const vpn = () => { if (!vpnSvc && accounts.db && pepperOk) vpnSvc = deps.vpnService || createVpnService({ db: dbProxy, ledgerRepo, ledgerCfg: loadLedgerConfig(envV), provider: deps.vpnProvider || new MockVpnProvider(), pepper: accounts.cfg.pepper, mode: vpnMode, logger }); return vpnSvc; };
   const vpnApi = staff ? createVpnHandler({ vpn, accounts, staff, adminAuth: wallet.auth }) : null;
-  const bookings = deps.bookingHandler || createBookingHandler({ logger, accounts, ...(deps.bookingOptions || {}) });
+  // R6.8 owner-managed commission policy (DB setting, env fallback); shared by bookings and the admin API
+  const bookingEnv = (deps.bookingOptions && deps.bookingOptions.env) || deps.env || process.env, bcfg = loadBookingConfig(bookingEnv);
+  const settings = createSettings({ db: dbProxy, envPolicy: bcfg.feePolicy, envRefundable: bcfg.refundablePlatformFee });
+  const bookings = deps.bookingHandler || createBookingHandler({ logger, accounts, settings, ...(deps.bookingOptions || {}) });
   const ledger = deps.ledgerHandler || createLedgerHandler({ logger, accounts, adminAuth: wallet.auth, ...(deps.ledgerOptions || {}) });
   const ops = candidate ? createOpsHandler({ accounts, adminAuth: wallet.auth, liveReady, c724, sandbox: deps.sandboxSearch, env: deps.env || process.env, authorize: staff ? (req, perm) => staff.authorize(req, perm) : null }) : null;
   let opRes = null; const operator = () => { if (!opRes && accounts.db) opRes = createOperatorResolver({ db: dbProxy, ledgerRepo, ledgerCfg: loadLedgerConfig(envV) }); return opRes; };
   let hotelSvc = null; const hotels = () => { if (!hotelSvc && accounts.db) hotelSvc = createHotelService({ db: dbProxy }); return hotelSvc; };
   const hotelApi = staff ? createHotelHandler({ hotels, accounts, staff }) : null;
-  const staffApi = staff ? createStaffHandler({ staff, accounts, adminAuth: wallet.auth, env: deps.env || process.env, operator, hotels,
+  const staffApi = staff ? createStaffHandler({ staff, accounts, adminAuth: wallet.auth, env: deps.env || process.env, operator, hotels, settings,
     providers: () => ({ ...providerCatalogue(deps.env || process.env, (deps.env || process.env).BOOKING_MODE || 'mock'), snappTripTestSearchConfigured: !!(deps.sandboxSearch && deps.sandboxSearch.configured), vpn: { provider: null, salesEnabled: false } }) }) : null;   // R6.7: Snapp Trip primary, Charter724 excluded
   const isAdminPath = u => /^\/(admin(\/|$|\?)|api\/admin\/)/.test(u); // admin is same-origin only: it never gets CORS headers
   // Behind Render's proxy every visitor shares the proxy's IP, so the rate limit would be shared by ALL visitors. On Render (or TRUST_PROXY=true) use the visitor IP from X-Forwarded-For.

@@ -3,7 +3,7 @@
 // Every staff permission must be inside the role's ceiling; the server checks this on create, on update and on every request.
 const ALL = ['customers.read', 'customers.manage', 'bookings.read', 'bookings.manage', 'wallets.read', 'vpn.manage', 'providers.read',
   'reports.read', 'audit.read', 'notifications.read', 'system.read', 'hotels.manage'];
-const OWNER_ONLY = ['staff.manage', 'wallets.manage', 'rates.manage', 'sessions.revoke_owner'];   // never grantable to staff
+const OWNER_ONLY = ['staff.manage', 'wallets.manage', 'rates.manage', 'sessions.revoke_owner', 'commissions.manage'];   // R6.8 commissions: owner only   // never grantable to staff
 const CEILING = {
   admin: ALL,
   employee: ['customers.read', 'bookings.read', 'bookings.manage', 'wallets.read', 'vpn.manage', 'reports.read', 'notifications.read', 'hotels.manage'],

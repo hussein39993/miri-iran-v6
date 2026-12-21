@@ -33,7 +33,7 @@ function createBookingHandler(o = {}) {
     const st = accounts && accounts.state ? accounts.state.status : 'disabled';
     if (st === 'disabled') throw new AppError(503, 'ACCOUNTS_NOT_CONFIGURED', 'Customer accounts are not configured on the server yet.');
     if (st !== 'ready') throw new AppError(503, 'BOOKINGS_STARTING', 'The server is getting ready. Please try again in a moment.');
-    if (!service) service = createBookingService({ db: accounts.db, store, ledgerRepo, ledgerCfg: lcfg, provider: provider(), cfg, logger });
+    if (!service) service = createBookingService({ db: accounts.db, store, ledgerRepo, ledgerCfg: lcfg, provider: provider(), cfg, logger, settings: o.settings || null });
     if (!limiter) limiter = createLimiter({ redis: createRedis(env, o.fetchImpl), pepper: pepper(), logger });
     return service;
   }

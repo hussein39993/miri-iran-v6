@@ -1,0 +1,34 @@
+[local-chrome] browser tests will use /usr/bin/google-chrome
+Miri Iran V6 - Stage 3B Part 2 - test run
+Started: 2026-12-21T10:13:46.047Z
+Node v22.23.5 on linux 6.18.44-fc-v3140
+
+PASSED   01-accounts                    exit 0  1.4 s  | ALL 91 MOCKED ACCOUNT TESTS PASSED (SQL not executed: see tests/live)
+PASSED   02-airport-combobox            exit 0  9.4 s  | 43 passed, 0 failed (Chromium 158.0.8127.107, local mock API)
+PASSED   03-wallet-ledger               exit 0  0.1 s  | ALL 131 MOCKED WALLET LEDGER TESTS PASSED (SQL not executed: see tests/live)
+PASSED   04-wallet-http                 exit 0  0.9 s  | ALL 113 WALLET HTTP / AUTHORIZATION TESTS PASSED (SQL not executed: see tests/live)
+PASSED   05-wallet-migrations           exit 0  0.0 s  | ALL 55 MIGRATION / ROLLBACK TESTS PASSED (SQL not executed on PostgreSQL: see tests/live)
+PASSED   06-wallet-ui-core-static       exit 0  0.1 s  | ALL 129 WALLET UI CORE + STATIC SAFETY TESTS PASSED
+PASSED   07-wallet-i18n                 exit 0  0.0 s  | ALL 2939 TRANSLATION CHECKS PASSED
+PASSED   08-preservation                exit 0  0.0 s  | ALL 157 PRESERVATION CHECKS PASSED (123 Part 1 files compared; 17 documented modifications)
+PASSED   09-wallet-ui-browser           exit 0  36.8 s  | 25 tests passed, 0 failed; 280 assertions (Chromium 158.0.8127.107, real backend code + in-memory DB emulation, SQL not executed)
+PASSED   10-wallet-admin-browser        exit 0  15.8 s  | 17 tests passed, 0 failed; 116 assertions (Chromium 158.0.8127.107, real backend code + in-memory DB emulation, SQL not executed)
+PASSED   11-legacy-regression-browser   exit 0  5.5 s  | [recharge] catalog failed: IranSupplierAdapter NOT_INTEGRATED
+PASSED   12-fix-stage3b-regression      exit 0  0.0 s  | ALL 21 STAGE 3B FIX REGRESSION TESTS PASSED (MOCKED: no PostgreSQL contacted; see tests/live)
+PASSED   13-local-chrome-config         exit 0  0.2 s  | ALL 14 LOCAL-CHROME CONFIG TESTS PASSED (MOCKED)
+PASSED   14-stage3b-polish              exit 0  0.0 s  | ALL 19 STAGE 3B POLISH TESTS PASSED (MOCKED, no browser)
+PASSED   15-stage3c-booking-domain      exit 0  0.1 s  | ALL 44 BOOKING DOMAIN TESTS PASSED (MOCKED: no PostgreSQL, no network; see tests/live/test_booking_live.js)
+PASSED   16-stage3c-m2-booking-service  exit 0  0.1 s  | ALL 93 BOOKING M2 TESTS PASSED (MOCKED: no PostgreSQL, no network; real SQL: tests/live/test_booking_m2_live.js NOT RUN by the author)
+PASSED   17-unified-login               exit 0  2.1 s  | # duration_ms 1839.270049
+PASSED   18-admin-provision             exit 0  0.3 s  | # duration_ms 301.799634
+PASSED   19-client-ip-security          exit 0  0.3 s  | ok 4 - admin lockout cannot be bypassed by rotating a fake first X-Forwarded-For entry
+PASSED   20-rates-confirmation          exit 0  0.2 s  | # duration_ms 216.783796
+PASSED   21-allowlist-enforcement       exit 0  0.1 s  | # duration_ms 103.654898
+PASSED   22-db-backup                   exit 0  0.6 s  | # duration_ms 549.641449
+PASSED   23-staff-access-unit           exit 0  0.1 s  | # duration_ms 51.60667
+PASSED   24-providers-snapptrip         exit 0  0.1 s  | # duration_ms 65.909408
+PASSED   25-candidate-guard             exit 0  0.1 s  | # duration_ms 40.735415
+
+ALL SUITES PASSED
+Finished: 2026-12-21T10:15:00.762Z
+NOT RUN HERE: tests/live/* (they need a real PostgreSQL: npm.cmd run test:live, test:wallet-live, test:booking-live, test:booking-m2-live); legacy suites tests/test*.js of the Part 0 repo (missing from the uploaded ZIP).

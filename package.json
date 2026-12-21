@@ -54,6 +54,7 @@
     "test:hotels-live": "node --test tests/live/test_hotels_live.js",
     "test:providers": "node --test tests/test_providers.js",
     "test:snapptrip-live": "node --test tests/live/test_booking_snapptrip_live.js",
+    "test:e2e-browser-live": "node --test tests/live/test_platform_e2e_browser_live.js",
     "test:hotels-browser-live": "node --test tests/live/test_hotels_browser_live.js",
     "test:vpn-browser-live": "node --test tests/live/test_vpn_browser_live.js",
     "vpn:recover": "node tools/vpn-recover.js",

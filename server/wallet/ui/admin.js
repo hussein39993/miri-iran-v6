@@ -117,7 +117,7 @@
   let ME = null; const can = p => !!(ME && ME.permissions && ME.permissions.includes(p));
   const ROLE_AR = { super_admin: 'المدير الرئيسي', admin: 'مدير', employee: 'موظف', agent: 'وكيل' };
   const PERM_AR = { 'customers.read': 'عرض العملاء', 'customers.manage': 'تغيير حالة العملاء', 'bookings.read': 'عرض الحجوزات', 'bookings.manage': 'إدارة الحجوزات', 'wallets.read': 'عرض مجاميع المحافظ',
-    'vpn.manage': 'أسعار VPN', 'providers.read': 'حالة المزودين', 'reports.read': 'التقارير', 'audit.read': 'سجل العمليات', 'notifications.read': 'الإشعارات', 'system.read': 'حالة النظام', 'hotels.manage': 'الفنادق وطلباتها' };
+    'vpn.manage': 'أسعار VPN', 'providers.read': 'حالة المزودين', 'reports.read': 'التقارير', 'audit.read': 'سجل العمليات', 'notifications.read': 'الإشعارات', 'system.read': 'حالة النظام', 'hotels.manage': 'الفنادق وطلباتها', 'commissions.manage': 'تعديل العمولات' };
   const table = (cols, rows) => { const t = h('table', null, h('tr', null, cols.map(c => h('th', null, c[0])))); rows.forEach(r => t.append(h('tr', null, cols.map(c => h('td', null, String(c[1](r) == null ? '—' : c[1](r))))))); return t; };
   function simpleCard(title, path, render) {
     const body = h('div'), reload = h('button', { type: 'button', class: 'ghost' }, 'تحديث');
@@ -172,6 +172,28 @@
         ['العمليات', r => r.operations ? Object.entries(r.operations).map(([op, ev]) => op + ': ' + (EV_AR[ev] || ev)).join(' · ') : '—'],
         ['ما ينقص', r => (r.problems || []).join(' · ') || '—']], j[k]))),
     j.excluded ? h('div', null, h('h3', null, 'مستبعد من الخطة'), ...Object.entries(j.excluded).map(([n, v]) => h('p', { class: 'muted' }, n + ' — ' + v.decision + ': ' + v.reason))) : null));
+  // R6.8 commission (platform fee) policy: everyone with reports.read sees it; only the owner changes it (confirmed, audited, with history).
+  function commissionCard() {
+    const msg = h('p', { role: 'status' }), cur = h('div'), hist = h('div'), owner = can('commissions.manage');
+    const type = h('select', { id: 'cm_type' }, h('option', { value: 'none' }, 'بدون عمولة'), h('option', { value: 'percent' }, 'نسبة مئوية'), h('option', { value: 'fixed' }, 'مبلغ ثابت (تومان)'));
+    const val = h('input', { id: 'cm_value', type: 'number', min: '0', inputmode: 'decimal' }), refund = h('select', { id: 'cm_refund' }, h('option', { value: 'true' }, 'تُعاد عند الإلغاء'), h('option', { value: 'false' }, 'لا تُعاد عند الإلغاء'));
+    const save = h('button', { type: 'button', 'data-commission-save': '' }, 'حفظ العمولة');
+    const show = p => cur.replaceChildren(h('p', null, 'العمولة الحالية: ' + (p.type === 'none' ? 'بدون' : p.type === 'percent' ? (p.bps / 100) + '%' : p.toman + ' تومان') + ' · ' + (p.refundable ? 'تُعاد عند الإلغاء' : 'لا تُعاد') + ' · المصدر: ' + (p.source === 'admin' ? 'لوحة الإدارة (' + (p.updatedBy || '') + ')' : 'إعدادات الخادم')));
+    async function load() {
+      const r = await api('settings/commission'); if (r.status === 401) return loginView('انتهت الجلسة.'); if (!r.ok) { cur.replaceChildren(h('p', { class: 'err' }, errText(r.j))); return; }
+      const p = r.j.policy; show(p); type.value = p.type; val.value = p.type === 'percent' ? String(p.bps / 100) : p.type === 'fixed' ? String(p.toman) : ''; refund.value = String(p.refundable !== false);
+      const hr = await api('settings/commission/history'); if (hr.ok) hist.replaceChildren(hr.j.history.length ? table([['التاريخ', x => fmtDate(x.changed_at)], ['بواسطة', x => x.changed_by], ['قبل', x => JSON.stringify(x.before)], ['بعد', x => JSON.stringify(x.after)]], hr.j.history) : h('p', { class: 'muted' }, 'لا تغييرات بعد.'));
+    }
+    save.onclick = async () => {
+      const t = type.value, n = Number(val.value), body = { type: t, refundable: refund.value === 'true' };
+      if (t === 'percent') body.bps = Math.round(n * 100); if (t === 'fixed') body.toman = Math.round(n);
+      if (!confirm('تطبيق العمولة الجديدة على الحجوزات الجديدة فقط؟')) return;
+      const r = await api('settings/commission', body); msg.className = r.ok ? 'banner good' : 'banner bad'; msg.textContent = r.ok ? 'تم حفظ العمولة. تُطبّق على الحجوزات الجديدة.' : errText(r.j); if (r.ok) load();
+    };
+    load();
+    return h('section', { class: 'card', 'data-commission-card': '' }, h('h2', null, 'العمولات (رسوم المنصة على الحجوزات)'), h('p', { class: 'help' }, 'تُضاف إلى سعر التذكرة وتُحفظ مع كل حجز. الحجوزات السابقة لا تتغير. عمولة المزوّد للوكالة تظهر في التقارير.'), msg, cur,
+      owner ? h('div', { class: 'grid' }, type, val, refund) : h('p', { class: 'muted' }, 'التعديل للمالك فقط.'), owner ? save : null, h('h3', null, 'سجل التغييرات'), hist);
+  }
   const reportsCard = () => simpleCard('التقارير', 'reports/summary', j => h('div', null, h('h3', null, 'العملاء حسب الحالة'), table([['الحالة', r => ST[r.status] || r.status], ['العدد', r => r.n]], j.customers),
     h('h3', null, 'الحجوزات حسب الحالة'), j.bookings.length ? table([['الحالة', r => r.status], ['العدد', r => r.n], ['المجموع (تومان)', r => r.total_toman]], j.bookings) : h('p', { class: 'muted' }, 'لا توجد حجوزات.'),
     j.commissions && j.commissions.length ? h('div', null, h('h3', null, 'العمولات (حجوزات مُصدَرة)'), table([['المزوّد', r => r.provider], ['الحجوزات', r => r.bookings], ['قيمة التذاكر (تومان)', r => r.fare_toman], ['رسوم المنصة (تومان)', r => r.platform_fee_toman], ['عمولة المزوّد للوكالة (تومان)', r => r.supplier_commission_toman]], j.commissions)) : null,
@@ -293,7 +315,7 @@
   }
   const logoutBtn = () => { const b = h('button', { type: 'button', class: 'ghost' }, 'تسجيل الخروج'); b.onclick = async () => { await api('session/logout', {}); location.assign('/#/profile'); }; return b; };
   // Owner extras shown under the existing rates screens; staff get only the cards their permissions allow.
-  const centralCards = () => [can('staff.manage') ? staffCard() : null, can('bookings.read') ? bookingsCard() : null, can('vpn.manage') ? vpnOrdersCard() : null, can('hotels.manage') ? hotelsCard() : null, can('providers.read') ? providersCard() : null, can('reports.read') ? reportsCard() : null,
+  const centralCards = () => [can('staff.manage') ? staffCard() : null, can('bookings.read') ? bookingsCard() : null, can('vpn.manage') ? vpnOrdersCard() : null, can('hotels.manage') ? hotelsCard() : null, can('providers.read') ? providersCard() : null, can('reports.read') ? commissionCard() : null, can('reports.read') ? reportsCard() : null,
     can('audit.read') ? auditCard() : null, can('notifications.read') ? notificationsCard() : null, can('system.read') ? systemCard() : null, securityCard()].filter(Boolean);
   function staffView() {
     app.replaceChildren(...[h('div', { class: 'row' }, h('h1', null, 'لوحة الإدارة المركزية — Miri Iran'), h('div', null, h('span', { class: 'muted' }, (ME.displayName || ME.user) + ' · ' + (ROLE_AR[ME.role] || ME.role) + ' '), logoutBtn())),

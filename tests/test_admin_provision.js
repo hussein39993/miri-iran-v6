@@ -55,6 +55,6 @@ test('R6.8 staging database link: only the Neon staging direct host, never produ
 test('R6.8 provision writes DATABASE_URL into the private file when given', async () => {
   const os = require('node:os'), fs = require('node:fs/promises'), path = require('node:path'), { provision } = require('../tools/provision-admin');
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'prov-')), f = await provision('owner.staging', 'a-long-unique-pass-123', 'a-long-unique-pass-123', dir, 'postgresql://u:p@ep-proud-glade-bfd0dtd4.c-5.us-west-2.aws.neon.tech/neondb');
-  const t = await fs.readFile(f, 'utf8'); assert.match(t, /^DATABASE_URL=postgresql:\/\/u:p@ep-proud-glade-bfd0dtd4/m); assert.equal(t.trim().split('\n').length, 7);
+  const t = await fs.readFile(f, 'utf8'); assert.match(t, /^DATABASE_URL=postgresql:\/\/u:p@ep-proud-glade-bfd0dtd4/m); assert.equal(t.trim().split('\n').length, 8); assert.match(t, /^BOOKING_PII_KEY=[0-9a-f]{64}$/m);
   await fs.rm(dir, { recursive: true, force: true });
 });

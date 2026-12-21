@@ -11,9 +11,10 @@ const ROUTES = new Set(['/api/admin/me', '/api/admin/session/logout', '/api/admi
   '/api/admin/staff/reset-credentials', '/api/admin/staff/revoke-sessions', '/api/admin/customers', '/api/admin/customers/status', '/api/admin/bookings',
   '/api/admin/reports/summary', '/api/admin/system', '/api/admin/audit', '/api/admin/notifications', '/api/admin/providers', '/api/admin/permissions',
   '/api/admin/bookings/detail', '/api/admin/bookings/resolve',
+  '/api/admin/settings/commission', '/api/admin/settings/commission/history',
   '/api/admin/hotels', '/api/admin/hotels/save', '/api/admin/hotels/room', '/api/admin/hotels/requests', '/api/admin/hotels/requests/status']);
 
-function createStaffHandler({ staff, accounts, adminAuth, env = process.env, providers = () => ({}), operator = () => null, hotels = () => null }) {
+function createStaffHandler({ staff, accounts, adminAuth, env = process.env, providers = () => ({}), operator = () => null, hotels = () => null, settings = null }) {
   const db = () => { if (accounts.state.status !== 'ready') throw new AppError(503, 'DATABASE_UNAVAILABLE', 'Database unavailable.'); return accounts.db; };
   const need = (req, m) => { if (req.method !== m) throw new AppError(405, 'METHOD_NOT_ALLOWED', 'Use ' + m + '.'); };
   const obj = b => { if (!b || typeof b !== 'object' || Array.isArray(b)) throw new AppError(400, 'INVALID_JSON', 'Expected a JSON object.'); return b; };
@@ -74,6 +75,13 @@ function createStaffHandler({ staff, accounts, adminAuth, env = process.env, pro
       if (p === '/api/admin/hotels/room') return send(await hs.upsertRoom(w, b, c));
       return send(await hs.setStatus(w, b, c));
     }
+    if (p === '/api/admin/settings/commission') {   // R6.8: read = reports.read; change = owner only (commissions.manage), audited
+      if (!settings) throw new AppError(503, 'SETTINGS_UNAVAILABLE', 'Settings are not available.');
+      if (req.method === 'GET') { await staff.authorize(req, 'reports.read'); return send({ policy: await settings.feePolicy(true) }); }
+      need(req, 'POST'); const w = await staff.authorize(req, 'commissions.manage');
+      return send({ policy: await settings.setFeePolicy(w.actorId || w.user || 'owner', obj(await ctx.readJson(req)), { ipHash: staff.ipHash(ctx.ip) }) });
+    }
+    if (p === '/api/admin/settings/commission/history') { need(req, 'GET'); await staff.authorize(req, 'reports.read'); if (!settings) throw new AppError(503, 'SETTINGS_UNAVAILABLE', 'Settings are not available.'); return send({ history: await settings.history(limitOf(u, 30)) }); }
     if (p === '/api/admin/reports/summary') {
       need(req, 'GET'); const w = await staff.authorize(req, 'reports.read');
       const out = { generatedAt: new Date().toISOString(), customers: (await d.query('SELECT status, count(*)::int AS n FROM customers GROUP BY status ORDER BY status')).rows };
