@@ -49,6 +49,18 @@ reviewed change, because the file is pinned by the preservation guard.
 Neon requires TLS. `pool.js` uses `ssl: 'auto'`, which enables TLS for non-local hosts. Keep `sslmode=require` in the URL that Neon gives.
 
 ## Final cutover plan (before 2026-12-27; owner approval required)
+
+### Pre-check done 2026-12-21 ~08:30Z (read-only, Render + Neon connectors; counts only, no row data read)
+| Table (schema sandbox) | Render DB `miri-iran-db` | Neon `production` branch |
+|---|---|---|
+| customers / wallets / wallet_transactions | 4 / 4 / 20 | 4 / 4 / 20 |
+| audit_logs / customer_sessions / auth_tokens / mail_outbox | 70 / 7 / 6 / 7 | 70 / 7 / 6 / 7 |
+| wallet_reservations / payment_intents / provider_events / idempotency_keys | 4 / 1 / 0 / 20 | 4 / 1 / 0 / 20 |
+| schema_migrations | 4 | 4 |
+| last write (audit / customer / transaction) | 2026-11-30 23:27Z / 20:21Z / 23:27Z | same |
+Result: **no new data since the backup**; nothing has written to the Render DB since 2026-11-30. The live service (`npm start`, preview) does not use it.
+Render DB `miri-iran-db` (dpg-dc4pqpp7lnhs739dt98g-a, PG 18, Free) expires **2026-12-27 15:10Z**. Neon production branch: still migrations 1-4, only schema `sandbox`.
+Repeat this comparison (step 2) right before the switch.
 1. Owner (or the Render connector) confirms the live service's Start Command and whether any service still writes to the Render database.
 2. Fresh backup from Render (Actions "Database backup", no restore). Compare its manifest with the Neon production branch (rows, balances, ledger, migration checksums).
    - identical -> nothing to sync; - different (new writes since 2026-12-21 00:21Z) -> restore the fresh dump into a NEW Neon branch, verify it, and make that the default branch.

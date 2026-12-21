@@ -1,23 +1,30 @@
 # RESUME POINT — R6 (for the next session / next account)
 
-Last updated: 2026-12-21 (Asia/Baghdad), after R6.5. **GitHub write access works** (owner linked GitHub): push with `git -c push.negotiate=true push origin HEAD:refs/heads/unified-admin-sandbox-candidate-20261221` (fast-forward only, never force).
-main = 599e996 (backup workflow + TLS fix only). PR #2 branch = latest R6.x work.
-Branches (local; shipped as `R6.2.bundle`):
-- `r6-integration` = PR #2 head `c543b5c` + R6.1 (0701668, 44a073f, ceafa8c, 10ab9fa) + R6.2 commits. Target: PR #2 branch `unified-admin-sandbox-candidate-20261221` (fast-forward, no force push).
-- `backup-workflow` = `main` `955e86d` + one commit with only the backup tool/workflow/docs (`f4e979f`; refresh it from r6-integration before pushing). Target: merge to `main` (workflow_dispatch needs the file on the default branch).
+Last updated: 2026-12-21 (Asia/Baghdad), during R6.6. GitHub, Neon and Render connectors are linked.
+Push: `git -c push.negotiate=true push origin HEAD:refs/heads/unified-admin-sandbox-candidate-20261221` (fast-forward only, never force).
+main = 599e996 (backup workflow + TLS fix only). PR #2 branch = all R6.x work. Go/No-Go: docs/GO-NO-GO-R6.6.md (NO-GO commercial).
 
-## Verified (raw logs: docs/test-logs/r6.1, docs/test-logs/r6.2)
-- test:all 23/23 suites, 0 skipped (R6.3). keep-warm retired (owner-approved). Live PG18: accounts, wallet, booking, booking M2, unified, staff, staff browser (Chrome) all pass.
-- PostgreSQL 18.7 live: accounts 34/34, wallet 52/52, booking 36/36, booking M2 38/38, unified-postgres 1/1.
-- Backup round trip (counts, money totals, migration checksums) on PG16 and into PG18; refusal cases; encryption.
-- Security fixed: X-Forwarded-For spoofing (lockout bypass); CP4-B boolean confirmation; allowlist expansion guard.
+## Resources (never write to production without owner approval)
+- Render workspace tea-dc3mnk6c6qcc73b8s2n0:
+  - LIVE `miri-iran-v6` srv-dc3n4ivf3r2c73938hng (main, `npm start`, preview, does not use the DB) - do not change.
+  - STAGING `miri-iran-staging` srv-dcke1ocs728c73b3vid0 (PR #2 branch, free, auto-deploy off) - https://miri-iran-staging.onrender.com
+  - DB `miri-iran-db` dpg-dc4pqpp7lnhs739dt98g-a, Free, expires 2026-12-27 15:10Z (read-only queries only).
+- Neon project steep-cell-39040336: `production` br-bitter-credit-bfi768gp (restored data, migrations 1-4, read-only);
+  `staging` br-small-feather-bfcwimbm (schema sandbox = data copy 1-9; schema sandbox_staging = app, 1-9);
+  test branches ci-r65-integration, ci-r65-integration-2 (keep until the owner finishes reviewing).
 
-## Owner actions (blocking)
-1. Link GitHub to Claude (claude.ai connectors -> GitHub) so the assistant can push both branches itself.
-2. Add GitHub secrets `DATABASE_URL` (Render External URL) and `BACKUP_PASSPHRASE` (>= 24 chars) — then the assistant or owner runs "Database backup". **Before 2026-12-27.**
-3. Create a Neon Free project (PostgreSQL 18, AWS US West 2 Oregon) and add its DIRECT URL as secret `NEW_DATABASE_URL`.
-4. Approve or reject docs/KEEP-WARM-DECISION.md.
-5. Optional: allow hosts `hussein39993.github.io`, `miri-iran-v6.onrender.com` in Claude network settings for live checks.
+## Waiting on the owner
+1. Enter staging secrets in Render (docs/RENDER-STAGING.md "Secrets the owner enters"): DATABASE_URL (Neon `staging`, direct) +
+   the 6 lines from `npm.cmd run admin:provision`; then Manual Deploy.
+2. Approve the production cutover (docs/NEON-MIGRATION-PLAN.md) before 2026-12-27.
+3. Provider contracts/credentials (Charter724, Snapp Trip, payments, VPN) - docs/PROVIDER-REQUIREMENTS.md.
+
+## Next work, in order
+1. After secrets: check deploy logs + /api/health; role sign-in on staging (Super Admin with code, create Admin/Employee/Agent, customer sign-up);
+   admin panel, wallets view, bookings, VPN sandbox order + refund, hotel request + status, notifications; phone + desktop AR/FA/EN.
+2. Record results in docs/test-logs/r6.6 and update GO-NO-GO-R6.6.md.
+3. Cutover: repeat the count comparison, fresh backup, then owner-approved switch.
+4. Local test DBs: /home/claude/pgup.sh; all PG18 live suites: /home/claude/scripts/live18.sh (copy in docs/test-logs/r6.6/RESULTS.txt).
 
 ## Reproduce the environment (Linux)
 ```
@@ -25,14 +32,4 @@ npm ci && npm i --no-save playwright@1.66.1
 export CHROME_PATH=/usr/bin/google-chrome MIRI_LOCAL_CHROME=1
 # PostgreSQL 18: npm i --no-save @embedded-postgres/linux-x64@18.7.0-beta.19 ; initdb + pg_ctl -o '-p 5434'
 node tools/run-all-tests.js
-DATABASE_SSL=disable DATABASE_URL=postgres://postgres:x@127.0.0.1:5434/<fresh_db> node tests/live/test_booking_m2_live.js
 ```
-
-## Next work, in order
-1. DONE R6.3-R6.5: roles/MFA/admin; VPN sandbox orders; booking operator resolution; real backup (run 50697001212); Neon restore (run 50700265069);
-   Neon integration on test branch (run 50701888352). Neon connector is linked (project steep-cell-39040336; never write to branch `production` without owner approval).
-2. Re-run Neon CI: push the PR #2 head to `ci/neon-integration` (ci/neon-target.json names the test endpoint). Create a fresh branch for a clean run.
-3. BLOCKED on owner: Render staging (docs/RENDER-STAGING.md) - needs the Render connector or the owner's dashboard; confirm the live Start Command.
-4. Next code: hotel management (no provider), customer notifications (booking/VPN outcomes), reports, AR/FA/EN + mobile pass on new admin/VPN screens.
-5. Cutover before 2026-12-27: docs/NEON-MIGRATION-PLAN.md "Final cutover plan" (owner approval).
-6. Local test DBs: /home/claude/pgup.sh.

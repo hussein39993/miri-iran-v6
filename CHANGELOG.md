@@ -1,5 +1,22 @@
 # Changelog
 
+## R6.6 (sandbox) — Render staging created, hotels, notifications, reports
+Nothing commercial deployed; the live service `miri-iran-v6` and the production databases were not changed; PR #2 not merged.
+- **Render staging (via Render connector):** new free service `miri-iran-staging` (Oregon, auto-deploy off, branch PR #2, `npm run start:candidate`,
+  health `/api/health`), sandbox-only settings. Secrets are entered by the owner in the Render dashboard; until then it refuses to start (verified in its logs).
+- **Staging database:** Neon branch `staging`; empty schema `sandbox_staging` migrated 1-9 for the app; data copy in schema `sandbox` gets 0009 with
+  existing data unchanged (run 50758778032). Workflow `neon-staging.yml` (push to `ci/neon-staging`).
+- **Super Admin with MFA on Windows:** `npm.cmd run admin:provision` writes a private file with the owner account, MFA key (TOTP) and `SESSION_PEPPER`.
+- **Hotels (migration 0009, ops track):** catalogue + rooms (admin, `hotels.manage`), customer requests with Idempotency-Key, staff status flow
+  new -> contacting -> confirmed_offline | declined | cancelled. **Assisted only: no money is held or charged** (no contracted hotel provider).
+- **Customer notifications:** written in the same transaction as the event (hotel request received/status, VPN delivered/failed/refunded, booking resolved);
+  profile page list with "mark all read" (own rows only).
+- **Reports:** VPN orders by status, hotel requests by status, new customers in the last 7 days.
+- **UI:** admin hotels card; customer hotel catalogue + request form on `#/s/hotel`; AR/FA/EN; checked on a 390px phone and desktop (screenshots).
+- **Cutover pre-check:** Render DB and Neon production compared read-only (counts only): identical, no writes since 2026-11-30.
+- Tests: test:all 23/23; 12 PostgreSQL 18 live suites incl. new `test_hotels_live`, `test_hotels_browser_live`; Neon integration rerun with hotels suites.
+- Docs: `docs/GO-NO-GO-R6.6.md`, `docs/RENDER-STAGING.md` (status), `docs/NEON-MIGRATION-PLAN.md` (pre-check), raw logs `docs/test-logs/r6.6/`.
+
 ## R6.5 (sandbox) — Neon integration verified, TLS review, staging prepared
 Nothing deployed; production connection unchanged; PR #2 not merged; no real sale, payment or booking enabled.
 - **Neon restore documented** (run 50700265069) and **integration verified on an isolated Neon test branch** (run 50701888352, all steps success):
