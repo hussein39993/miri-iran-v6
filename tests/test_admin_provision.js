@@ -13,9 +13,26 @@ test('provision generates separate private config, never stores plaintext, suppo
     const a=await provision(username,password,password,root), b=await provision(username,password,password,root);
     assert.notEqual(a,b);
     for(const file of [a,b]){
-      assert.equal((await fs.stat(file)).mode & 0o777,0o600);
-      assert.equal((await fs.stat(path.dirname(file))).mode & 0o777,0o700);
-    }
+if (process.platform === 'win32') {
+  for (const target of [file, path.dirname(file)]) {
+    const script = `
+      $ErrorActionPreference = 'Stop'
+$target = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('${Buffer.from(target, "utf8").toString("base64")}'))
+$acl = Get-Acl -LiteralPath $target
+      $sid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+      $allowed = @($sid, 'S-1-5-18', 'S-1-5-32-544')
+      $rules = @($acl.GetAccessRules($true, $true, [System.Security.Principal.SecurityIdentifier]))
+      if (@($rules | Where-Object { $_.AccessControlType -eq 'Allow' -and $_.IdentityReference.Value -notin $allowed }).Count) { throw 'Unexpected ACL grant' }
+      if (@($rules | Where-Object { $_.AccessControlType -eq 'Deny' }).Count) { throw 'Unexpected ACL denial' }
+      if (-not @($rules | Where-Object { $_.IdentityReference.Value -eq $sid -and $_.AccessControlType -eq 'Allow' -and ($_.FileSystemRights -band [System.Security.AccessControl.FileSystemRights]::FullControl) -eq [System.Security.AccessControl.FileSystemRights]::FullControl }).Count) { throw 'Owner access not verified' }
+    `;
+    const result = spawnSync('pwsh.exe', ['-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')], { encoding: 'utf8', env: { ...process.env, MIRI_QA_ACL_PATH: target } });
+    assert.equal(result.status, 0, result.stderr || 'Windows ACL check failed');
+  }
+} else {
+  assert.equal((await fs.stat(file)).mode & 0o777, 0o600);
+  assert.equal((await fs.stat(path.dirname(file))).mode & 0o777, 0o700);
+}    }
     const raw=await fs.readFile(a,'utf8'), ea=envFrom(raw), eb=envFrom(await fs.readFile(b,'utf8'));
     assert.ok(!raw.includes(password)); assert.ok(validAdminConfig(ea)); assert.notEqual(ea.WALLET_ADMIN_SECRET,eb.WALLET_ADMIN_SECRET);
     assert.notEqual(ea.WALLET_ADMIN_PASSWORD_HASH,eb.WALLET_ADMIN_PASSWORD_HASH);
@@ -58,3 +75,4 @@ test('R6.8 provision writes DATABASE_URL into the private file when given', asyn
   const t = await fs.readFile(f, 'utf8'); assert.match(t, /^DATABASE_URL=postgresql:\/\/u:p@ep-proud-glade-bfd0dtd4/m); assert.equal(t.trim().split('\n').length, 8); assert.match(t, /^BOOKING_PII_KEY=[0-9a-f]{64}$/m);
   await fs.rm(dir, { recursive: true, force: true });
 });
+

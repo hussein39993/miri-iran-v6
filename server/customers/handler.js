@@ -83,6 +83,8 @@ function createAccountsHandler(o = {}) {
           typeof b.password !== 'string' || !b.password || b.password.length > 128)
         throw new AppError(401, 'INVALID_CREDENTIALS', 'Wrong username or password.');
       const identifier = b.identifier.trim();
+      if (o.ownerOnly && (!o.staff || !o.staff.state.ready || !o.staff.ownerMfa || identifier !== String(adminAuth.user)))
+        throw new AppError(401, 'INVALID_CREDENTIALS', 'Wrong username or password.');
       // R6.3: identifiers without "@" are owner/staff usernames (customers always use e-mail). The staff service checks password + MFA
       // and chooses the role on the server; a failure never falls through to a customer login.
       if (o.staff && !identifier.includes('@')) {

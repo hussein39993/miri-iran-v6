@@ -1,4 +1,4 @@
-# Snapp Trip integration (R6.7, sandbox)
+# Snapp Trip integration (R6.7-R6.8, sandbox)
 
 ## Design
 ```
@@ -28,6 +28,17 @@ recovery ── unknown answers keep the hold; inquiry by our stored bookId reso
 `BOOKINGS_ENABLED`, `BOOKING_MODE=snapptrip_sandbox`, `BOOKING_PII_KEY`, `BOOKING_PLATFORM_FEE_TYPE` / `_BPS` / `_TOMAN`,
 `SNAPPTRIP_MODE=sandbox`, `SNAPPTRIP_FLIGHT_ENABLED=true`, `SNAPPTRIP_SANDBOX_READ_APPROVED=true`, `SNAPPTRIP_SANDBOX_MUTATIONS_APPROVED=true`,
 `SNAPPTRIP_FLIGHT_SANDBOX_BASE_URL` (allow-listed sandbox host), `SNAPPTRIP_FLIGHT_SANDBOX_API_KEY` (from Snapp Trip).
+
+## Staging demo: simulator transport (R6.8)
+Until Snapp Trip provides a sandbox agency account, staging runs the SAME provider code path with `SNAPPTRIP_TRANSPORT=simulator`
+(`server/providers/snapptrip-sim.js`, official response shapes, fictional offers). Refused unless the wallet is in sandbox mode; offers and bookings are
+labelled simulated in the API and in the customer screens; the admin "providers" card shows `simulator (fictional offers, staging demo)`.
+Switching to the real Snapp Trip sandbox later = remove `SNAPPTRIP_TRANSPORT` and add the Snapp Trip sandbox variables (keys entered by the owner).
+
+## Customer screens (R6.8)
+`r532-preview/public/js/flights-book.js` on `#/s/flight`: search (one-way/return, passengers, cabin) -> results -> quote (fare, commission, total, wallet
+balance) -> passenger form (name as on passport, birth date, gender, nationality, Iranian national id, passport number/expiry/issue date/country, contact
+phone) -> pay from the wallet (Idempotency-Key reused on retry) -> ticket number -> "my bookings" -> cancel (penalty + refund shown). AR/FA/EN, phone first.
 
 ## Tests
 - `tests/test_providers.js` (in `test:all`): decision, readiness, offer expiry, validation before any call, price rise, issue refusal/pending,

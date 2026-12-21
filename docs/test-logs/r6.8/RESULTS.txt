@@ -1,0 +1,16 @@
+R6.8 test evidence - flight booking screens, admin completion (commissions), staging test switch, Render role check tooling
+Environment: Node v22.23.5; PostgreSQL 18.7 local isolated 127.0.0.1:5434; Chrome 158.0.8127.107; Playwright 1.66.1; 2026-12-21T10:26:51Z
+Snapp Trip = local SIMULATOR (official response shapes, fictional). No real booking, payment or cost.
+
+test:all: 25/25 suites PASSED, 0 skipped -> test-all.log (new 25-candidate-guard; 18-admin-provision now 5 tests)
+Live PostgreSQL 18 (pg18-*.log): accounts 34/34, wallet 52/52, booking 36/36, booking M2 38/38, unified, staff, staff browser, VPN, VPN browser,
+  operator, hotels, hotels browser, Snapp Trip booking, platform E2E browser (NEW) -> 14/14 PASSED
+test_platform_e2e_browser_live (Chrome): exactly the staging settings accepted by the startup guard; owner sign-in refused without MFA, accepted with it
+  (API and browser); Admin/Employee/Agent sign-in with MFA, Customer sign-in; permission limits (admin cannot manage staff or commissions, employee
+  reads commission, agent no reports, staff cannot add money); owner sees every central card (rates, staff, bookings, customers, wallets, VPN, hotels,
+  providers, commissions, reports, audit, system); owner sets 3 % commission in the UI (audited, history); owner adds sandbox test money; customer
+  on a 390px phone in Persian: search -> pick -> quote -> passenger form -> pay -> ticket number -> my bookings -> cancel -> refund (penalty 400 000),
+  no horizontal overflow; DB checks: fee = 3 %, charged once, refunded once. Screenshots: screens/*.png
+Mutation check: commission setting ignored by bookings -> E2E FAILS ("3 % commission from the admin setting"). Restored.
+Role check tool rehearsal (staging-roles-rehearsal-local.log): real server/candidate.js startup with the staging switch on a local DB:
+  all roles, permissions, customer booking + cancel: ALL PASSED. The same tool runs against Render via .github/workflows/staging-roles.yml.

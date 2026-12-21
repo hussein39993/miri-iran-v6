@@ -1,8 +1,8 @@
 # RESUME POINT — R6 (for the next session / next account)
 
-Last updated: 2026-12-21 (Asia/Baghdad), R6.7. Owner decision: Snapp Trip primary provider, Charter724 excluded (docs/ROADMAP.md). GitHub, Neon and Render connectors are linked.
+Last updated: 2026-12-21 (Asia/Baghdad), R6.8. Owner decision: Snapp Trip primary provider, Charter724 excluded (docs/ROADMAP.md). GitHub, Neon and Render connectors are linked.
 Push: `git -c push.negotiate=true push origin HEAD:refs/heads/unified-admin-sandbox-candidate-20261221` (fast-forward only, never force).
-main = 599e996 (backup workflow + TLS fix only). PR #2 branch = all R6.x work. Go/No-Go: docs/GO-NO-GO-R6.7.md (NO-GO commercial).
+main = 599e996 (backup workflow + TLS fix only). PR #2 branch = all R6.x work. Go/No-Go: docs/GO-NO-GO-R6.8.md (NO-GO commercial).
 
 ## Resources (never write to production without owner approval)
 - Render workspace tea-dc3mnk6c6qcc73b8s2n0:
@@ -14,18 +14,18 @@ main = 599e996 (backup workflow + TLS fix only). PR #2 branch = all R6.x work. G
   test branches ci-r65-integration, ci-r65-integration-2 (keep until the owner finishes reviewing).
 
 ## Waiting on the owner
-1. Enter staging secrets in Render (docs/RENDER-STAGING.md "Secrets the owner enters"): DATABASE_URL (Neon `staging`, direct) +
-   the 6 lines from `npm.cmd run admin:provision`; then Manual Deploy.
+1. Staging secrets: `node tools/provision-admin.js` -> paste the 8 lines in Render (Add from .env) -> Manual Deploy; add GitHub secret
+   `STAGING_SESSION_PEPPER` (same SESSION_PEPPER value) so `staging-roles.yml` can run the role check on Render.
 2. Approve the production cutover (docs/NEON-MIGRATION-PLAN.md) before 2026-12-27.
 3. Snapp Trip sandbox agency account + official hotel Swagger; payment and VPN providers - docs/PROVIDER-REQUIREMENTS.md.
 
 ## Next work, in order
-1. After secrets: check deploy logs + /api/health; role sign-in on staging (Super Admin with code, create Admin/Employee/Agent, customer sign-up);
-   admin panel, wallets view, bookings, VPN sandbox order + refund, hotel request + status, notifications; phone + desktop AR/FA/EN.
+1. After secrets: deploy logs + /api/health; push to `ci/staging-roles` (or run the workflow) -> role check on Render; give the owner the /admin link;
+   cloud-browser screenshots of staging (phone + desktop).
 2. Record results in docs/test-logs/r6.7 and update GO-NO-GO-R6.7.md.
 2b. Customer booking screens for Snapp Trip flights (docs/ROADMAP.md item 3); Snapp Trip hotels when the docs arrive.
 3. Cutover: repeat the count comparison, fresh backup, then owner-approved switch.
-4. Local test DBs: /home/claude/pgup.sh; all PG18 live suites: ROUND=r6.7 /home/claude/scripts/live18.sh (13 suites) (copy in docs/test-logs/r6.6/RESULTS.txt).
+4. Local test DBs: /home/claude/pgup.sh; all PG18 live suites: ROUND=r6.8 /home/claude/scripts/live18.sh (14 suites) (copy in docs/test-logs/r6.6/RESULTS.txt).
 
 ## Reproduce the environment (Linux)
 ```

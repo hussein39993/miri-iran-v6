@@ -1,0 +1,29 @@
+PASS staging answers /api/health
+PASS staging is the sandbox candidate with a ready database
+PASS Admin: sign-in without the MFA code is refused
+PASS Admin: unified sign-in with password + MFA on Render
+PASS Admin: session reports role admin
+PASS Employee: sign-in without the MFA code is refused
+PASS Employee: unified sign-in with password + MFA on Render
+PASS Employee: session reports role employee
+PASS Agent: sign-in without the MFA code is refused
+PASS Agent: unified sign-in with password + MFA on Render
+PASS Agent: session reports role agent
+PASS Admin: reads reports
+PASS Admin: cannot manage staff (owner only)
+PASS Admin: cannot change commissions (owner only)
+PASS Employee: reads the commission policy
+PASS Agent: cannot read reports
+PASS Agent: can manage hotel requests
+PASS Owner-only money API refused for staff
+PASS Customer: register
+PASS Customer: verify e-mail
+PASS Customer: sign in
+PASS Customer: cannot open the admin API
+PASS Booking: search returns simulated offers
+PASS Booking: quote with commission
+PASS Booking: paid from the wallet, ticket issued
+PASS Booking: cancelled and refunded to the wallet
+PASS Providers: Snapp Trip primary (simulator), Charter724 excluded
+PASS QA staff accounts disabled after the check
+STAGING ROLE CHECK: ALL PASSED (owner sign-in is checked by the owner with the link)
