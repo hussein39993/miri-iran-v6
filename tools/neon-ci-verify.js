@@ -46,7 +46,9 @@ async function snapshot(db) {
     if (mode === 'snapshot') { fs.writeFileSync(arg('out'), JSON.stringify(now)); console.log('Snapshot: ' + now.tables.length + ' tables, ' + now.migrations.length + ' migrations, wallets matching ledger: ' + (now.mismatched === 0) + ', audit chain intact: ' + now.auditChainOk); if (now.mismatched || !now.auditChainOk) process.exitCode = 2; return; }
     if (mode === 'compare') {
       const before = JSON.parse(fs.readFileSync(arg('before'), 'utf8')), diffs = [];
-      for (const t of before.tables) if (now.rows[t] !== before.rows[t]) diffs.push(t + ' row count changed');
+      // schema_migrations grows by design; it is checked separately below (every earlier version, name and checksum must be unchanged)
+      for (const t of before.tables) if (t !== 'schema_migrations' && now.rows[t] !== before.rows[t]) diffs.push(t + ' row count changed');
+      if (now.rows.schema_migrations !== before.rows.schema_migrations + now.migrations.filter(m => !before.migrations.includes(m)).length) diffs.push('schema_migrations rows do not match the applied migrations');
       if (JSON.stringify(now.money) !== JSON.stringify(before.money)) diffs.push('wallet balances changed');
       if (JSON.stringify(now.ledgerSum) !== JSON.stringify(before.ledgerSum)) diffs.push('ledger changed');
       if (now.mismatched) diffs.push(now.mismatched + ' wallet(s) do not match their ledger');
