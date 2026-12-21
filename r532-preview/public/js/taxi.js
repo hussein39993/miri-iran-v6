@@ -90,6 +90,11 @@
     }
 
     function reviewStep() {
+      // R7.0: when the server offers real (assisted) taxi requests, they replace the demo ride below.
+      if (window.MiriTaxiReal) { const back = () => { st.step = 'vehicle'; render(); }; MiriTaxiReal.review(sheet, st, back).then(took => { if (!took) demoReview(); }); return; }
+      demoReview();
+    }
+    function demoReview() {
       const q = prov.quote({ pickup: st.pickup, dest: st.dest, km: st.route.km, min: st.route.min, vehicle: st.veh, source: st.route.source });
       sheet.append(el('h2', t('reviewTitle')), row(t('pickup'), st.pickup.label), row(t('dest'), st.dest.label), row(t('dist'), st.route.km + ' ' + t('km') + ' · ' + st.route.min + ' ' + t('minU')), row(t('v_' + st.veh), num(q.price) + ' ' + t('toman')), el('p', t('tx_fareDemo'), 'note'));
       const fs = el('fieldset', undefined, 'pay'); fs.append(el('legend', t('pay')));

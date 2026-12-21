@@ -117,7 +117,7 @@
   let ME = null; const can = p => !!(ME && ME.permissions && ME.permissions.includes(p));
   const ROLE_AR = { super_admin: 'المدير الرئيسي', admin: 'مدير', employee: 'موظف', agent: 'وكيل' };
   const PERM_AR = { 'customers.read': 'عرض العملاء', 'customers.manage': 'تغيير حالة العملاء', 'bookings.read': 'عرض الحجوزات', 'bookings.manage': 'إدارة الحجوزات', 'wallets.read': 'عرض مجاميع المحافظ',
-    'vpn.manage': 'أسعار VPN', 'providers.read': 'حالة المزودين', 'reports.read': 'التقارير', 'audit.read': 'سجل العمليات', 'notifications.read': 'الإشعارات', 'system.read': 'حالة النظام', 'hotels.manage': 'الفنادق وطلباتها', 'commissions.manage': 'تعديل العمولات' };
+    'vpn.manage': 'أسعار VPN', 'providers.read': 'حالة المزودين', 'reports.read': 'التقارير', 'audit.read': 'سجل العمليات', 'notifications.read': 'الإشعارات', 'system.read': 'حالة النظام', 'hotels.manage': 'الفنادق وطلباتها', 'commissions.manage': 'تعديل العمولات', 'telecom.manage': 'الشحن وباقات الإنترنت', 'taxi.manage': 'طلبات سيارات الأجرة' };
   const table = (cols, rows) => { const t = h('table', null, h('tr', null, cols.map(c => h('th', null, c[0])))); rows.forEach(r => t.append(h('tr', null, cols.map(c => h('td', null, String(c[1](r) == null ? '—' : c[1](r))))))); return t; };
   function simpleCard(title, path, render) {
     const body = h('div'), reload = h('button', { type: 'button', class: 'ghost' }, 'تحديث');
@@ -144,6 +144,23 @@
         };
         parts.push(h('div', { class: 'grid' }, out, ref, ev, go), msg);
       } else if (r.j.resolvable.length) parts.push(h('p', { class: 'muted' }, 'حسم هذه الحالة يحرّك أموالاً، وهو للمدير الرئيسي فقط.'));
+      // R7.0: print the e-ticket (3 languages, with/without price) and cancel for the customer (penalty applies, refund to the customer's wallet)
+      if (['ticketed', 'partially_cancelled', 'cancelled', 'completed'].includes(b.status)) {
+        const pr = h('div', { class: 'row', 'data-admin-ticket': b.booking_no }, h('span', { class: 'muted' }, 'التذكرة PDF: '));
+        for (const [l, n] of [['ar', 'عربي'], ['fa', 'فارسي'], ['en', 'English']]) for (const wp of [1, 0]) pr.append(h('a', { class: 'ghost', href: '/api/admin/bookings/ticket?bookingNo=' + encodeURIComponent(b.booking_no) + '&lang=' + l + '&price=' + wp, target: '_blank', rel: 'noopener' }, n + (wp ? ' مع السعر' : ' بدون سعر')));
+        parts.push(pr);
+      }
+      if (can('bookings.manage') && ['ticketed', 'reserved'].includes(b.status)) {
+        const reason = h('input', { type: 'text', maxlength: '300', placeholder: 'سبب الإلغاء (يُسجّل)', 'data-admin-cancel-reason': '' }), cb = h('button', { type: 'button', 'data-admin-cancel': b.booking_no }, 'إلغاء الحجز للعميل'), cm = h('p', { role: 'status' });
+        let key = null;
+        cb.onclick = async () => {
+          if (!confirm('إلغاء ' + b.booking_no + '؟ تُخصم غرامة المزوّد ويعاد الباقي إلى محفظة العميل.')) return; cb.disabled = true; key = key || ('adm-cancel-' + (crypto.randomUUID ? crypto.randomUUID() : Date.now()));
+          const x = await api('bookings/cancel', { bookingNo: b.booking_no, reason: reason.value, idempotencyKey: key }); cb.disabled = false;
+          cm.className = x.ok ? 'banner good' : 'banner bad'; cm.textContent = x.ok ? 'تم الإلغاء: ' + x.j.booking.status + (x.j.booking.refund ? ' · المسترد ' + x.j.booking.refund.refundToman + ' تومان' : '') : errText(x.j);
+          if (x.ok) { reloadList(); }
+        };
+        parts.push(h('div', { class: 'grid' }, reason, cb), cm);
+      }
       box.replaceChildren(...parts.filter(Boolean));
     });
   }
@@ -267,6 +284,49 @@
       h('h3', null, 'إضافة أو تعديل فندق'), h('div', { class: 'grid' }, f.slug, f.city, f.stars, f.ar, f.fa, f.en, f.addr, f.active), save,
       h('h3', null, 'إضافة أو تعديل غرفة'), h('div', { class: 'grid' }, r.hotel, r.code, r.ar, r.fa, r.en, r.cap, r.iqd, r.irt), saveRoom);
   }
+  // R7.0 telecom (top-up + internet): catalogue editing (telecom.manage), orders; refunds owner-only
+  const KIND_AR = { topup: 'شحن رصيد', data: 'باقة إنترنت' }, TEL_ST = { funds_held: 'محجوز', fulfilling: 'قيد التنفيذ', fulfilled: 'منفّذ', failed: 'فشل (أُعيد)', fulfil_unknown: 'غير مؤكد (المبلغ محجوز)', refunded: 'مُسترد' };
+  function telecomCard() {
+    const msg = h('p', { role: 'status' }), prods = h('div'), orders = h('div');
+    const say = (x, ok) => { msg.className = x.ok ? 'banner good' : 'banner bad'; msg.textContent = x.ok ? ok : errText(x.j); };
+    async function load() {
+      const a = await api('telecom/products'); if (a.status === 401) return loginView('انتهت الجلسة.'); if (!a.ok) { prods.replaceChildren(h('p', { class: 'err' }, errText(a.j))); return; }
+      const t = h('table', null, h('tr', null, ['المنتج', 'النوع', 'السعر (تومان)', 'السعر (دينار)', 'مفعّل', ''].map(x => h('th', null, x))));
+      for (const p of a.j.products) {
+        const pt = h('input', { type: 'number', min: '1', value: p.priceToman == null ? '' : String(p.priceToman), 'data-tel-price': p.code }), pi = h('input', { type: 'number', min: '1', value: p.priceIqd == null ? '' : String(p.priceIqd) });
+        const act = h('select', { 'data-tel-active': p.code }, h('option', { value: 'false' }, 'لا'), h('option', { value: 'true' }, 'نعم')); act.value = String(p.active);
+        const sv = h('button', { type: 'button', 'data-tel-save': p.code }, 'حفظ');
+        sv.onclick = async () => { const n = v => v === '' ? null : Number(v); const x = await api('telecom/products/save', { code: p.code, country: p.country, operator: p.operator, kind: p.kind, nameAr: p.name.ar, nameFa: p.name.fa, nameEn: p.name.en, faceValue: p.faceValue, dataMb: p.dataMb, validityDays: p.validityDays, priceToman: n(pt.value), priceIqd: n(pi.value), active: act.value === 'true' }); say(x, 'تم حفظ ' + p.code + '.'); if (x.ok) load(); };
+        t.append(h('tr', null, h('td', null, p.name.ar), h('td', null, KIND_AR[p.kind] + ' · ' + p.operator), h('td', null, pt), h('td', null, pi), h('td', null, act), h('td', null, sv)));
+      }
+      prods.replaceChildren(t);
+      const o = await api('telecom/orders'); if (!o.ok) return;
+      orders.replaceChildren(o.j.orders.length ? table([['الطلب', x => x.order_no], ['العميل', x => x.customer_no], ['المنتج', x => x.code], ['الرقم', x => '****' + x.msisdn_last4], ['المبلغ', x => x.price_toman], ['الحالة', x => TEL_ST[x.status] || x.status],
+        ['', x => { if (x.status !== 'fulfilled' || !can('wallets.manage')) return ''; const b = h('button', { type: 'button', class: 'ghost' }, 'استرداد'); b.onclick = async () => { const reason = prompt('سبب الاسترداد:'); if (!reason) return; const y = await api('telecom/orders/refund', { orderNo: x.order_no, reason }); say(y, 'تم استرداد ' + x.order_no + '.'); if (y.ok) load(); }; return b; }]], o.j.orders) : h('p', { class: 'muted' }, 'لا توجد طلبات.'));
+    }
+    load();
+    return h('section', { class: 'card', 'data-telecom-card': '' }, h('h2', null, 'الشحن وباقات الإنترنت'), h('p', { class: 'help' }, 'الأسعار هنا هي ما يدفعه العميل من محفظته. لا يُفعّل منتج بدون سعر. البيع الحقيقي يحتاج مزوّداً معتمداً؛ في البيئة التجريبية يُنفّذ مزوّد وهمي.'), msg, h('h3', null, 'المنتجات'), prods, h('h3', null, 'الطلبات'), orders);
+  }
+  // R7.0 taxi requests (assisted): staff see the phone to arrange the ride, then set the status
+  const TX_ST = { new: 'جديد', assigned: 'تم تعيين سائق', completed: 'مكتمل', cancelled: 'ملغى', declined: 'غير متاح' }, TX_NEXT = { new: ['assigned', 'declined', 'cancelled'], assigned: ['completed', 'cancelled'] };
+  function taxiCard() {
+    const msg = h('p', { role: 'status' }), list = h('div');
+    async function load() {
+      const r = await api('taxi/requests'); if (r.status === 401) return loginView('انتهت الجلسة.'); if (!r.ok) { list.replaceChildren(h('p', { class: 'err' }, errText(r.j))); return; }
+      list.replaceChildren(r.j.requests.length ? table([['الطلب', x => x.request_no], ['العميل', x => x.full_name + ' (' + x.customer_no + ')'], ['الهاتف', x => h('span', { class: 'ltr' }, x.phone)], ['من', x => x.pickup_label], ['إلى', x => x.dest_label],
+        ['كم', x => x.distance_km], ['التقدير', x => x.estimate_toman || '—'], ['الحالة', x => TX_ST[x.status] || x.status],
+        ['', x => { const d = h('div', { class: 'row' }); for (const st of TX_NEXT[x.status] || []) { const b = h('button', { type: 'button', class: 'ghost', 'data-tx': x.request_no + ':' + st }, TX_ST[st]); b.onclick = async () => { const y = await api('taxi/requests/status', { requestNo: x.request_no, status: st }); msg.className = y.ok ? 'banner good' : 'banner bad'; msg.textContent = y.ok ? 'تم تحديث ' + x.request_no + '.' : errText(y.j); if (y.ok) load(); }; d.append(b); } return d; }]], r.j.requests) : h('p', { class: 'muted' }, 'لا توجد طلبات.'));
+    }
+    load();
+    return h('section', { class: 'card', 'data-taxi-card': '' }, h('h2', null, 'طلبات سيارات الأجرة'), h('p', { class: 'help' }, 'لا يوجد ربط مع Snapp Taxi بعد: الفريق يتصل بالعميل ويرتّب السيارة. الأجرة تُدفع للسائق، والمنصة لا تخصم شيئاً.'), msg, list);
+  }
+  function profitCard() {
+    const box = h('div');
+    api('reports/profit').then(r => { if (!r.ok) { box.replaceChildren(h('p', { class: 'err' }, errText(r.j))); return; }
+      box.replaceChildren(r.j.months.length ? table([['الشهر', x => x.month], ['حجوزات', x => x.bookings], ['المبيعات', x => x.sales_toman], ['رسوم محصّلة', x => x.platform_fees_charged_toman], ['رسوم محتفظ بها', x => x.platform_fees_kept_toman], ['عمولة المزوّد', x => x.supplier_commission_toman], ['المسترد للعملاء', x => x.refunded_toman], ['الربح', x => x.profit_toman]], r.j.months) : h('p', { class: 'muted' }, 'لا حجوزات صادرة بعد.'),
+        r.j.vpn ? h('p', null, 'VPN: ' + r.j.vpn.orders + ' طلباً · ' + r.j.vpn.sales_toman + ' تومان') : null, r.j.telecom ? h('p', null, 'الشحن: ' + r.j.telecom.orders + ' طلباً · ' + r.j.telecom.sales_toman + ' تومان') : null); });
+    return h('section', { class: 'card', 'data-profit-card': '' }, h('h2', null, 'الأرباح (بالتومان)'), h('p', { class: 'help' }, 'الربح = رسوم المنصة المحتفظ بها + عمولة المزوّد للوكالة. غرامات شركات الطيران ليست ربحاً للمنصة.'), box);
+  }
   function staffCard() {
     const list = h('div'), msg = h('p', { role: 'status' }), secretBox = h('div');
     const showSecret = (title, mfa) => secretBox.replaceChildren(h('div', { class: 'banner warn' }, h('strong', null, title), h('p', null, 'أدخل هذا المفتاح في تطبيق المصادقة (Google Authenticator أو Microsoft Authenticator). يظهر مرة واحدة فقط:'),
@@ -315,7 +375,7 @@
   }
   const logoutBtn = () => { const b = h('button', { type: 'button', class: 'ghost' }, 'تسجيل الخروج'); b.onclick = async () => { await api('session/logout', {}); location.assign('/#/profile'); }; return b; };
   // Owner extras shown under the existing rates screens; staff get only the cards their permissions allow.
-  const centralCards = () => [can('staff.manage') ? staffCard() : null, can('bookings.read') ? bookingsCard() : null, can('vpn.manage') ? vpnOrdersCard() : null, can('hotels.manage') ? hotelsCard() : null, can('providers.read') ? providersCard() : null, can('reports.read') ? commissionCard() : null, can('reports.read') ? reportsCard() : null,
+  const centralCards = () => [can('staff.manage') ? staffCard() : null, can('bookings.read') ? bookingsCard() : null, can('vpn.manage') ? vpnOrdersCard() : null, can('hotels.manage') ? hotelsCard() : null, can('telecom.manage') ? telecomCard() : null, can('taxi.manage') ? taxiCard() : null, can('reports.read') ? profitCard() : null, can('providers.read') ? providersCard() : null, can('reports.read') ? commissionCard() : null, can('reports.read') ? reportsCard() : null,
     can('audit.read') ? auditCard() : null, can('notifications.read') ? notificationsCard() : null, can('system.read') ? systemCard() : null, securityCard()].filter(Boolean);
   function staffView() {
     app.replaceChildren(...[h('div', { class: 'row' }, h('h1', null, 'لوحة الإدارة المركزية — Miri Iran'), h('div', null, h('span', { class: 'muted' }, (ME.displayName || ME.user) + ' · ' + (ROLE_AR[ME.role] || ME.role) + ' '), logoutBtn())),

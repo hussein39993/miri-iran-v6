@@ -24,8 +24,21 @@
     const t = L(), lang = cur(), box = mk('section', null, 'card', { 'data-hotels': '' });
     box.append(mk('h2', t.title), mk('p', t.assisted, 'note'));
     const mine = mk('div', null, null, { 'data-hotel-requests': '' });
+    // R7.0 search filters: city, minimum stars, name; each hotel links to its location on the map (OpenStreetMap search, opens outside)
+    const CITY = { mashhad: ['مشهد', 'مشهد', 'Mashhad'], tehran: ['طهران', 'تهران', 'Tehran'], qom: ['قم', 'قم', 'Qom'], isfahan: ['أصفهان', 'اصفهان', 'Isfahan'], shiraz: ['شيراز', 'شیراز', 'Shiraz'], tabriz: ['تبريز', 'تبریز', 'Tabriz'], kish: ['كيش', 'کیش', 'Kish'], karbala: ['كربلاء', 'کربلا', 'Karbala'], najaf: ['النجف', 'نجف', 'Najaf'], baghdad: ['بغداد', 'بغداد', 'Baghdad'], other: ['أخرى', 'دیگر', 'Other'] };
+    const LX = { ar: 0, fa: 1, en: 2 }[lang] ?? 0, FL = { city: ['المدينة', 'شهر', 'City'], stars: ['النجوم (على الأقل)', 'ستاره (حداقل)', 'Stars (at least)'], q: ['اسم الفندق', 'نام هتل', 'Hotel name'], all: ['الكل', 'همه', 'All'], map: ['على الخريطة', 'روی نقشه', 'On the map'] };
+    const fsel = (opts) => { const s = mk('select'); for (const [v, t] of opts) { const o = mk('option', t); o.value = v; s.append(o); } return s; };
+    const cities = Array.from(new Set(r.data.hotels.map(h => h.city)));
+    const fCity = fsel([['', FL.all[LX]]].concat(cities.map(c => [c, (CITY[c] || [c, c, c])[LX]]))), fStars = fsel([['0', FL.all[LX]], ['3', '3+'], ['4', '4+'], ['5', '5']]), fQ = mk('input', null, null, { type: 'search', maxlength: '60' });
+    fCity.setAttribute('data-hotel-filter-city', ''); fStars.setAttribute('data-hotel-filter-stars', ''); fQ.setAttribute('data-hotel-filter-q', '');
+    const ff = (t, c) => { const d = mk('div', null, 'field'), l = mk('label', t); const id = 'hf-' + Math.random().toString(36).slice(2, 8); c.id = id; l.htmlFor = id; d.append(l, c); return d; };
+    const fbox = mk('div', null, 'fields', { 'data-hotel-filters': '' }); fbox.append(ff(FL.city[LX], fCity), ff(FL.stars[LX], fStars), ff(FL.q[LX], fQ)); box.append(fbox);
+    const applyFilters = () => { for (const el of box.querySelectorAll('[data-hotel]')) { const h = r.data.hotels.find(x => x.slug === el.getAttribute('data-hotel')); const q = fQ.value.trim().toLowerCase();
+      el.hidden = !!((fCity.value && h.city !== fCity.value) || h.stars < Number(fStars.value) || (q && !Object.values(h.name).some(n => String(n).toLowerCase().includes(q)))); } };
+    fCity.onchange = fStars.onchange = applyFilters; fQ.oninput = applyFilters;
     r.data.hotels.forEach(h => {
-      const card = mk('div', null, 'note', { 'data-hotel': h.slug }); card.append(mk('strong', h.name[lang] || h.name.en), mk('p', '★'.repeat(h.stars) + ' · ' + (h.address || ''), 'muted'));
+      const card = mk('div', null, 'note', { 'data-hotel': h.slug }); card.append(mk('strong', h.name[lang] || h.name.en), mk('p', '★'.repeat(h.stars) + ' · ' + (CITY[h.city] || [h.city, h.city, h.city])[LX] + (h.address ? ' · ' + h.address : ''), 'muted'));
+      const map = mk('a', FL.map[LX], 'ghost2 small', { href: 'https://www.openstreetmap.org/search?query=' + encodeURIComponent((h.name.en || '') + ' ' + (CITY[h.city] || ['', '', h.city])[2]), target: '_blank', rel: 'noopener noreferrer', 'data-hotel-map': h.slug }); card.append(map);
       h.rooms.forEach(rm => {
         const msg = mk('p', '', 'muted', { role: 'status', 'aria-live': 'polite' });
         card.append(mk('p', (rm.name[lang] || rm.name.en) + ' · ' + t.guests + ': ' + nf(rm.capacity), null), mk('p', nf(rm.priceToman) + ' T · ' + nf(rm.priceIqd) + ' IQD ' + t.night, 'muted'));

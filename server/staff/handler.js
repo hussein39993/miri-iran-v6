@@ -3,6 +3,7 @@
 // on the server through staff.authorize(); the browser never decides a role. Money moves and exchange rates stay with the owner
 // (server/ledger/handler.js, server/wallet/handler.js keep using the owner session only).
 const { AppError } = require('../errors');
+const { writeAudit } = require('../customers/audit');
 const P = require('./permissions');
 const { status: migrationStatus } = require('../db/migrate');
 const path = require('path');
@@ -10,11 +11,11 @@ const path = require('path');
 const ROUTES = new Set(['/api/admin/me', '/api/admin/session/logout', '/api/admin/session/password', '/api/admin/staff', '/api/admin/staff/create', '/api/admin/staff/update',
   '/api/admin/staff/reset-credentials', '/api/admin/staff/revoke-sessions', '/api/admin/customers', '/api/admin/customers/status', '/api/admin/bookings',
   '/api/admin/reports/summary', '/api/admin/system', '/api/admin/audit', '/api/admin/notifications', '/api/admin/providers', '/api/admin/permissions',
-  '/api/admin/bookings/detail', '/api/admin/bookings/resolve',
+  '/api/admin/bookings/detail', '/api/admin/bookings/resolve', '/api/admin/bookings/cancel', '/api/admin/reports/profit', '/api/admin/bookings/ticket',
   '/api/admin/settings/commission', '/api/admin/settings/commission/history',
   '/api/admin/hotels', '/api/admin/hotels/save', '/api/admin/hotels/room', '/api/admin/hotels/requests', '/api/admin/hotels/requests/status']);
 
-function createStaffHandler({ staff, accounts, adminAuth, env = process.env, providers = () => ({}), operator = () => null, hotels = () => null, settings = null }) {
+function createStaffHandler({ staff, accounts, adminAuth, env = process.env, providers = () => ({}), operator = () => null, hotels = () => null, settings = null, bookingService = () => null }) {
   const db = () => { if (accounts.state.status !== 'ready') throw new AppError(503, 'DATABASE_UNAVAILABLE', 'Database unavailable.'); return accounts.db; };
   const need = (req, m) => { if (req.method !== m) throw new AppError(405, 'METHOD_NOT_ALLOWED', 'Use ' + m + '.'); };
   const obj = b => { if (!b || typeof b !== 'object' || Array.isArray(b)) throw new AppError(400, 'INVALID_JSON', 'Expected a JSON object.'); return b; };
@@ -61,6 +62,44 @@ function createStaffHandler({ staff, accounts, adminAuth, env = process.env, pro
       return send({ available: true, sandbox: true, bookings: rows });   // no passenger names or documents here
     }
     if (p === '/api/admin/bookings/detail') { need(req, 'GET'); await staff.authorize(req, 'bookings.read'); if (!(await has('flight_bookings'))) throw new AppError(404, 'NOT_FOUND', 'Booking tables are not installed.'); return send(await operator().detail(u.searchParams.get('no'))); }
+    // R7.0: staff cancel a booking for the customer (customer asked by phone, etc.). Same rules as the customer's own cancellation:
+    // provider penalty, refund to the customer's wallet only, idempotent; reason required and audited. bookings.manage.
+    if (p === '/api/admin/bookings/cancel') {
+      need(req, 'POST'); const w = await staff.authorize(req, 'bookings.manage'), b = obj(await ctx.readJson(req)), svc = bookingService();
+      if (!svc) throw new AppError(503, 'BOOKINGS_UNAVAILABLE', 'Bookings are not enabled.');
+      if (typeof b.reason !== 'string' || b.reason.trim().length < 3 || b.reason.length > 300) throw new AppError(400, 'VALIDATION', 'A reason is required.', { reason: 'required' });
+      if (typeof b.bookingNo !== 'string' || typeof b.idempotencyKey !== 'string') throw new AppError(400, 'VALIDATION', 'bookingNo and idempotencyKey are required.');
+      const row = (await d.query('SELECT id, customer_id FROM flight_bookings WHERE booking_no = $1', [b.bookingNo])).rows[0]; if (!row) throw new AppError(404, 'NOT_FOUND', 'Booking not found.');
+      // all still-active passengers; on a repeated request (same key, already cancelled) the same full list, so the service replays the first result
+      let ps = Array.isArray(b.passengerIds) ? b.passengerIds : (await d.query('SELECT id FROM booking_passengers WHERE booking_id = $1 AND cancelled_at IS NULL ORDER BY position', [row.id])).rows.map(x => x.id);
+      if (!ps.length) ps = (await d.query('SELECT id FROM booking_passengers WHERE booking_id = $1 ORDER BY position', [row.id])).rows.map(x => x.id);
+      const r = await svc.cancel({ customerId: row.customer_id, bookingNo: b.bookingNo, idemKey: b.idempotencyKey, body: { passengerIds: ps }, ctx: { ipHash: staff.ipHash(ctx.ip) } });
+      const reqKey = require('crypto').createHash('sha256').update(b.idempotencyKey).digest('hex').slice(0, 16);   // one audit row per staff request, even when repeated
+      await d.tx(async c => { const seen = (await c.query("SELECT 1 FROM audit_logs WHERE action = 'booking_cancelled_by_staff' AND entity_id = $1 AND meta->>'requestKey' = $2 LIMIT 1", [b.bookingNo, reqKey])).rowCount;
+        if (!seen) await writeAudit(c, { actorType: 'admin', actorId: w.actorId, action: 'booking_cancelled_by_staff', entityType: 'flight_booking', entityId: b.bookingNo, ipHash: staff.ipHash(ctx.ip), meta: { reason: b.reason.trim(), status: r.status, requestKey: reqKey } }); });
+      return send({ booking: r });
+    }
+    // R7.0 profit report (reports.read): revenue we keep = platform fees on issued bookings - fees refunded + supplier commission; per month.
+    if (p === '/api/admin/bookings/ticket') {   // R7.0 staff print the e-ticket (bookings.read)
+      need(req, 'GET'); await staff.authorize(req, 'bookings.read'); const svc = bookingService(); if (!svc) throw new AppError(503, 'BOOKINGS_UNAVAILABLE', 'Bookings are not enabled.');
+      const no = u.searchParams.get('bookingNo') || '', row = (await d.query('SELECT customer_id FROM flight_bookings WHERE booking_no = $1', [no])).rows[0]; if (!row) throw new AppError(404, 'NOT_FOUND', 'Booking not found.');
+      const b = await svc.get(row.customer_id, no); res.setHeader('Cache-Control', 'no-store');
+      return require('../booking/handler').sendTicket(res, b, u.searchParams.get('lang'), u.searchParams.get('price') !== '0');
+    }
+    if (p === '/api/admin/reports/profit') {
+      need(req, 'GET'); await staff.authorize(req, 'reports.read'); const out = { currency: 'IRT', months: [] };
+      // net platform fees: full fee on bookings that were not cancelled + the fee kept by refunds on cancelled bookings (refund.platform_fee_toman = kept).
+      if (await has('flight_bookings')) out.months = (await d.query(`SELECT to_char(date_trunc('month', b.created_at), 'YYYY-MM') AS month, count(*)::int AS bookings,
+          coalesce(sum(b.fare_toman),0)::text AS sales_toman, coalesce(sum(b.platform_fee_toman),0)::text AS platform_fees_charged_toman,
+          coalesce(sum(CASE WHEN b.status = 'cancelled' THEN (SELECT coalesce(sum(r.platform_fee_toman),0) FROM booking_refunds r WHERE r.booking_id = b.id) ELSE b.platform_fee_toman END),0)::text AS platform_fees_kept_toman,
+          coalesce(sum(CASE WHEN b.status = 'cancelled' THEN 0 WHEN b.price_snapshot->'supplier'->>'commissionToman' ~ '^[0-9]{1,15}$' THEN (b.price_snapshot->'supplier'->>'commissionToman')::bigint ELSE 0 END),0)::text AS supplier_commission_toman,
+          coalesce(sum((SELECT coalesce(sum(r.refund_toman),0) FROM booking_refunds r WHERE r.booking_id = b.id)),0)::text AS refunded_toman
+        FROM flight_bookings b WHERE b.status IN ('ticketed','partially_cancelled','cancelled','completed') GROUP BY 1 ORDER BY 1 DESC LIMIT 24`)).rows
+        .map(r => ({ ...r, profit_toman: String(BigInt(r.platform_fees_kept_toman) + BigInt(r.supplier_commission_toman)) }));
+      if (await has('vpn_orders')) out.vpn = (await d.query("SELECT count(*)::int AS orders, coalesce(sum(price_toman),0)::text AS sales_toman FROM vpn_orders WHERE status = 'delivered'")).rows[0];
+      if (await has('telecom_orders')) out.telecom = (await d.query("SELECT count(*)::int AS orders, coalesce(sum(price_toman),0)::text AS sales_toman FROM telecom_orders WHERE status = 'fulfilled'")).rows[0];
+      return send(out);
+    }
     if (p === '/api/admin/bookings/resolve') {
       // D5: resolving to 'reserved' moves no money (bookings.manage); 'ticketed' captures and 'failed' releases money -> owner only (wallets.manage)
       need(req, 'POST'); const b = await body(); const op = operator(); const w = await staff.authorize(req, op.MONEY.has(b.outcome) ? 'wallets.manage' : 'bookings.manage');

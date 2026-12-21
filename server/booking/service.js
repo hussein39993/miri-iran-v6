@@ -33,7 +33,7 @@ function createBookingService({ db, store, ledgerRepo, ledgerCfg, provider, cfg,
   const view = (b, ps) => ({
     bookingNo: b.booking_no, status: b.status, uncertain: S.isUncertain(b.status), terminal: S.isTerminal(b.status), mode: b.mode, environment: 'sandbox', currency: 'IRT',
     fareToman: Number(b.fare_toman), platformFeeToman: Number(b.platform_fee_toman), totalToman: Number(b.total_toman), refundPolicy: refundPolicyOf(b),
-    departureAt: (b.price_snapshot || {}).departureAt || null, cancellationRules: (b.price_snapshot || {}).cancellationRules || [], providerRef: b.provider_ref || null, fictional: !!(b.price_snapshot || {}).fictional,
+    departureAt: (b.price_snapshot || {}).departureAt || null, cancellationRules: (b.price_snapshot || {}).cancellationRules || [], providerRef: b.provider_ref || null, fictional: !!(b.price_snapshot || {}).fictional, itinerary: (b.price_snapshot || {}).itinerary || null,
     holdExpiresAt: b.hold_expires_at ? new Date(b.hold_expires_at).toISOString() : null, createdAt: new Date(b.created_at).toISOString(),
     passengers: (ps || []).map(p => ({ id: p.id, firstName: p.first_name, lastName: p.last_name, document: mask(p.document_last3), fareToman: Number(p.fare_toman), cancelled: !!p.cancelled_at }))
   });
@@ -80,7 +80,7 @@ function createBookingService({ db, store, ledgerRepo, ledgerCfg, provider, cfg,
       const w = await ledgerRepo.lockWallet(c, w0.id); if (!w) throw new AppError(404, 'WALLET_NOT_FOUND', 'Wallet not found.');
       const id = crypto.randomUUID(), no = bookingNo();
       let b = await store.insertBooking(c, { id, bookingNo: no, customerId, walletId: w.id, status: 'created', mode: cfg.mode, fareToman: fare, platformFeeToman: fee, totalToman: total, provider: cfg.mode,
-        priceSnapshot: { requestHash: hash, offerId: req.offerId, farePerPassengerToman: q.farePerPassengerToman, departureAt: q.departureAt || null, international: q.international !== false, cancellationRules: q.cancellationRules || [], fictional: !!q.fictional, ...(q.simulated ? { simulated: true } : {}), quotedAt: now().toISOString(), ...(q.supplier ? { supplier: q.supplier, passengerCount: q.passengerCount } : {}) },
+        priceSnapshot: { requestHash: hash, offerId: req.offerId, farePerPassengerToman: q.farePerPassengerToman, departureAt: q.departureAt || null, international: q.international !== false, cancellationRules: q.cancellationRules || [], fictional: !!q.fictional, ...(q.simulated ? { simulated: true } : {}), ...(q.itinerary ? { itinerary: q.itinerary } : {}), quotedAt: now().toISOString(), ...(q.supplier ? { supplier: q.supplier, passengerCount: q.passengerCount } : {}) },
         feePolicy: { ...pol.fee, refundablePlatformFee: pol.refundable }, providerRequestKey: reqKey });
       await ev(c, b, 'created', null, 'created', { type: 'customer', id: customerId });
       const r = await L.reserve({ actor: SYS, ctx, idemKey: 'bk:' + no + ':reserve', target: { customerId }, amount: total, reference: { type: 'booking', id: no }, description: 'Flight booking ' + no, expiresInSec: cfg.holdSeconds });   // INSUFFICIENT_FUNDS aborts everything

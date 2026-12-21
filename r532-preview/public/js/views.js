@@ -95,7 +95,8 @@
     const s = MI.SERVICES.find(x => x.id === id); if (!s) { location.hash = '#/home'; return noop; }
     const head = el('div', undefined, 'svc-head'); head.append(svg(id), el('h1', t('svc')[id])); root.append(head);
     if (id === 'flight' && window.MiriFlights) MiriFlights.mount(root);   // R6.8: wallet-paid booking (Snapp Trip path; simulator on staging) when bookings are on
-    if (id === 'hotel' && window.MiriHotels) MiriHotels.mount(root);   // R6.6: real catalogue (assisted requests) when the server provides it
+    if (id === 'hotel' && window.MiriHotels) MiriHotels.mount(root);
+    if (id === 'topup' && window.MiriTelecom) MiriTelecom.mount(root);   // R7.0: real (sandbox) top-up + internet packages replace the demo   // R6.6: real catalogue (assisted requests) when the server provides it
     if (s.flow === 'travel' || s.flow === 'fin') { root.append(el('p', t('demo'), 'note')); if (t('finDesc')[id]) root.append(el('p', t('finDesc')[id], 'muted')); Wizard.run(root, id, s.flow); }
     else if (s.flow === 'taxi') return Taxi.run(root);
     else if (s.flow === 'wallet') return wallet(root) || noop;

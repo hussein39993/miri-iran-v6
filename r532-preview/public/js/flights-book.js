@@ -8,7 +8,7 @@
     IFN: ['أصفهان', 'اصفهان', 'Isfahan'], TBZ: ['تبريز', 'تبریز', 'Tabriz'], KIH: ['كيش', 'کیش', 'Kish'], AWZ: ['الأهواز', 'اهواز', 'Ahvaz'], KSH: ['كرمانشاه', 'کرمانشاه', 'Kermanshah'],
     NJF: ['النجف', 'نجف', 'Najaf'], BGW: ['بغداد', 'بغداد', 'Baghdad'], BSR: ['البصرة', 'بصره', 'Basra'], EBL: ['أربيل', 'اربیل', 'Erbil'] };
   const T = {
-    title: ['حجز طيران', 'رزرو پرواز', 'Book a flight'], simShort: ['محاكاة', 'شبیه‌سازی', 'Simulated'], sim: ['محاكاة لـ Snapp Trip: رحلات وأسعار وهمية، لا تُصدر تذاكر حقيقية، والدفع من رصيد تجريبي.', 'شبیه‌سازی Snapp Trip: پروازها و قیمت‌ها ساختگی است، بلیت واقعی صادر نمی‌شود و پرداخت از موجودی آزمایشی است.', 'Snapp Trip simulation: fictional flights and prices, no real tickets, paid from a sandbox balance.'],
+    title: ['حجز طيران', 'رزرو پرواز', 'Book a flight'], simShort: ['محاكاة', 'شبیه‌سازی', 'Simulated'], sort: ['الترتيب', 'مرتب‌سازی', 'Sort'], cheap: ['الأرخص', 'ارزان‌ترین', 'Cheapest'], early: ['الأبكر', 'زودترین', 'Earliest'], direct: ['مباشر فقط', 'فقط مستقیم', 'Direct only'], airline: ['شركة الطيران', 'ایرلاین', 'Airline'], all: ['الكل', 'همه', 'All'], maxPrice: ['أقصى سعر (تومان)', 'حداکثر قیمت (تومان)', 'Max price (toman)'], shown: ['رحلات معروضة', 'پرواز نمایش داده شده', 'flights shown'], pdf: ['التذكرة PDF', 'بلیت PDF', 'Ticket PDF'], withPrice: ['مع السعر', 'با قیمت', 'with price'], noPriceT: ['بدون سعر', 'بدون قیمت', 'without price'], sim: ['محاكاة لـ Snapp Trip: رحلات وأسعار وهمية، لا تُصدر تذاكر حقيقية، والدفع من رصيد تجريبي.', 'شبیه‌سازی Snapp Trip: پروازها و قیمت‌ها ساختگی است، بلیت واقعی صادر نمی‌شود و پرداخت از موجودی آزمایشی است.', 'Snapp Trip simulation: fictional flights and prices, no real tickets, paid from a sandbox balance.'],
     login: ['سجّل الدخول لحجز رحلة.', 'برای رزرو وارد شوید.', 'Sign in to book a flight.'], from: ['من', 'مبدأ', 'From'], to: ['إلى', 'مقصد', 'To'], date: ['تاريخ الذهاب', 'تاریخ رفت', 'Departure'], back: ['تاريخ العودة', 'تاریخ برگشت', 'Return'],
     oneway: ['ذهاب فقط', 'یک طرفه', 'One way'], ret: ['ذهاب وعودة', 'رفت و برگشت', 'Return'], adult: ['بالغون', 'بزرگسال', 'Adults'], child: ['أطفال (2-11)', 'کودک (۲-۱۱)', 'Children (2-11)'], infant: ['رضّع (<2)', 'نوزاد (<۲)', 'Infants (<2)'],
     cabin: ['الدرجة', 'کلاس', 'Cabin'], eco: ['اقتصادية', 'اکونومی', 'Economy'], bus: ['رجال أعمال', 'بیزینس', 'Business'], search: ['ابحث', 'جستجو', 'Search'], none: ['لا توجد رحلات.', 'پروازی یافت نشد.', 'No flights found.'],
@@ -70,15 +70,43 @@
   function results(stage, offers, q) {
     const back = mk('button', tx('newSearch'), 'ghost2', { type: 'button' }); back.onclick = () => searchForm(stage);
     const list = mk('div', null, null, { 'data-flight-results': '' });
-    if (!offers.length) list.append(mk('p', tx('none'), 'muted'));
-    for (const o of offers) {
+    // R7.0 filters + sorting (client side on the offers already returned)
+    const carriers = Array.from(new Set(offers.flatMap(o => o.carriers || []))).sort();
+    const sortS = select([['price', tx('cheap')], ['time', tx('early')]], 'price'), airS = select([['', tx('all')]].concat(carriers.map(c => [c, c])), ''), direct = input('checkbox', { 'data-filter-direct': '' }), maxP = input('number', { min: '0', inputmode: 'numeric', 'data-filter-max': '' });
+    sortS.setAttribute('data-sort', ''); airS.setAttribute('data-filter-airline', '');
+    const dl = mk('label', null, 'row'); dl.append(direct, mk('span', ' ' + tx('direct')));
+    const fl = mk('div', null, 'fields', { 'data-flight-filters': '' }); fl.append(field(tx('sort'), sortS), field(tx('airline'), airS), field(tx('maxPrice'), maxP), dl);
+    const count = mk('p', '', 'muted', { 'data-shown': '' });
+    const draw = () => {
+      let xs = offers.filter(o => (!direct.checked || o.stops === 0) && (!airS.value || (o.carriers || []).includes(airS.value)) && (!maxP.value || o.totalFareToman <= Number(maxP.value)));
+      xs = xs.slice().sort((a, b) => sortS.value === 'time' ? String(a.departureAt).localeCompare(String(b.departureAt)) : a.totalFareToman - b.totalFareToman);
+      list.replaceChildren(); count.textContent = nf(xs.length) + ' ' + tx('shown'); render(xs);
+    };
+    sortS.onchange = airS.onchange = direct.onchange = draw; maxP.oninput = draw;
+    stage.replaceChildren(back, fl, count, list); draw();
+    function render(xs) {
+    if (!xs.length) list.append(mk('p', tx('none'), 'muted'));
+    for (const o of xs) {
       const c = mk('div', null, 'note', { 'data-offer': o.offerId });
       c.append(mk('strong', city(o.from) + ' → ' + city(o.to)), mk('p', time(o.departureAt) + ' – ' + time(o.arrivalAt) + ' · ' + o.carriers.join(' / ') + ' ' + (o.flightNumbers || []).join(' / ') + ' · ' + (o.stops ? o.stops + ' ' + tx('stops') : tx('stops0')) + (o.baggage ? ' · ' + o.baggage : ''), 'muted'),
         mk('p', nf(o.totalFareToman) + ' T · ' + nf(o.passengerCount) + ' ' + tx('pax'), null));
       if (o.simulated) c.append(mk('span', tx('simShort'), 'badge'));
       const b = mk('button', tx('pick'), 'cta small', { type: 'button', 'data-pick': o.offerId }); b.onclick = () => quote(stage, o, q); c.append(b); list.append(c);
     }
-    stage.replaceChildren(back, list);
+    }
+  }
+  // R7.0 e-ticket PDF download (the API needs the Bearer token, so the file is fetched and saved through a blob link)
+  async function downloadTicket(no, lang, withPrice) {
+    const r = await fetch('/api/bookings/' + no + '/ticket?lang=' + lang + '&price=' + (withPrice ? '1' : '0'), { headers: { Authorization: 'Bearer ' + Api.token.get() } });
+    if (!r.ok) return false; const url = URL.createObjectURL(await r.blob()), a = document.createElement('a');
+    a.href = url; a.download = 'miri-ticket-' + no + '-' + lang + '.pdf'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000); return true;
+  }
+  function ticketButtons(no) {
+    const d = mk('div', null, 'row', { 'data-ticket-pdf': no }); d.append(mk('small', tx('pdf') + ':', 'muted'));
+    for (const [l, name] of [['ar', 'العربية'], ['fa', 'فارسی'], ['en', 'English']]) for (const wp of [true, false]) {
+      const b = mk('button', name + ' · ' + (wp ? tx('withPrice') : tx('noPriceT')), 'ghost2 small', { type: 'button', 'data-pdf': l + (wp ? '-p' : '-n') }); b.onclick = () => downloadTicket(no, l, wp); d.append(b);
+    }
+    return d;
   }
   // ---------- 3) quote + passengers + pay ----------
   async function quote(stage, o, q) {
@@ -134,7 +162,7 @@
     mine.replaceChildren(mk('h3', tx('mine')), ...list.map(b => {
       const row = mk('div', null, 'note', { 'data-my-booking': b.bookingNo }), msg = mk('p', '', 'muted', { role: 'status' });
       row.append(mk('strong', b.bookingNo + ' · ' + ((T.st[b.status] || [b.status])[LI()])), mk('p', String(b.departureAt || '').slice(0, 16).replace('T', ' ') + ' · ' + nf(b.totalToman) + ' T' + (b.simulated ? ' · ' + tx('simShort') : ''), 'muted'));
-      if (b.ticketNo) row.append(mk('p', tx('ticket') + ': ' + b.ticketNo));
+      if (b.ticketNo) row.append(mk('p', tx('ticket') + ': ' + b.ticketNo), ticketButtons(b.bookingNo));
       if (['ticketed', 'reserved'].includes(b.status)) {
         const cb = mk('button', tx('cancel'), 'ghost2', { type: 'button', 'data-cancel': b.bookingNo }); let key = null;
         cb.onclick = async () => {

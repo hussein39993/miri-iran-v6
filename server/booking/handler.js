@@ -18,7 +18,7 @@ const { createRedis } = require('../lib/redis');
 const { createBookingService } = require('./service');
 const { store } = require('./store');
 const { createFlightProvider } = require('../providers/registry');   // R6.7: provider chosen by BOOKING_MODE (mock | assisted | snapptrip_sandbox)
-const OWNED = /^\/api\/bookings(\/|$)/, NO = /^\/api\/bookings\/(BK-[A-Z2-9]{8})(\/cancel)?$/;
+const OWNED = /^\/api\/bookings(\/|$)/, NO = /^\/api\/bookings\/(BK-[A-Z2-9]{8})(\/cancel|\/ticket)?$/;
 
 function createBookingHandler(o = {}) {
   const env = o.env || process.env, logger = o.logger || {}, cfg = o.cfg || loadBookingConfig(env), accounts = o.accounts, lcfg = o.ledgerCfg || loadLedgerConfig(env);
@@ -63,8 +63,20 @@ function createBookingHandler(o = {}) {
     }
     const m = NO.exec(p); if (!m) throw new AppError(404, 'NOT_FOUND', 'Unknown API route.');
     if (!m[2]) { need(req, 'GET'); return send(200, { booking: await wrap(() => svc.get(cid, m[1])), environment: 'sandbox' }); }
+    if (m[2] === '/ticket') {   // R7.0 e-ticket PDF (ar|fa|en, with or without prices); only after the ticket was issued; owner of the booking only
+      need(req, 'GET'); const b = await wrap(() => svc.get(cid, m[1]));
+      return sendTicket(res, b, u.searchParams.get('lang'), u.searchParams.get('price') !== '0');
+    }
     need(req, 'POST'); const b = await body(req, ctx); return send(200, { booking: await wrap(() => svc.cancel({ customerId: cid, bookingNo: m[1], idemKey: idemOf(req, b), body: b, ctx: c })), environment: 'sandbox' });
   }
   return { owns, handle, cfg, get service() { return service; } };
 }
-module.exports = { createBookingHandler };
+const TICKETABLE = new Set(['ticketed', 'partially_cancelled', 'cancelled', 'completed']);
+async function sendTicket(res, b, lang, withPrice) {
+  const { ticketPdf, LANGS } = require('../tickets/pdf');
+  if (!TICKETABLE.has(b.status) || !b.ticketNo) throw new AppError(409, 'NO_TICKET', 'There is no issued ticket for this booking.');
+  const l = LANGS.includes(lang) ? lang : 'en', buf = await ticketPdf(b, { lang: l, withPrice });
+  res.writeHead(200, { 'Content-Type': 'application/pdf', 'Content-Length': buf.length, 'Content-Disposition': 'attachment; filename="miri-ticket-' + b.bookingNo + '-' + l + '.pdf"', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
+  res.end(buf); return true;
+}
+module.exports = { createBookingHandler, sendTicket };

@@ -20,6 +20,8 @@ const { createStaffService } = require('./staff/service'); // R6.3 roles, MFA, s
 const { createStaffHandler } = require('./staff/handler');
 const { createVpnService } = require('./vpn/service'); // R6.4 CP7-VPN orders (sandbox only; real sales impossible: only 'off' and 'sandbox' modes exist)
 const { createVpnHandler } = require('./vpn/handler');
+const { createTaxiService } = require('./taxi/service'), { createTaxiHandler } = require('./taxi/handler');   // R7.0 assisted taxi (no payment)
+const { createTelecomService } = require('./telecom/service'), { createTelecomHandler } = require('./telecom/handler'), { MockTelecomProvider } = require('./telecom/provider');   // R7.0 top-up + internet (sandbox only)
 const { MockVpnProvider } = require('./vpn/provider');
 const { loadLedgerConfig } = require('./ledger/config');
 const { createOperatorResolver } = require('./booking/operator');
@@ -55,6 +57,12 @@ function createApp(cfg, deps = {}) {
   const envV = deps.env || process.env, vpnMode = envV.VPN_ORDERS_MODE === 'sandbox' && (envV.WALLET_ENV || 'sandbox') === 'sandbox' ? 'sandbox' : 'off';
   let vpnSvc = null; const vpn = () => { if (!vpnSvc && accounts.db && pepperOk) vpnSvc = deps.vpnService || createVpnService({ db: dbProxy, ledgerRepo, ledgerCfg: loadLedgerConfig(envV), provider: deps.vpnProvider || new MockVpnProvider(), pepper: accounts.cfg.pepper, mode: vpnMode, logger }); return vpnSvc; };
   const vpnApi = staff ? createVpnHandler({ vpn, accounts, staff, adminAuth: wallet.auth }) : null;
+  // R7.0 telecom: only 'off' (default) and 'sandbox' (mock supplier) exist; there is no real-sales mode.
+  const telMode = String(envV.TELECOM_ORDERS_MODE || 'off').toLowerCase() === 'sandbox' && envV.WALLET_ENV === 'sandbox' ? 'sandbox' : 'off';
+  let telSvc = null; const telecom = () => { if (!telSvc && accounts.db && pepperOk) telSvc = deps.telecomService || createTelecomService({ db: dbProxy, ledgerRepo, ledgerCfg: loadLedgerConfig(envV), provider: deps.telecomProvider || new MockTelecomProvider(), pepper: accounts.cfg.pepper, mode: telMode, logger }); return telSvc; };
+  const telecomApi = candidate ? createTelecomHandler({ telecom, accounts, staff }) : null;
+  let taxiSvc = null; const taxi = () => { if (!taxiSvc && accounts.db && pepperOk) taxiSvc = createTaxiService({ db: dbProxy, pepper: accounts.cfg.pepper }); return taxiSvc; };
+  const taxiApi = candidate ? createTaxiHandler({ taxi, accounts, staff }) : null;
   // R6.8 owner-managed commission policy (DB setting, env fallback); shared by bookings and the admin API
   const bookingEnv = (deps.bookingOptions && deps.bookingOptions.env) || deps.env || process.env, bcfg = loadBookingConfig(bookingEnv);
   const settings = createSettings({ db: dbProxy, envPolicy: bcfg.feePolicy, envRefundable: bcfg.refundablePlatformFee });
@@ -64,7 +72,7 @@ function createApp(cfg, deps = {}) {
   let opRes = null; const operator = () => { if (!opRes && accounts.db) opRes = createOperatorResolver({ db: dbProxy, ledgerRepo, ledgerCfg: loadLedgerConfig(envV) }); return opRes; };
   let hotelSvc = null; const hotels = () => { if (!hotelSvc && accounts.db) hotelSvc = createHotelService({ db: dbProxy }); return hotelSvc; };
   const hotelApi = staff ? createHotelHandler({ hotels, accounts, staff }) : null;
-  const staffApi = staff ? createStaffHandler({ staff, accounts, adminAuth: wallet.auth, env: deps.env || process.env, operator, hotels, settings,
+  const staffApi = staff ? createStaffHandler({ staff, accounts, adminAuth: wallet.auth, env: deps.env || process.env, operator, hotels, settings, bookingService: () => bookings.service,
     providers: () => ({ ...providerCatalogue(deps.env || process.env, (deps.env || process.env).BOOKING_MODE || 'mock'), snappTripTestSearchConfigured: !!(deps.sandboxSearch && deps.sandboxSearch.configured), vpn: { provider: null, salesEnabled: false } }) }) : null;   // R6.7: Snapp Trip primary, Charter724 excluded
   const isAdminPath = u => /^\/(admin(\/|$|\?)|api\/admin\/)/.test(u); // admin is same-origin only: it never gets CORS headers
   // Behind Render's proxy every visitor shares the proxy's IP, so the rate limit would be shared by ALL visitors. On Render (or TRUST_PROXY=true) use the visitor IP from X-Forwarded-For.
@@ -104,6 +112,8 @@ function createApp(cfg, deps = {}) {
       }
       if (hotelApi && hotelApi.owns(p)) { if (await hotelApi.handle(req, res, { json, readJson, ip: clientIp(req) })) return; }
       if (vpnApi && vpnApi.owns(p)) { if (await vpnApi.handle(req, res, { json, readJson, ip: clientIp(req) })) return; }
+      if (taxiApi && taxiApi.owns(p)) { if (await taxiApi.handle(req, res, { json, readJson, ip: clientIp(req) })) return; }
+      if (telecomApi && telecomApi.owns(p)) { if (await telecomApi.handle(req, res, { json, readJson, ip: clientIp(req) })) return; }
       if (staffApi && staffApi.owns(p)) { if (await staffApi.handle(req, res, { json, readJson, ip: clientIp(req) })) return; }
       if (ops && ops.owns(p)) { if (await ops.handle(req, res, { json, readJson, ip: clientIp(req) })) return; }
       if (p === '/api/health' && m === 'GET') return json(res, 200, { ok: true, build: BUILD, cors: true, mode: cfg.mode, liveFlights: liveReady, providerConfigured: c724.isConfigured() });

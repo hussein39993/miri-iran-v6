@@ -90,6 +90,7 @@ class SnappTripFlightProvider extends ProviderPort {
     const o = c.offer, total = tomanUp(o.fare.totalFare), n = c.item.passengerCount;
     return { outcome: 'success', offerId, fictional: this.simulated, simulated: this.simulated, testMode: true, passengerCount: n, totalFareToman: total, farePerPassengerToman: Math.ceil(total / n),
       departureAt: c.item.departureAt, international: c.international, cancellationRules: [],
+      itinerary: { from: c.item.from, to: c.item.to, departureAt: c.item.departureAt, arrivalAt: c.item.arrivalAt, returnDepartureAt: c.item.legs > 1 ? c.item.lastDepartureAt : null, carriers: c.item.carriers, flightNumbers: c.item.flightNumbers, cabin: c.item.cabin, baggage: c.item.baggage, stops: c.item.stops, legs: c.item.legs },
       supplier: { name: 'snapptrip', currency: o.fare.currency, payableToman: tomanUp(o.fare.supplierPayable), commissionToman: tomanDown(o.fare.totalCommission), itineraryDigest: o.itineraryDigest } };
   }
   // ---------- reserve = Snapp Trip "book" (MUTATION). ctx comes from the booking service (decrypted inside our process only) ----------

@@ -63,6 +63,7 @@
     "test:booking-operator-live": "node --test tests/live/test_booking_operator_live.js"
   },
   "dependencies": {
+    "pdfkit": "^0.21.0",
     "pg": "^8.13.0"
   }
 }
