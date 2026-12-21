@@ -18,3 +18,12 @@
 ## Option C (later): real e-mail
 Create a free Brevo or Resend account, verify the sender domain/address, then in Render set MAIL_API_KEY and MAIL_FROM (owner enters them; never in chat).
 MAIL_DELIVERY=brevo|resend is accepted only when customer accounts are opened (the owner-only guard refuses it now).
+
+## R7.0 final stage (2026-12-22): option C prepared, production unchanged in scope
+| Step | Evidence |
+|---|---|
+| Code | commit `9d69883` fast-forwarded onto `release/accounts-only-r69` (no force push); no new migrations |
+| Tests | test:all 30/30; PostgreSQL 18 live 19/19 (`docs/test-logs/r7.1/RESULTS.txt`); Neon CI on a production copy run 50919128083 SUCCESS |
+| Render | deploy `dep-dckr51k0916s73bma1o0`; settings unchanged (ACCOUNTS_MODE absent = owner, MAIL_DELIVERY off) |
+| After deploy | `/api/health`: owner-admin-r70, accounts owner, payments/bookings/VPN sales false; sign-up, customer sign-in, reset, all commerce 403; admin and mail card need the owner session (401 without); no warnings or errors in the logs; trilingual top notice served |
+| Rollback | Render -> previous deploy (`460a31b`, or `45ab81f` for R6.9); database untouched by this stage |
