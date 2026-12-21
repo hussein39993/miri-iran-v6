@@ -1,5 +1,21 @@
 # Changelog
 
+## R6.8 (sandbox) — flight booking screens, commissions in the admin panel, staging test switch, Render role check
+Nothing deployed commercially; no real booking, payment or cost; production not changed; PR #2 not merged.
+- **Customer flight booking** (`r532-preview/public/js/flights-book.js`): search -> results -> quote -> passengers -> wallet payment -> ticket number ->
+  my bookings -> cancel with penalty and refund. AR/FA/EN, phone first. Uses the Snapp Trip provider path; on staging its transport is the labelled simulator.
+- **Snapp Trip simulator transport** (`SNAPPTRIP_TRANSPORT=simulator`, sandbox wallet only, offers marked simulated); simulator moved to `server/providers/snapptrip-sim.js`.
+- **Commissions:** owner-only setting in the admin panel (migration 0011 `platform_settings` + append-only history, audited); new bookings use it.
+- **Staging test switch** (`server/candidate-guard.js`): `CANDIDATE_STAGING_TESTS=yes` allows ONLY simulated bookings and owner sandbox test funds.
+- **Super Admin setup in one paste:** `node tools/provision-admin.js` (Windows) also takes the Neon staging link (production/pooler refused) and writes
+  `BOOKING_PII_KEY`; 8 lines for Render "Add from .env".
+- **Render role check:** `tools/staging-roles-check.js` + `.github/workflows/staging-roles.yml` (Admin, Employee, Agent with MFA, Customer, permissions,
+  simulated booking + cancel; QA staff disabled afterwards). Rehearsed locally with the real startup: all PASS.
+- Booking view shows the ticket number. Staging service settings set via the Render connector (non-secret only, no deploy).
+- Docs: NEON-MIGRATION-PLAN (timeline to 2026-12-27, fresh comparison, stale statements removed), RENDER-STAGING, UNIFIED-CANDIDATE,
+  SNAPPTRIP-INTEGRATION, ROADMAP, GO-NO-GO-R6.8.
+- Tests: test:all 25/25; 14/14 PostgreSQL 18 live suites incl. new platform E2E browser test (mutation-checked); Neon run 50778475984 (14 suites, 0011).
+
 ## R6.7 (sandbox) — Snapp Trip primary provider, Charter724 excluded (owner decision 2026-12-21)
 Nothing deployed commercially; no real booking, payment or cost; PR #2 not merged; no data or shared function deleted.
 - **Decision applied:** `server/providers/registry.js` = one place for providers. `BOOKING_MODE` = mock | assisted | snapptrip_sandbox;

@@ -1,0 +1,53 @@
+# R6.8 role sign-in check against the REAL Render staging service (https://miri-iran-staging.onrender.com).
+# Creates temporary QA accounts in the STAGING database only, signs every role in over HTTPS (Admin, Employee, Agent with MFA; Customer),
+# checks permission limits and a simulated flight booking + cancellation, then disables the QA staff accounts. The owner checks his own sign-in.
+# Needs secrets NEW_DATABASE_URL (already set) and STAGING_SESSION_PEPPER (= SESSION_PEPPER of the staging service).
+# Trigger: push to ci/staging-roles or manual run. Public logs: PASS/FAIL lines only.
+name: Staging role check
+
+on:
+  push:
+    branches: [ci/staging-roles]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: staging-roles
+  cancel-in-progress: false
+
+jobs:
+  roles:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - run: npm ci --no-audit --no-fund
+      - name: Build the staging-branch URL (never production, never the pooler)
+        env:
+          NEW_DATABASE_URL: ${{ secrets.NEW_DATABASE_URL }}
+        run: |
+          test -n "$NEW_DATABASE_URL" || { echo "Missing secret NEW_DATABASE_URL"; exit 1; }
+          node -e '
+            const fs = require("fs"), t = JSON.parse(fs.readFileSync("ci/neon-staging.json", "utf8")), u = new URL(process.env.NEW_DATABASE_URL);
+            if (!u.hostname.startsWith(t.productionEndpoint + ".")) throw Error("NEW_DATABASE_URL does not point at the expected production endpoint");
+            if (!/^ep-[a-z0-9-]+$/.test(t.stagingEndpoint) || t.stagingEndpoint === t.productionEndpoint || t.stagingEndpoint.includes("pooler")) throw Error("bad staging endpoint");
+            const prodHost = u.hostname; u.hostname = u.hostname.replace(t.productionEndpoint, t.stagingEndpoint);
+            if (u.hostname === prodHost || !u.hostname.endsWith(".neon.tech")) throw Error("refusing: target would be production");
+            console.log("::add-mask::" + u.toString()); console.log("::add-mask::" + decodeURIComponent(u.password));
+            fs.appendFileSync(process.env.GITHUB_ENV, "TARGET_URL=" + u.toString() + "\n");
+            console.log("Target: Neon branch " + t.stagingBranch + " (production endpoint excluded)");'
+      - name: Role sign-in, permissions and simulated booking on Render staging
+        env:
+          STAGING_SESSION_PEPPER: ${{ secrets.STAGING_SESSION_PEPPER }}
+          STAGING_BASE_URL: https://miri-iran-staging.onrender.com
+        run: |
+          test -n "$STAGING_SESSION_PEPPER" || { echo "Missing secret STAGING_SESSION_PEPPER"; exit 1; }
+          echo "::add-mask::$STAGING_SESSION_PEPPER"
+          STAGING_DATABASE_URL="$TARGET_URL" node tools/staging-roles-check.js
