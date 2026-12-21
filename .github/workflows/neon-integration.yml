@@ -34,6 +34,13 @@ jobs:
           npm ci --no-audit --no-fund
           npm i --no-save --no-audit --no-fund playwright@1.66.1
 
+      - name: R6.9 owner-only guards and unified login
+        run: |
+          export CHROME_PATH="$(command -v google-chrome || command -v google-chrome-stable)"
+          npm run test:owner-release
+          npm run test:unified
+          npm run test:all
+
       - name: Build the test-branch URL (never production, never the pooler)
         env:
           NEW_DATABASE_URL: ${{ secrets.NEW_DATABASE_URL }}
