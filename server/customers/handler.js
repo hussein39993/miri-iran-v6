@@ -18,6 +18,12 @@ function createAccountsHandler(o = {}) {
   let db = o.db || null, service = o.service || null, limiter = o.limiter || null, repo = o.repo || defaultRepo;
   const redis = o.redis !== undefined ? o.redis : createRedis(env, o.fetchImpl);
   let delivery = null;
+  // R7.0 option C test stage: only customer e-mails on the owner's list may register, sign in, ask for a reset or a new verification mail.
+  function gate(email, isLogin) {
+    if (!o.customerGate || o.customerGate(email)) return;
+    if (isLogin) throw new AppError(401, 'INVALID_CREDENTIALS', 'Wrong username or password.');
+    throw new AppError(403, 'ACCOUNTS_NOT_OPEN', 'Customer accounts are not open yet.');
+  }
 
   function build() {
     limiter = limiter || createLimiter({ redis, pepper: cfg.pepper, logger });
@@ -36,7 +42,7 @@ function createAccountsHandler(o = {}) {
       state.migrations = await m.status(db, cfg.schema);
       if (state.migrations.pending.length || state.migrations.changed.length) throw new Error('Database is not up to date (run: npm run db:migrate)');
       build(); state.status = 'ready'; state.error = '';
-      if (!o.noMailDelivery && String(env.MAIL_DELIVERY || 'off') !== 'off' && !delivery) { delivery = require('./mail-delivery').createMailDelivery({ db, env, logger, fetchImpl: o.fetchImpl }); delivery.start(); }   // R7.0 real mail (brevo|resend)
+      if (!o.noMailDelivery && String(env.MAIL_DELIVERY || 'off') !== 'off' && !delivery) { delivery = require('./mail-delivery').createMailDelivery({ db, env, logger, fetchImpl: o.mailFetch || o.fetchImpl }); delivery.start(); }   // R7.0 real mail (brevo|resend)
       log('info', 'Accounts ready (sandbox)', { schema: cfg.schema, rateLimiter: limiter.mode() });
     } catch (e) {
       state.status = 'error'; state.error = String(e && e.message || e).slice(0, 200);
@@ -85,7 +91,8 @@ function createAccountsHandler(o = {}) {
           typeof b.password !== 'string' || !b.password || b.password.length > 128)
         throw new AppError(401, 'INVALID_CREDENTIALS', 'Wrong username or password.');
       const identifier = b.identifier.trim();
-      if (o.ownerOnly && (!o.staff || !o.staff.state.ready || !o.staff.ownerMfa || identifier !== String(adminAuth.user)))
+      // owner-only release: in ACCOUNTS_MODE owner only the owner may sign in; in test/open staff, agents and (gated) customers may too
+      if (o.ownerOnly && (!o.staff || !o.staff.state.ready || !o.staff.ownerMfa || ((o.loginScope || 'owner') === 'owner' && identifier !== String(adminAuth.user))))
         throw new AppError(401, 'INVALID_CREDENTIALS', 'Wrong username or password.');
       // R6.3: identifiers without "@" are owner/staff usernames (customers always use e-mail). The staff service checks password + MFA
       // and chooses the role on the server; a failure never falls through to a customer login.
@@ -104,6 +111,7 @@ function createAccountsHandler(o = {}) {
         return true;
       }
       need();
+      gate(identifier, true);
       const result = await wrap(() => service.login(res, c, { email: identifier, password: b.password }));
       // A successful customer login must not leave a previously signed-in admin session active in this browser.
       res.setHeader('Set-Cookie', o.staff ? [adminAuth.clearCookie(req), o.staff.clearStaffCookie(req)] : adminAuth.clearCookie(req));
@@ -116,15 +124,16 @@ function createAccountsHandler(o = {}) {
       case '/api/auth/register': {
         needMethod(req, 'POST');
         const b = await body(req, ctx);
+        gate(b.email, false);
         if (o.unifiedLogin && adminAuth && typeof b.email === 'string' &&
           b.email.normalize('NFKC').trim().toLowerCase() === String(adminAuth.user).toLowerCase())
           throw new AppError(400, 'VALIDATION', 'Some values are not valid.', { email: 'invalid' });
         return send(await wrap(() => service.register(res, c, b)));
       }
       case '/api/auth/verify-email': needMethod(req, 'POST'); return send(await wrap(async () => service.verifyEmail(res, c, await body(req, ctx))));
-      case '/api/auth/resend-verification': needMethod(req, 'POST'); return send(await wrap(async () => service.resendVerification(res, c, await body(req, ctx))));
-      case '/api/auth/login': needMethod(req, 'POST'); return send(await wrap(async () => service.login(res, c, await body(req, ctx))));
-      case '/api/auth/forgot-password': needMethod(req, 'POST'); return send(await wrap(async () => service.forgotPassword(res, c, await body(req, ctx))));
+      case '/api/auth/resend-verification': { needMethod(req, 'POST'); const b = await body(req, ctx); gate(b.email, false); return send(await wrap(async () => service.resendVerification(res, c, b))); }
+      case '/api/auth/login': { needMethod(req, 'POST'); const b = await body(req, ctx); gate(b.email, true); return send(await wrap(async () => service.login(res, c, b))); }
+      case '/api/auth/forgot-password': { needMethod(req, 'POST'); const b = await body(req, ctx); gate(b.email, false); return send(await wrap(async () => service.forgotPassword(res, c, b))); }
       case '/api/auth/reset-password': needMethod(req, 'POST'); return send(await wrap(async () => service.resetPassword(res, c, await body(req, ctx))));
       default: break;
     }

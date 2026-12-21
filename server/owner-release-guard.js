@@ -15,8 +15,23 @@ const publicReads = new Set(['/api/health','/api/health/wallet','/api/config','/
 // R7.0 option B (owner approval 2026-12-22): OWNER_ADMIN_WRITES=yes opens EVERY /api/admin/* route (read and write) to the OWNER session only.
 // Only the owner can sign in on this runtime (customers/handler.js), so staff, agents and customers still cannot act; every customer-facing
 // and commercial route (sign-up, bookings, top-up, taxi, VPN purchase, payments) stays denied.
+// R7.0 option C (prepared, owner approval 2026-12-22): ACCOUNTS_MODE = owner (default; only the owner signs in) | test (owner, staff, agents and
+// ONLY the customer e-mails in ACCOUNTS_TEST_EMAILS) | open (public sign-up: needs a verified sender domain). In test/open the account routes
+// below are reachable (each still authenticates itself), admin routes go to their handlers (owner session or staff permission), and every
+// commercial route (bookings, payments, top-up orders, taxi requests, VPN orders, deposit requests) stays DENIED in every mode.
+const ACCOUNT_POSTS = new Set(['/api/auth/register','/api/auth/verify-email','/api/auth/resend-verification','/api/auth/login','/api/auth/forgot-password',
+  '/api/auth/reset-password','/api/auth/logout','/api/auth/logout-all','/api/me/update','/api/me/change-password','/api/me/notifications/read']);
+const ACCOUNT_GETS = new Set(['/api/me','/api/me/notifications','/api/wallet/me','/api/wallet/me/transactions','/api/wallet/me/reservations']);
+const ACCOUNTS_MODES = ['owner','test','open'];
 function ownerReleaseAccess(method, pathname, opts = {}) {
   if (method === 'POST' && pathname === '/api/auth/unified-login') return 'login';
+  const accounts = opts.accountsMode === 'test' || opts.accountsMode === 'open';
+  if (accounts) {
+    if ((method === 'POST' && ACCOUNT_POSTS.has(pathname)) || (method === 'GET' && ACCOUNT_GETS.has(pathname))) return 'public';
+    // customers' mail (verification/reset links) is never readable by anyone once real accounts exist
+    if (pathname === '/api/admin/sandbox/outbox' || pathname === '/api/admin/login') return 'deny';
+    if ((method === 'GET' || method === 'POST') && /^\/api\/admin\/[a-z0-9/_-]{1,80}$/.test(pathname)) return 'admin';
+  }
   if (opts.adminWrites && (method === 'GET' || method === 'POST') && /^\/api\/admin\/[a-z0-9/_-]{1,80}$/.test(pathname) && pathname !== '/api/admin/login') return 'owner';
   if (method === 'POST' && pathname === '/api/admin/session/logout') return 'owner';
   if (method === 'GET' && adminReads.has(pathname)) return 'owner';
@@ -40,7 +55,13 @@ function ownerReleaseProblems(e) {
   if (e.OWNER_ADMIN_WRITES !== undefined && !['yes','no'].includes(e.OWNER_ADMIN_WRITES)) p.push('OWNER_ADMIN_WRITES must be yes or no');
   // option B: the owner may run SANDBOX wallet operations (manual deposit/withdraw/adjust, owner-only, audited); still no customer money flows
   if (!(writes ? ['true','false'].includes(e.WALLET_ADMIN_MONEY_OPS) : e.WALLET_ADMIN_MONEY_OPS === 'false')) p.push('WALLET_ADMIN_MONEY_OPS must be false' + (writes ? ' or true' : ''));
-  if ((e.MAIL_DELIVERY || 'off') !== 'off') p.push('MAIL_DELIVERY must be off until customer accounts open (option C)');
+  const am = e.ACCOUNTS_MODE || 'owner', md = e.MAIL_DELIVERY || 'off';
+  if (!ACCOUNTS_MODES.includes(am)) p.push('ACCOUNTS_MODE must be owner, test or open');
+  if (!['off','resend','brevo'].includes(md)) p.push('MAIL_DELIVERY must be off, resend or brevo');
+  if (md !== 'off') p.push(...require('./customers/mail-delivery').mailProblems(e));
+  if (am !== 'owner' && md === 'off') p.push('ACCOUNTS_MODE ' + am + ' needs real e-mail (MAIL_DELIVERY resend or brevo) for verification and password reset');
+  if (am === 'test' && !testEmails(e).length) p.push('ACCOUNTS_MODE test needs ACCOUNTS_TEST_EMAILS (1-10 addresses)');
+  if (am === 'open' && /@resend\.dev>?$/i.test(String(e.MAIL_FROM || '').trim())) p.push('ACCOUNTS_MODE open needs a sender on your own verified domain (resend.dev test sender only reaches your own inbox)');
   if ((e.TELECOM_ORDERS_MODE || 'off') !== 'off') p.push('TELECOM_ORDERS_MODE must be off (no top-up sales)');
   for (const k of ['ALLOW_LIVE_TRANSACTIONS','BOOKINGS_ENABLED','WALLET_SANDBOX_SELF_DEPOSIT','DB_AUTO_MIGRATE','MAIL_LOG_LINKS']) {
     if (!eq(k,'false')) p.push(k + ' must be false');
@@ -51,4 +72,8 @@ function ownerReleaseProblems(e) {
   if (new Set([e.SESSION_PEPPER,e.BOOKING_PII_KEY,e.WALLET_ADMIN_SECRET]).size !== 3) p.push('security keys must be distinct');
   return p;
 }
-module.exports = { ownerReleaseAccess, ownerReleaseProblems };
+function testEmails(e) {
+  const list = String(e.ACCOUNTS_TEST_EMAILS || '').split(',').map(x => x.normalize('NFKC').trim().toLowerCase()).filter(Boolean);
+  return list.length <= 10 && list.every(x => /^[^\s@<>]{1,64}@[^\s@<>]{1,190}\.[a-z]{2,}$/.test(x)) ? list : [];
+}
+module.exports = { ownerReleaseAccess, ownerReleaseProblems, testEmails, ACCOUNTS_MODES };

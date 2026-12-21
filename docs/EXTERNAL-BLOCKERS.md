@@ -1,4 +1,4 @@
-# External blockers only (R7.0, 2026-12-21)
+# External blockers only (R7.0 final, 2026-12-22)
 
 All internal functions are built and tested. What remains depends on third parties or on the owner's approval:
 
@@ -11,8 +11,8 @@ All internal functions are built and tested. What remains depends on third parti
 | 5 | Licensed payment gateway (wallet top-up by card) | gateway company + owner | contract, keys, callback signing | adapter on `server/payments/gateway-port.js` |
 | 6 | Telecom top-up supplier (MCI, Irancell, RighTel, Asiacell, Zain, Korek) | supplier | API + contract | adapter on `server/telecom/provider.js` |
 | 7 | Licensed VPN provider + legal permission for the markets | provider + owner | contract | adapter on `server/vpn/provider.js` |
-| 8 | Real e-mail sending (verification, password reset) for public customer sign-up | mail provider + owner | SMTP/API key, sender domain (SPF/DKIM) | `MAIL_MODE` today `sandbox` |
+| 8 | Own domain + verified sender for public e-mail (code ready: Resend/Brevo, owner test card, test stage works without a domain) | owner | buy domain, add Resend DNS records, set MAIL_FROM | docs/OPTION-C-ACCOUNTS.md |
 | 9 | Map tiles, geocoding and routing with a production licence | map provider | key (server side) | `r532-preview/public/js/map.js` uses OSM demo services |
-| 10 | Owner approval of the production scope (opening customer/staff sign-up and the admin write actions on the main site) | owner | explicit approval | docs/GO-NO-GO-R7.0.md |
+| 10 | Owner switch to open accounts: `ACCOUNTS_MODE=test` (now possible, after the Resend key) then `open` (after the domain) | owner | Render setting | docs/OPTION-C-ACCOUNTS.md |
 
 No item above needs new code structure: each one plugs into an existing port, setting or migration-free switch.

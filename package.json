@@ -65,7 +65,10 @@
     "vpn:recover": "node tools/vpn-recover.js",
     "test:booking-operator-live": "node --test tests/live/test_booking_operator_live.js",
     "test:owner-admin-live": "node --test tests/live/test_owner_admin_live.js",
-    "test:mail-delivery": "node --test tests/test_mail_delivery.js"
+    "test:mail-delivery": "node --test tests/test_mail_delivery.js",
+    "test:accounts-open-live": "node --test tests/live/test_accounts_open_live.js",
+    "test:i18n-sweep-live": "node --test tests/live/test_i18n_sweep_browser_live.js",
+    "test:provider-ports": "node --test tests/test_provider_ports.js"
   },
   "dependencies": {
     "pdfkit": "^0.21.0",

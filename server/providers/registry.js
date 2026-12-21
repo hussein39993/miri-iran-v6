@@ -55,6 +55,20 @@ function providerCatalogue(env = process.env, bookingMode) {
         operations: { availability: 'BLOCKED', rooms: 'BLOCKED', booking: 'BLOCKED', cancellation: 'BLOCKED' }, realBookings: false },
       { id: 'assisted', role: 'current (staff confirm outside the platform, no payment)', environment: 'sandbox', ready: true, realBookings: false },
     ],
+    // R7.0: every other external connection, with exactly what is still missing. Interfaces and sandbox adapters exist for all of them.
+    services: [
+      { id: 'payment', area: 'wallet top-up', port: 'server/payments/gateway-port.js', adapter: 'sandbox', ready: false, realMoney: false,
+        needs: ['licensed gateway contract (Iran and/or Iraq)', 'API documentation', 'test merchant id + key', 'callback IP list or signing method'], env: ['WALLET_PAYMENT_PROVIDER', 'PAYMENT_GATEWAY_*'] },
+      { id: 'telecom', area: 'mobile top-up and data packages', port: 'server/telecom/provider.js', adapter: 'mock-telecom', ready: false, realMoney: false,
+        needs: ['supplier contract', 'API documentation (fulfil + lookup by our request key)', 'test account + key', 'wholesale prices'], env: ['TELECOM_ORDERS_MODE', 'TELECOM_PROVIDER_*'] },
+      { id: 'taxi', area: 'taxi rides', port: 'server/taxi/provider-port.js', adapter: 'assisted + mock-taxi', ready: false, realMoney: false,
+        needs: ['Snapp (or other) ride API access', 'estimate/request/status/cancel documentation', 'test key'], env: ['TAXI_PROVIDER_*'] },
+      { id: 'vpn', area: 'VPN subscriptions', port: 'server/vpn/provider.js', adapter: 'mock-vpn', ready: false, realMoney: false,
+        needs: ['panel/reseller API documentation (create, lookup, revoke)', 'test key'], env: ['VPN_ORDERS_MODE', 'VPN_PROVIDER_*'] },
+      { id: 'mail', area: 'account e-mail (verification, password reset)', port: 'server/customers/mail-delivery.js', adapter: String(env.MAIL_DELIVERY || 'off'),
+        ready: ['resend', 'brevo'].includes(String(env.MAIL_DELIVERY)) && !/@resend\.dev>?$/i.test(String(env.MAIL_FROM || '').trim()), realMoney: false,
+        needs: ['own domain', 'domain verified at Resend (DNS records)', 'MAIL_FROM on that domain'], env: ['MAIL_DELIVERY', 'MAIL_API_KEY', 'MAIL_FROM', 'ACCOUNTS_MODE'] },
+    ],
     excluded: EXCLUDED,
   };
 }

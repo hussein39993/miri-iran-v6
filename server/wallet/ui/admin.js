@@ -181,13 +181,15 @@
   }
   // R6.7 providers: owner decision (Snapp Trip primary, Charter724 excluded), readiness and evidence per operation. No secrets are ever returned.
   const EV_AR = { SANDBOX_VERIFIED: 'مُجرَّب على بيئة الاختبار', DOC_VERIFIED: 'مطابق للوثائق الرسمية (لم يُجرَّب بعد)', BLOCKED: 'بانتظار الوثائق', MOCK: 'محاكاة' };
-  const providersCard = () => simpleCard('المزوّدون (الطيران والفنادق)', 'providers', j => h('div', null,
+  const providersCard = () => simpleCard('المزوّدون', 'providers', j => h('div', null,
     j.decision ? h('p', { class: 'banner good' }, 'قرار المالك (' + j.decision.date + '): Snapp Trip هو المزوّد الأساسي. الحجوزات الحقيقية مطفأة.') : null,
     j.bookingMode ? h('p', null, 'وضع الحجز الحالي: ', h('span', { class: 'ltr' }, j.bookingMode)) : null,
     ...['flight', 'hotel'].filter(k => Array.isArray(j[k])).map(k => h('div', null, h('h3', null, k === 'flight' ? 'الطيران' : 'الفنادق'),
       table([['المزوّد', r => r.id], ['الدور', r => r.role], ['البيئة', r => r.environment], ['جاهز', r => r.ready ? 'نعم' : 'لا'],
         ['العمليات', r => r.operations ? Object.entries(r.operations).map(([op, ev]) => op + ': ' + (EV_AR[ev] || ev)).join(' · ') : '—'],
         ['ما ينقص', r => (r.problems || []).join(' · ') || '—']], j[k]))),
+    Array.isArray(j.services) ? h('div', null, h('h3', null, 'بقية المزوّدين (الواجهات جاهزة، بانتظار المزوّد)'),
+      table([['الخدمة', r => r.area], ['المحوّل الحالي', r => r.adapter], ['جاهز للإنتاج', r => r.ready ? 'نعم' : 'لا'], ['المطلوب من المزوّد', r => r.needs.join(' · ')], ['متغيرات الإعداد', r => r.env.join(', ')]], j.services)) : null,
     j.excluded ? h('div', null, h('h3', null, 'مستبعد من الخطة'), ...Object.entries(j.excluded).map(([n, v]) => h('p', { class: 'muted' }, n + ' — ' + v.decision + ': ' + v.reason))) : null));
   // R6.8 commission (platform fee) policy: everyone with reports.read sees it; only the owner changes it (confirmed, audited, with history).
   function commissionCard() {
@@ -320,6 +322,26 @@
     load();
     return h('section', { class: 'card', 'data-taxi-card': '' }, h('h2', null, 'طلبات سيارات الأجرة'), h('p', { class: 'help' }, 'لا يوجد ربط مع Snapp Taxi بعد: الفريق يتصل بالعميل ويرتّب السيارة. الأجرة تُدفع للسائق، والمنصة لا تخصم شيئاً.'), msg, list);
   }
+  // R7.0 option C prep: real e-mail check (owner only). The provider key is never shown; only addresses on the owner's test list can receive.
+  function mailCard() {
+    const info = h('div'), msg = h('p', { role: 'status' }), to = h('input', { type: 'email', class: 'ltr', placeholder: 'your-address@example.com', 'aria-label': 'عنوان الاختبار' });
+    const lang = h('select', { 'aria-label': 'لغة الرسالة' }, h('option', { value: 'ar' }, 'العربية'), h('option', { value: 'fa' }, 'فارسی'), h('option', { value: 'en' }, 'English'));
+    const btn = h('button', { type: 'button' }, 'إرسال رسالة اختبار');
+    const MODE_AR = { owner: 'المالك فقط', test: 'تجريبي (عناوين محددة)', open: 'مفتوح للجميع' };
+    async function load() {
+      const r = await api('mail/status'); if (!r.ok) { info.replaceChildren(h('p', { class: 'err' }, errText(r.j))); return; }
+      const d = r.j;
+      info.replaceChildren(h('p', null, 'مزوّد البريد: ' + (d.delivery === 'off' ? 'غير مفعّل' : d.delivery) + ' · المرسِل: ', h('span', { class: 'ltr' }, d.from || '—')),
+        h('p', null, 'وضع الحسابات: ' + (MODE_AR[d.accountsMode] || d.accountsMode) + ' · عناوين الاختبار: ' + d.testAddresses),
+        d.testSender ? h('p', { class: 'banner warn' }, 'المرسِل التجريبي onboarding@resend.dev يوصل الرسائل إلى بريد حساب Resend نفسه فقط. للإطلاق التجاري يلزم نطاق موثّق.') : null,
+        d.worker ? h('p', { class: 'muted' }, 'المرسَل: ' + d.worker.sent + ' · الفاشل: ' + d.worker.failed + (d.worker.lastError ? ' · آخر خطأ: ' + d.worker.lastError : '')) : null);
+      btn.disabled = d.delivery === 'off';
+    }
+    btn.onclick = async () => { btn.disabled = true; const x = await api('mail/test', { to: to.value.trim(), lang: lang.value }); msg.className = x.ok ? 'banner good' : 'banner bad';
+      msg.textContent = x.ok ? 'أُرسلت الرسالة. تحقّق من صندوق الوارد (والرسائل غير المرغوب فيها).' : errText(x.j); load(); };
+    load();
+    return h('section', { class: 'card', 'data-mail-card': '' }, h('h2', null, 'البريد الإلكتروني'), h('p', { class: 'help' }, 'للتحقق من الحسابات واستعادة كلمات المرور. يُرسل الاختبار فقط إلى العناوين المسجّلة في إعدادات الخادم.'), info, h('div', { class: 'row' }, to, lang, btn), msg);
+  }
   function profitCard() {
     const box = h('div');
     api('reports/profit').then(r => { if (!r.ok) { box.replaceChildren(h('p', { class: 'err' }, errText(r.j))); return; }
@@ -376,7 +398,7 @@
   const logoutBtn = () => { const b = h('button', { type: 'button', class: 'ghost' }, 'تسجيل الخروج'); b.onclick = async () => { await api('session/logout', {}); location.assign('/#/profile'); }; return b; };
   // Owner extras shown under the existing rates screens; staff get only the cards their permissions allow.
   const centralCards = () => [can('staff.manage') ? staffCard() : null, can('bookings.read') ? bookingsCard() : null, can('vpn.manage') ? vpnOrdersCard() : null, can('hotels.manage') ? hotelsCard() : null, can('telecom.manage') ? telecomCard() : null, can('taxi.manage') ? taxiCard() : null, can('reports.read') ? profitCard() : null, can('providers.read') ? providersCard() : null, can('reports.read') ? commissionCard() : null, can('reports.read') ? reportsCard() : null,
-    can('audit.read') ? auditCard() : null, can('notifications.read') ? notificationsCard() : null, can('system.read') ? systemCard() : null, securityCard()].filter(Boolean);
+    can('audit.read') ? auditCard() : null, can('notifications.read') ? notificationsCard() : null, can('system.read') ? systemCard() : null, ME && ME.role === 'super_admin' ? mailCard() : null, securityCard()].filter(Boolean);
   function staffView() {
     app.replaceChildren(...[h('div', { class: 'row' }, h('h1', null, 'لوحة الإدارة المركزية — Miri Iran'), h('div', null, h('span', { class: 'muted' }, (ME.displayName || ME.user) + ' · ' + (ROLE_AR[ME.role] || ME.role) + ' '), logoutBtn())),
       can('reports.read') ? operationsCard() : null, can('customers.read') ? customersCard() : null].concat(centralCards()).filter(Boolean));

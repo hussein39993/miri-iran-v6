@@ -74,7 +74,7 @@ test('platform E2E: owner MFA + all admin cards + commission + roles + phone fli
     await ap.locator('#ac-email').fill(owner); await ap.locator('#ac-pw').fill(ownerPass); await ap.locator('#ac-otp').fill(await nextCode(ownerTotp));
     await ap.locator('form:has(#ac-pw) button[type=submit]').click(); await ap.waitForURL(base + '/admin', { timeout: 15000 });
     await ap.locator('[data-commission-card]').waitFor({ timeout: 15000 });
-    const cards = ['الأسعار (لكل 100 دولار)', 'الموظفون والوكلاء والصلاحيات', 'الفنادق وطلبات الحجز (بمساعدة الفريق)', 'المزوّدون (الطيران والفنادق)', 'العمولات (رسوم المنصة على الحجوزات)', 'التقارير', 'سجل العمليات', 'حالة النظام', 'طلبات اشتراكات VPN'];
+    const cards = ['الأسعار (لكل 100 دولار)', 'الموظفون والوكلاء والصلاحيات', 'الفنادق وطلبات الحجز (بمساعدة الفريق)', 'المزوّدون', 'العمولات (رسوم المنصة على الحجوزات)', 'التقارير', 'سجل العمليات', 'حالة النظام', 'طلبات اشتراكات VPN', 'البريد الإلكتروني'];   // R7.0: providers card covers every supplier; e-mail check card (owner)
     const h2 = await ap.locator('h2').allTextContents();
     for (const c of cards) assert.ok(h2.some(x => x.trim().startsWith(c)), 'owner sees card: ' + c + ' (have: ' + h2.join(' | ') + ')');
     assert.ok(h2.some(x => /الحجوزات/.test(x)) && h2.some(x => /العملاء/.test(x)) && h2.some(x => /المحافظ/.test(x)), 'bookings, customers, wallets cards');

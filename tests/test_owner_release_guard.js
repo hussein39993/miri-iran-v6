@@ -30,5 +30,23 @@ test('R7.0 option B: OWNER_ADMIN_WRITES opens every admin route to the owner ses
   assert.ok(ownerReleaseProblems({...e,OWNER_ADMIN_WRITES:'maybe'}).length);
   assert.ok(ownerReleaseProblems({...e,OWNER_ADMIN_WRITES:'yes',TELECOM_ORDERS_MODE:'sandbox'}).length,'no top-up sales');
   assert.ok(ownerReleaseProblems({...e,OWNER_ADMIN_WRITES:'yes',BOOKINGS_ENABLED:'true'}).length,'no bookings');
-  assert.ok(ownerReleaseProblems({...e,OWNER_ADMIN_WRITES:'yes',MAIL_DELIVERY:'brevo'}).length,'no customer mail before option C');
+  assert.ok(ownerReleaseProblems({...e,OWNER_ADMIN_WRITES:'yes',MAIL_DELIVERY:"brevo"}).length,"brevo without key or sender is refused");
+});
+test('R7.0 option C (prepared): ACCOUNTS_MODE test/open opens account routes and staff admin; commerce never; production default owner',()=>{
+  for(const mode of ['test','open']){
+    const O={adminWrites:true,accountsMode:mode};
+    for(const p of ['/api/auth/register','/api/auth/verify-email','/api/auth/forgot-password','/api/auth/reset-password','/api/auth/login','/api/me/update']) assert.equal(ownerReleaseAccess('POST',p,O),'public',p);
+    for(const p of ['/api/me','/api/wallet/me','/api/wallet/me/transactions']) assert.equal(ownerReleaseAccess('GET',p,O),'public',p);
+    assert.equal(ownerReleaseAccess('POST','/api/admin/staff/create',O),'admin','staff routes go to their own permission checks');
+    for(const [m,p] of [['POST','/api/bookings'],['POST','/api/telecom/orders'],['POST','/api/taxi/requests'],['POST','/api/vpn/orders'],['POST','/api/wallet/me/deposit-intents'],['POST','/api/wallet/me/sandbox-deposit'],['GET','/api/admin/sandbox/outbox'],['POST','/api/admin/login']]) assert.equal(ownerReleaseAccess(m,p,O),'deny',m+' '+p);
+  }
+  assert.equal(ownerReleaseAccess('POST','/api/auth/register',{adminWrites:true,accountsMode:'owner'}),'deny');
+  const M={OWNER_ADMIN_WRITES:'yes',WALLET_ADMIN_MONEY_OPS:'true',MAIL_DELIVERY:'resend',MAIL_API_KEY:'re_'+'k'.repeat(30),MAIL_FROM:'Miri Iran <onboarding@resend.dev>'};
+  assert.deepEqual(ownerReleaseProblems({...e,...M}),[],'owner mode may run real mail for the owner test tool');
+  assert.deepEqual(ownerReleaseProblems({...e,...M,ACCOUNTS_MODE:'test',ACCOUNTS_TEST_EMAILS:'me@example.com'}),[]);
+  assert.ok(ownerReleaseProblems({...e,...M,ACCOUNTS_MODE:'test'}).length,'test stage needs the address list');
+  assert.ok(ownerReleaseProblems({...e,...M,ACCOUNTS_MODE:'open'}).length,'open needs your own domain');
+  assert.deepEqual(ownerReleaseProblems({...e,...M,ACCOUNTS_MODE:'open',MAIL_FROM:'Miri Iran <no-reply@miri-iran.com>'}),[]);
+  assert.ok(ownerReleaseProblems({...e,ACCOUNTS_MODE:'test',ACCOUNTS_TEST_EMAILS:'me@example.com'}).length,'accounts need real mail');
+  assert.ok(ownerReleaseProblems({...e,ACCOUNTS_MODE:'everyone'}).length);
 });

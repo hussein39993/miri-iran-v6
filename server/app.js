@@ -39,7 +39,20 @@ function createApp(cfg, deps = {}) {
   const candidate = deps.candidate === true, ownerOnly = deps.ownerOnly === true;
   if (ownerOnly && (!candidate || cfg.mode === 'live' || cfg.allowLiveTransactions)) throw Error('Invalid owner-only runtime');
   const ownerReleaseAccess = ownerOnly ? require('./owner-release-guard').ownerReleaseAccess : null;
-  const ownerOpts = { adminWrites: ownerOnly && String((deps.env || process.env).OWNER_ADMIN_WRITES) === 'yes' };   // R7.0 option B
+  const runEnv = deps.env || process.env;
+  const accountsMode = ownerOnly ? (['test', 'open'].includes(String(runEnv.ACCOUNTS_MODE)) ? String(runEnv.ACCOUNTS_MODE) : 'owner') : null;   // R7.0 option C (prepared)
+  const ownerOpts = { adminWrites: ownerOnly && String(runEnv.OWNER_ADMIN_WRITES) === 'yes', accountsMode };   // R7.0 option B
+  // R7.0: the top notice follows the page language (it was Arabic-only on Persian and English pages)
+  const BANNERS = {
+    owner: ['الإدارة للمالك فقط — تسجيل العملاء والحجوزات والمدفوعات غير مفعّلة.', 'مدیریت فقط برای مالک — ثبت‌نام مشتری، رزرو و پرداخت فعال نیست.', 'Owner administration only — customer sign-up, bookings and payments are not enabled.'],
+    test: ['مرحلة اختبار الحسابات — التسجيل لعناوين محددة فقط، ولا حجوزات أو مدفوعات حقيقية.', 'مرحله آزمایش حساب‌ها — ثبت‌نام فقط برای نشانی‌های مشخص؛ بدون رزرو یا پرداخت واقعی.', 'Account test stage — sign-up for listed addresses only; no real bookings or payments.'],
+    open: ['الحسابات مفتوحة — الحجوزات والمدفوعات الحقيقية غير مفعّلة بعد.', 'حساب‌ها باز است — رزرو و پرداخت واقعی هنوز فعال نیست.', 'Accounts are open — real bookings and payments are not enabled yet.'],
+    candidate: ['بيئة اختبار الحسابات والإدارة • استخدم بيانات اختبار فقط — لا حجز تجاري أو دفع حقيقي.', 'محیط آزمایشی حساب‌ها و مدیریت • فقط داده آزمایشی — بدون رزرو تجاری یا پرداخت واقعی.', 'Accounts and admin test environment • test data only — no commercial booking or real payment.']
+  };
+  const bannerHtml = () => { const t = BANNERS[ownerOnly ? accountsMode : 'candidate'];
+    return '<span class="mi-pb" data-l="ar">' + t[0] + '</span><span class="mi-pb" data-l="fa" lang="fa">' + t[1] + '</span><span class="mi-pb" data-l="en" lang="en" dir="ltr">' + t[2] + '</span>' +
+      '<style>html:not([lang=fa]):not([lang=en]) .mi-pb:not([data-l=ar]),html[lang=fa] .mi-pb:not([data-l=fa]),html[lang=en] .mi-pb:not([data-l=en]){display:none}</style>'; };
+  const accountTestEmails = accountsMode === 'test' ? require('./owner-release-guard').testEmails(runEnv) : null;
   const logger = deps.logger || createLogger(), mapping = deps.mapping || JSON.parse(fs.readFileSync(path.join(__dirname, 'charter724', 'mapping.json'), 'utf8'));
   const c724 = deps.charter724 || new Charter724Adapter({ cfg, mapping, fetchImpl: deps.fetchImpl, logger, now: deps.now });
   const problems = liveProblems(cfg, c724.isConfigured()), liveReady = cfg.mode === 'live' && problems.length === 0;
@@ -48,8 +61,12 @@ function createApp(cfg, deps = {}) {
   const wallet = deps.walletHandler || createWalletHandler({ logger });
   // Registration hook: the wallet is created inside the registration transaction (provision only needs the transaction client).
   const walletHook = { provision: (c, customerId, ctx) => createLedgerService({ db: null, repo: ledgerRepo, cfg: {}, logger }).provision(c, customerId, ctx) };
-  const accountsOpts = { logger, adminAuth: wallet.auth, wallets: deps.walletHook || walletHook, unifiedLogin: candidate, ownerOnly };
+  const accountsOpts = { logger, adminAuth: wallet.auth, wallets: deps.walletHook || walletHook, unifiedLogin: candidate, ownerOnly,
+    loginScope: !ownerOnly ? 'all' : accountsMode === 'owner' ? 'owner' : 'all',
+    mailFetch: deps.mailFetch,
+    customerGate: accountTestEmails ? (email => accountTestEmails.includes(String(email || '').normalize('NFKC').trim().toLowerCase())) : null };
   const accounts = deps.accountsHandler || createAccountsHandler(accountsOpts);
+  const mailAdmin = require('./customers/mail-admin').createMailAdmin({ env: runEnv, auth: wallet.auth, accounts, accountsMode, fetchImpl: deps.mailFetch });   // R7.0 option C prep
   // R6.3: staff access (Super Admin owner + Admin / Employee / Agent). The db proxy follows the accounts pool, which exists after init().
   const dbProxy = { get schema() { return accounts.db && accounts.db.schema; }, query: (...a) => accounts.db.query(...a), tx: f => accounts.db.tx(f) };
   const pepperOk = !!(accounts.cfg && String(accounts.cfg.pepper || '').length >= 32);   // without SESSION_PEPPER: owner sign-in only, staff access off (no crash)
@@ -105,12 +122,13 @@ function createApp(cfg, deps = {}) {
       }
       if (limited(clientIp(req))) { res.setHeader('Retry-After', '60'); throw new AppError(429, 'RATE_LIMITED', 'Too many requests. Try again in a minute.'); }
       if (candidate && p === '/api/admin/login') throw new AppError(404, 'USE_UNIFIED_LOGIN', 'Use the unified sign-in page.');
-      if (candidate && p === '/api/health' && m === 'GET') return json(res, 200, { ok: true, build: ownerOnly ? (ownerOpts.adminWrites ? 'owner-admin-r70' : 'owner-only-r69') : 'unified-admin-candidate', mode: ownerOnly ? (ownerOpts.adminWrites ? 'owner-admin' : 'owner-only') : 'sandbox-candidate', database: accounts.state.status, productionBookings: false, payments: false, vpnSales: false });
+      if (candidate && p === '/api/health' && m === 'GET') return json(res, 200, { ok: true, build: ownerOnly ? (ownerOpts.adminWrites ? 'owner-admin-r70' : 'owner-only-r69') : 'unified-admin-candidate', mode: ownerOnly ? (ownerOpts.adminWrites ? 'owner-admin' : 'owner-only') : 'sandbox-candidate', ...(ownerOnly ? { accounts: accountsMode } : {}), database: accounts.state.status, productionBookings: false, payments: false, vpnSales: false });
       if (candidate && p === '/api/sandbox/flight/search' && m === 'POST' && deps.sandboxSearch) {
         wallet.auth.csrf(req); // requires a custom same-origin header, never allows cross-site request
         const q = await readJson(req), r = await deps.sandboxSearch.search(q);
         return json(res, r.status, r.body);
       }
+      if (mailAdmin.owns(p)) { for (const k in SEC) res.setHeader(k, SEC[k]); if (await mailAdmin.handle(req, res, { json, readJson, ip: clientIp(req) })) return; }
       if (hotelApi && hotelApi.owns(p)) { if (await hotelApi.handle(req, res, { json, readJson, ip: clientIp(req) })) return; }
       if (vpnApi && vpnApi.owns(p)) { if (await vpnApi.handle(req, res, { json, readJson, ip: clientIp(req) })) return; }
       if (taxiApi && taxiApi.owns(p)) { if (await taxiApi.handle(req, res, { json, readJson, ip: clientIp(req) })) return; }
@@ -165,7 +183,7 @@ function createApp(cfg, deps = {}) {
         if (fs.existsSync(f)) {
           const ext = path.extname(f), type = MIME[ext] || ({'.jpg':'image/jpeg','.webp':'image/webp','.avif':'image/avif'})[ext];
           if (rel === '/index.html') {
-            const html=fs.readFileSync(f,'utf8').replace('معاينة R5.3.2 • SnappTrip Sandbox • للعرض فقط — لا تدخل بيانات شخصية ولا تُجرِ دفعات أو حجوزات.', ownerOnly ? 'الإدارة للمالك فقط — تسجيل العملاء والحجوزات والمدفوعات غير مفعّلة.' : 'بيئة اختبار الحسابات والإدارة • استخدم بيانات اختبار فقط — لا حجز تجاري أو دفع حقيقي.');
+            const html=fs.readFileSync(f,'utf8').replace('معاينة R5.3.2 • SnappTrip Sandbox • للعرض فقط — لا تدخل بيانات شخصية ولا تُجرِ دفعات أو حجوزات.', bannerHtml());
             res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-store', ...SEC }); return res.end(html);
           }
           if (rel === '/js/preview-mode-r532.js') {

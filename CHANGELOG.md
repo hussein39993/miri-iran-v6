@@ -1,5 +1,16 @@
 # Changelog
 
+## R7.0 final stage — option C prepared (production unchanged: owner only, commerce closed)
+- **Accounts modes** `ACCOUNTS_MODE=owner|test|open` in the owner-only release: test = staff/agents + listed customer e-mails only; open needs an
+  own verified mail domain. Commerce denied in every mode; customer mail (links) unreadable in the panel once accounts exist.
+- **Real e-mail**: Resend/Brevo delivery worker (`MAIL_DELIVERY`), Resend test sender supported without a domain; owner card "البريد الإلكتروني"
+  with status and a test message (listed addresses only, 5/hour, audited).
+- **Providers**: taxi port + mock adapter; admin "المزوّدون" card lists every supplier with what is missing (`docs/PROVIDERS-INTEGRATION.md`).
+- **UI**: top notice now follows the page language (was Arabic-only on Persian/English pages); wallet status card fixed (403).
+- **Tests**: `test_accounts_open_live` (sign-up, verification, reset, agent MFA), `test_i18n_sweep_browser_live` (26 pages x 3 languages,
+  signed in/out), `test_provider_ports`; test:all 30/30, PostgreSQL 18 live 19/19 (`docs/test-logs/r7.1/RESULTS.txt`).
+- Guide: `docs/OPTION-C-ACCOUNTS.md`.
+
 ## R7.0 (sandbox) — internal functions complete; only external providers remain
 Built on `release/accounts-only-r69` (R6.9 owner-only production, unchanged). Branch `r7.0`. No production change, no cost, no real money.
 - **Telecom** (migration 0012): top-up + internet packages for MCI, Irancell, RighTel, Asiacell, Zain, Korek; staff catalogue/prices; wallet-paid

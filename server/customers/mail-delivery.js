@@ -25,20 +25,28 @@ function mailProblems(env) {
   if (!/^https:\/\//.test(String(env.FRONTEND_URL || ''))) p.push('FRONTEND_URL must be https so links in e-mails are safe');
   return p;
 }
+// One message through the configured provider. Never logs or returns the address, the body or the key.
+async function sendMail({ env, fetchImpl = fetch, message: m, timeoutMs = 15000 }) {
+  const mode = String(env.MAIL_DELIVERY || 'off'), P = PROVIDERS[mode];
+  if (!P || mailProblems(env).length) return { ok: false, error: 'not_configured', permanent: false };
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), timeoutMs);
+  try {
+    const r = await fetchImpl(P.url, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...P.headers(String(env.MAIL_API_KEY)) },
+      body: JSON.stringify(P.body(parseFrom(env.MAIL_FROM), m)), signal: ctl.signal, redirect: 'manual' });
+    if (r.status >= 200 && r.status < 300) return { ok: true, status: r.status };
+    return { ok: false, status: r.status, error: 'HTTP ' + r.status, permanent: r.status >= 400 && r.status < 500 && r.status !== 429 };
+  } catch (e) { return { ok: false, error: e && e.name === 'AbortError' ? 'timeout' : 'network', permanent: false }; }
+  finally { clearTimeout(t); }
+}
 function createMailDelivery({ db, env, fetchImpl = fetch, logger = {}, intervalMs = 5000, batch = 20 }) {
   const mode = String(env.MAIL_DELIVERY || 'off'); if (mode === 'off') return null;
   { const bad = mailProblems(env); if (bad.length) throw new Error('mail delivery misconfigured: ' + bad.join('; ')); }
-  const problems = mailProblems(env); if (problems.length) throw new Error('Mail configuration refused: ' + problems.join('; '));
-  const P = PROVIDERS[mode], from = parseFrom(env.MAIL_FROM), key = String(env.MAIL_API_KEY);
   let mark = null, timer = null, busy = false; const stats = { sent: 0, failed: 0, lastError: null };
   async function sendOne(m) {
-    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 15000);
-    try {
-      const r = await fetchImpl(P.url, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...P.headers(key) }, body: JSON.stringify(P.body(from, m)), signal: ctl.signal, redirect: 'manual' });
-      if (r.status >= 200 && r.status < 300) { stats.sent++; return true; }
-      stats.failed++; stats.lastError = 'HTTP ' + r.status; if (logger.warn) logger.warn('mail delivery failed', { template: m.template, status: r.status }); return r.status >= 400 && r.status < 500 && r.status !== 429;   // 4xx (not 429): do not retry forever
-    } catch (e) { stats.failed++; stats.lastError = e && e.name === 'AbortError' ? 'timeout' : 'network'; if (logger.warn) logger.warn('mail delivery error', { template: m.template, error: stats.lastError }); return false; }
-    finally { clearTimeout(t); }
+    const r = await sendMail({ env, fetchImpl, message: m });
+    if (r.ok) { stats.sent++; return true; }
+    stats.failed++; stats.lastError = r.error; if (logger.warn) logger.warn('mail delivery failed', { template: m.template, error: r.error });
+    return r.permanent;   // 4xx (not 429): do not retry this row forever; 429/5xx/network: retry next tick
   }
   async function tick() {
     if (busy) return; busy = true;
@@ -50,4 +58,4 @@ function createMailDelivery({ db, env, fetchImpl = fetch, logger = {}, intervalM
   }
   return { start() { if (!timer) { timer = setInterval(tick, intervalMs); timer.unref && timer.unref(); tick(); } }, stop() { clearInterval(timer); timer = null; }, tick, stats, mode };
 }
-module.exports = { createMailDelivery, mailProblems, parseFrom, PROVIDERS };
+module.exports = { createMailDelivery, sendMail, mailProblems, parseFrom, PROVIDERS };
