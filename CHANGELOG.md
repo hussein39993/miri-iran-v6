@@ -1,5 +1,17 @@
 # Changelog
 
+## R6.4 (sandbox) — CP7-VPN orders, booking operator resolution, backup run attempt
+Pushed to GitHub (PR #2 branch). Nothing deployed; no production database touched; no real sale, payment or booking enabled.
+- **Backup:** the assistant dispatched "Database backup" on GitHub Actions; it stopped safely at the secrets check (DATABASE_URL / BACKUP_PASSPHRASE not added yet). Neon and Render connectors offered to the owner.
+- **CP7-VPN orders (migration 0008):** paid from the wallet: reserve -> provider -> capture, release on a definite rejection; wallet row locked first; Idempotency-Key = one order and one charge (10 parallel requests -> 1 order, 1 provider call);
+  unknown provider answers keep the money reserved 30 days (expiry job cannot release it) and `recover()` resolves them by lookup; delivery data AES-256-GCM encrypted, readable only by the owning customer;
+  owner-only refunds (revoke at provider first, refund once); admin order list for `vpn.manage` (no delivery data); append-only order events; full audit.
+  Modes: `VPN_ORDERS_MODE=off` (default) or `sandbox` (mock provider, clearly fake configuration). No real-sales mode exists; public catalogue keeps `salesEnabled:false` and adds `testOrders`.
+  Customer UI on #/s/vpn: sandbox test order button (same key on retry), "my test subscriptions", configuration view. Admin UI: VPN orders card with owner refund.
+- **Booking operator resolution (decision D5):** `GET /api/admin/bookings/detail`, `POST /api/admin/bookings/resolve` for awaiting_operator / provider_unknown / ticket_unknown; written evidence required;
+  `reserved` (no money, provider reference) = bookings.manage; `ticketed` (capture, ticket number) and `failed` (release) = owner only; same idempotency keys as the automatic path; state machine + DB trigger respected; admin UI detail/resolve form.
+- Tests: `tests/live/test_vpn_live.js`, `test_vpn_browser_live.js`, `test_booking_operator_live.js` (Chrome step included) on PostgreSQL 18; mutation-checked (see docs/test-logs/r6.4/RESULTS.txt).
+
 ## R6.3 (sandbox) — roles, MFA, central admin panel; keep-warm retired
 Nothing deployed, no production database touched, no real payment/booking/VPN sale enabled. GitHub write access still not linked: bundle/patch.
 - **keep-warm.yml retired (owner-approved):** the preservation guard now requires it to stay ABSENT (157 checks, all pass; re-adding it fails).

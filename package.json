@@ -52,7 +52,8 @@
     "make:owner-totp": "node tools/make-owner-totp.js",
     "test:vpn-live": "node --test tests/live/test_vpn_live.js",
     "test:vpn-browser-live": "node --test tests/live/test_vpn_browser_live.js",
-    "vpn:recover": "node tools/vpn-recover.js"
+    "vpn:recover": "node tools/vpn-recover.js",
+    "test:booking-operator-live": "node --test tests/live/test_booking_operator_live.js"
   },
   "dependencies": {
     "pg": "^8.13.0"

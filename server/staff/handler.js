@@ -9,9 +9,10 @@ const path = require('path');
 
 const ROUTES = new Set(['/api/admin/me', '/api/admin/session/logout', '/api/admin/session/password', '/api/admin/staff', '/api/admin/staff/create', '/api/admin/staff/update',
   '/api/admin/staff/reset-credentials', '/api/admin/staff/revoke-sessions', '/api/admin/customers', '/api/admin/customers/status', '/api/admin/bookings',
-  '/api/admin/reports/summary', '/api/admin/system', '/api/admin/audit', '/api/admin/notifications', '/api/admin/providers', '/api/admin/permissions']);
+  '/api/admin/reports/summary', '/api/admin/system', '/api/admin/audit', '/api/admin/notifications', '/api/admin/providers', '/api/admin/permissions',
+  '/api/admin/bookings/detail', '/api/admin/bookings/resolve']);
 
-function createStaffHandler({ staff, accounts, adminAuth, env = process.env, providers = () => ({}) }) {
+function createStaffHandler({ staff, accounts, adminAuth, env = process.env, providers = () => ({}), operator = () => null }) {
   const db = () => { if (accounts.state.status !== 'ready') throw new AppError(503, 'DATABASE_UNAVAILABLE', 'Database unavailable.'); return accounts.db; };
   const need = (req, m) => { if (req.method !== m) throw new AppError(405, 'METHOD_NOT_ALLOWED', 'Use ' + m + '.'); };
   const obj = b => { if (!b || typeof b !== 'object' || Array.isArray(b)) throw new AppError(400, 'INVALID_JSON', 'Expected a JSON object.'); return b; };
@@ -56,6 +57,12 @@ function createStaffHandler({ staff, accounts, adminAuth, env = process.env, pro
       const rows = (await d.query(`SELECT b.booking_no, b.status, b.mode, b.provider, b.total_toman::text, b.created_at, b.updated_at, c.customer_no FROM flight_bookings b
         JOIN customers c ON c.id = b.customer_id ${where} ORDER BY b.created_at DESC LIMIT $1`, args)).rows;
       return send({ available: true, sandbox: true, bookings: rows });   // no passenger names or documents here
+    }
+    if (p === '/api/admin/bookings/detail') { need(req, 'GET'); await staff.authorize(req, 'bookings.read'); if (!(await has('flight_bookings'))) throw new AppError(404, 'NOT_FOUND', 'Booking tables are not installed.'); return send(await operator().detail(u.searchParams.get('no'))); }
+    if (p === '/api/admin/bookings/resolve') {
+      // D5: resolving to 'reserved' moves no money (bookings.manage); 'ticketed' captures and 'failed' releases money -> owner only (wallets.manage)
+      need(req, 'POST'); const b = await body(); const op = operator(); const w = await staff.authorize(req, op.MONEY.has(b.outcome) ? 'wallets.manage' : 'bookings.manage');
+      return send(await op.resolve(w, b, { ipHash: staff.ipHash(ctx.ip) }));
     }
     if (p === '/api/admin/reports/summary') {
       need(req, 'GET'); const w = await staff.authorize(req, 'reports.read');

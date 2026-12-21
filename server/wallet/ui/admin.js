@@ -124,8 +124,44 @@
     async function load() { const r = await api(path); if (r.status === 401) return loginView('انتهت الجلسة.'); body.replaceChildren(r.ok ? render(r.j) : h('p', { class: 'err' }, errText(r.j))); }
     reload.onclick = load; load(); return h('section', { class: 'card' }, h('div', { class: 'row' }, h('h2', null, title), reload), body);
   }
-  const bookingsCard = () => simpleCard('حجوزات الطيران (تجريبي)', 'bookings?limit=50', j => !j.available ? h('p', { class: 'muted' }, 'جداول الحجز غير مهيأة.') :
-    j.bookings.length ? table([['رقم الحجز', b => b.booking_no], ['العميل', b => b.customer_no], ['الحالة', b => b.status], ['المبلغ (تومان)', b => b.total_toman], ['التاريخ', b => fmtDate(b.created_at)]], j.bookings) : h('p', { class: 'muted' }, 'لا توجد حجوزات.'));
+  const OUT_AR = { reserved: 'محجوز لدى المزوّد (بدون حركة مالية)', ticketed: 'صدرت التذكرة (يُخصم المبلغ)', failed: 'فشل (يُعاد المبلغ)' };
+  function bookingDetail(no, box, reloadList, notice) {
+    box.replaceChildren(h('p', { class: 'muted' }, 'جارٍ التحميل…'));
+    api('bookings/detail?no=' + encodeURIComponent(no)).then(r => {
+      if (!r.ok) { box.replaceChildren(h('p', { class: 'err' }, errText(r.j))); return; }
+      const b = r.j.booking, msg = h('p', { role: 'status' });
+      const parts = [notice ? h('p', { class: 'banner good', role: 'status' }, notice) : null, h('h3', null, b.booking_no + ' · ' + b.status), h('p', { class: 'muted' }, 'العميل ' + b.customer_no + ' · ' + b.total_toman + ' تومان · ركاب: ' + b.passengers + (b.provider_ref ? ' · مرجع المزوّد ' + b.provider_ref : '')),
+        table([['الوقت', e => fmtDate(e.at)], ['الحدث', e => e.kind], ['من', e => e.from_status], ['إلى', e => e.to_status], ['المنفّذ', e => (e.actor_type || '') + ' ' + (e.actor_id || '')]], r.j.events)];
+      const allowed = r.j.resolvable.filter(x => x.moneyMove ? can('wallets.manage') : can('bookings.manage'));
+      if (allowed.length) {
+        const out = h('select', null, ...allowed.map(x => h('option', { value: x.outcome }, OUT_AR[x.outcome] || x.outcome)));
+        const ref = h('input', { type: 'text', maxlength: '60', placeholder: 'مرجع المزوّد (PNR) أو رقم التذكرة' }), ev = h('input', { type: 'text', maxlength: '500', placeholder: 'الدليل من المزوّد (10 أحرف على الأقل): مع من تواصلت، ومتى' });
+        const go = h('button', { type: 'button' }, 'حسم الحالة');
+        go.onclick = async () => {
+          if (!confirm('حسم ' + b.booking_no + ' إلى: ' + (OUT_AR[out.value] || out.value) + '؟ سيُسجَّل في سجل التدقيق.')) return; go.disabled = true;
+          const x = await api('bookings/resolve', { bookingNo: b.booking_no, outcome: out.value, evidence: ev.value, ...(out.value === 'reserved' ? { providerRef: ref.value.trim() } : {}), ...(out.value === 'ticketed' ? { ticketNo: ref.value.trim() } : {}) });
+          go.disabled = false; msg.className = x.ok ? 'banner good' : 'banner bad'; msg.textContent = x.ok ? 'تم الحسم: ' + x.j.status : errText(x.j); if (x.ok) { reloadList(); bookingDetail(no, box, reloadList, 'تم الحسم: ' + x.j.status); }
+        };
+        parts.push(h('div', { class: 'grid' }, out, ref, ev, go), msg);
+      } else if (r.j.resolvable.length) parts.push(h('p', { class: 'muted' }, 'حسم هذه الحالة يحرّك أموالاً، وهو للمدير الرئيسي فقط.'));
+      box.replaceChildren(...parts.filter(Boolean));
+    });
+  }
+  function bookingsCard() {
+    const list = h('div'), box = h('div'), reload = h('button', { type: 'button', class: 'ghost' }, 'تحديث');
+    async function load() {
+      const r = await api('bookings?limit=50'); if (r.status === 401) return loginView('انتهت الجلسة.');
+      if (!r.ok) { list.replaceChildren(h('p', { class: 'err' }, errText(r.j))); return; }
+      if (!r.j.available) { list.replaceChildren(h('p', { class: 'muted' }, 'جداول الحجز غير مهيأة.')); return; }
+      if (!r.j.bookings.length) { list.replaceChildren(h('p', { class: 'muted' }, 'لا توجد حجوزات.')); return; }
+      const t = h('table', null, h('tr', null, ['رقم الحجز', 'العميل', 'الحالة', 'المبلغ (تومان)', 'التاريخ', ''].map(x => h('th', null, x))));
+      r.j.bookings.forEach(b => { const d = h('button', { type: 'button', class: 'ghost', 'data-booking': b.booking_no }, 'تفاصيل'); d.onclick = () => bookingDetail(b.booking_no, box, load);
+        t.append(h('tr', null, h('td', null, h('span', { class: 'ltr' }, b.booking_no)), h('td', null, h('span', { class: 'ltr' }, b.customer_no)), h('td', null, b.status), h('td', null, b.total_toman), h('td', null, fmtDate(b.created_at)), h('td', null, d))); });
+      list.replaceChildren(t);
+    }
+    reload.onclick = load; load();
+    return h('section', { class: 'card' }, h('div', { class: 'row' }, h('h2', null, 'حجوزات الطيران (تجريبي)'), reload), list, box);
+  }
   const reportsCard = () => simpleCard('التقارير', 'reports/summary', j => h('div', null, h('h3', null, 'العملاء حسب الحالة'), table([['الحالة', r => ST[r.status] || r.status], ['العدد', r => r.n]], j.customers),
     h('h3', null, 'الحجوزات حسب الحالة'), j.bookings.length ? table([['الحالة', r => r.status], ['العدد', r => r.n], ['المجموع (تومان)', r => r.total_toman]], j.bookings) : h('p', { class: 'muted' }, 'لا توجد حجوزات.'),
     j.wallets ? h('p', null, 'المحافظ: ' + j.wallets.wallets + ' · المتاح ' + j.wallets.available_toman + ' · المحجوز ' + j.wallets.reserved_toman + ' · المعلّق ' + j.wallets.pending_toman + ' تومان') : null));

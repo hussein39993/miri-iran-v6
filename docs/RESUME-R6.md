@@ -1,6 +1,7 @@
 # RESUME POINT — R6 (for the next session / next account)
 
-Last updated: 2026-12-21 (Asia/Baghdad), after R6.3. **Nothing pushed:** the owner's GitHub account is not linked to Claude (add_repo: "link your GitHub account").
+Last updated: 2026-12-21 (Asia/Baghdad), after R6.4. **GitHub write access works** (owner linked GitHub): push with `git -c push.negotiate=true push origin HEAD:refs/heads/unified-admin-sandbox-candidate-20261221` (fast-forward only, never force).
+main = c36516a (backup workflow only). PR #2 branch = latest R6.x work.
 Branches (local; shipped as `R6.2.bundle`):
 - `r6-integration` = PR #2 head `c543b5c` + R6.1 (0701668, 44a073f, ceafa8c, 10ab9fa) + R6.2 commits. Target: PR #2 branch `unified-admin-sandbox-candidate-20261221` (fast-forward, no force push).
 - `backup-workflow` = `main` `955e86d` + one commit with only the backup tool/workflow/docs (`f4e979f`; refresh it from r6-integration before pushing). Target: merge to `main` (workflow_dispatch needs the file on the default branch).
@@ -28,8 +29,8 @@ DATABASE_SSL=disable DATABASE_URL=postgres://postgres:x@127.0.0.1:5434/<fresh_db
 ```
 
 ## Next work, in order
-1. DONE in R6.3: roles (Super Admin/Admin/Employee/Agent/Customer), MFA, revocation, central admin API + UI (server/staff/*, migration 0007).
-   Still missing in the panel: booking actions (resolve stuck bookings with evidence - M2 service supports operator actions only via code), hotel management, wallet operations for staff (owner-only by design).
-2. VPN CP7: `vpn_orders` table + wallet reserve/capture with idempotency (reuse booking pattern), delivery outbox, admin order screen; sales flag stays false.
-3. Live booking: see docs/PROVIDER-REQUIREMENTS.md.
-4. Staging on a second free Render service: docs/GO-NO-GO-R6.3.md.
+1. DONE: roles/MFA/admin panel (R6.3); VPN sandbox orders + admin VPN orders + booking operator resolution (R6.4).
+2. BLOCKED on owner: GitHub secrets DATABASE_URL + BACKUP_PASSPHRASE -> re-dispatch "Database backup" (curl POST .../actions/workflows/db-backup.yml/dispatches with Content-Type: application/json works through the session proxy) and check jobs via the public API.
+3. BLOCKED on owner: Neon project (or connect the Neon connector) -> NEW_DATABASE_URL secret -> dispatch with restore_to_new=true.
+4. Next code: hotel management (no provider yet), customer notifications for VPN/booking outcomes, staging start command on a second free Render service (docs/GO-NO-GO-R6.3.md).
+5. Local test DBs: /home/claude/pgup.sh restarts PostgreSQL 16 (:5433) and 18.7 (:5434) if the environment stops them.
