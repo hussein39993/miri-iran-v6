@@ -14,3 +14,8 @@ Operator mutations (test_booking_operator_live): money outcomes for bookings.man
   different capture key -> still PASS: the booking row lock + status check already prevents a second capture; the shared key is defence in depth against the automatic path (documented, not claimed as tested)
 GitHub Actions "Database backup" run 50697001212 (2026-12-20T23:50Z, dispatched by the assistant): stopped safely at "Check secrets are set" (secrets not yet added). No database contact.
 Environment: Node v22.23.5; PostgreSQL 18.7 local isolated 127.0.0.1:5434; Chrome for Testing 158.0.8127.107; Playwright 1.66.1; 2026-12-21T00:08:55Z
+REAL BACKUP: GitHub Actions run 50697001212 attempt 3 (2026-12-21T00:05Z, after the owner added the secrets): ALL steps success -
+  1) pg_dump of the live Render database (read-only), 2) restore into a throw-away PostgreSQL 18 + comparison of every table row count, money totals
+  and migration checksums (the tool exits non-zero on any difference), 3) AES-256 encryption with the owner's passphrase, upload.
+  Artifact miri-db-2026-12-21T00-05-44Z, 28205 bytes (encrypted), retained until 2027-03-21. Logs are not readable from this session (no log access);
+  the result is taken from the step conclusions. Off-GitHub copy: the assistant could not download it (artifact storage host blocked) -> owner downloads.

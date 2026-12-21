@@ -30,7 +30,7 @@ DATABASE_SSL=disable DATABASE_URL=postgres://postgres:x@127.0.0.1:5434/<fresh_db
 
 ## Next work, in order
 1. DONE: roles/MFA/admin panel (R6.3); VPN sandbox orders + admin VPN orders + booking operator resolution (R6.4).
-2. BLOCKED on owner: GitHub secrets DATABASE_URL + BACKUP_PASSPHRASE -> re-dispatch "Database backup" (curl POST .../actions/workflows/db-backup.yml/dispatches with Content-Type: application/json works through the session proxy) and check jobs via the public API.
+2. DONE: real backup succeeded (run 50697001212 attempt 3, artifact miri-db-2026-12-21T00-05-44Z, until 2027-03-21). Owner keeps an off-GitHub copy (download from the run page).
 3. BLOCKED on owner: Neon project (or connect the Neon connector) -> NEW_DATABASE_URL secret -> dispatch with restore_to_new=true.
 4. Next code: hotel management (no provider yet), customer notifications for VPN/booking outcomes, staging start command on a second free Render service (docs/GO-NO-GO-R6.3.md).
 5. Local test DBs: /home/claude/pgup.sh restarts PostgreSQL 16 (:5433) and 18.7 (:5434) if the environment stops them.
