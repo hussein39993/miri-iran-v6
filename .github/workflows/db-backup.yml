@@ -1,11 +1,17 @@
-# Manual read-only backup of existing Neon production. Restore only into local disposable PostgreSQL.
+# Owner-approved Neon migration. Fresh verified encrypted backup first; no publication or application changes.
 name: Database backup
 
 on:
   workflow_dispatch:
+    inputs:
+      confirmation:
+        description: 'Type MIGRATE_NEON_OWNER_R69 to apply migrations 0005–0011 to existing Neon production'
+        required: true
+        type: string
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: db-backup
@@ -14,7 +20,7 @@ concurrency:
 jobs:
   backup:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     services:
       verify:
         image: postgres:18
@@ -25,9 +31,19 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
     steps:
+      - name: Verify explicit approval and exact successful acceptance run
+        env:
+          CONFIRMATION: ${{ inputs.confirmation }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$CONFIRMATION" = MIGRATE_NEON_OWNER_R69 || { echo 'Migration not approved'; exit 1; }
+          result=$(gh api repos/${{ github.repository }}/actions/runs/50818167331 --jq '[.head_sha,.status,.conclusion] | join(" ")')
+          test "$result" = '6cce3e5d9a3767974ca6943b891d27e6eea6723e completed success' || { echo 'Acceptance run not successful; no migration'; exit 1; }
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
+          ref: '45ab81f10424f6ebb9e4fc5f8582675c678bdae4'
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
@@ -89,3 +105,26 @@ jobs:
             ${{ env.BACKUP_NAME }}.tar.gpg.sha256
           retention-days: 90
           if-no-files-found: error
+
+      - name: Apply only reviewed migrations 0005-0011 to Neon production
+        env:
+          NEW_DATABASE_URL: ${{ secrets.NEW_DATABASE_URL }}
+          DB_SCHEMA: sandbox
+          WALLET_ENV: sandbox
+          DATABASE_SSL: auto
+          DB_AUTO_MIGRATE: "false"
+          CONFIRM_SANDBOX_OPS_MIGRATION: "yes"
+        run: |
+          set -euo pipefail
+          TARGET_URL=$(node -e 'const u=new URL(process.env.NEW_DATABASE_URL); if(!u.hostname.startsWith("ep-silent-surf-bf0uqfrv.") || !u.hostname.endsWith(".neon.tech") || u.hostname.includes("-pooler") || !["postgres:", "postgresql:"].includes(u.protocol)) process.exit(1); u.search=""; u.searchParams.set("sslmode","verify-full"); process.stdout.write(u.href)')
+          echo "::add-mask::$TARGET_URL"
+          export TARGET_URL DATABASE_URL="$TARGET_URL"
+          node tools/neon-ci-verify.js tls
+          node tools/neon-ci-verify.js snapshot --out "$RUNNER_TEMP/before.json"
+          node -e 'const fs=require("fs");const s=JSON.parse(fs.readFileSync(process.argv[1],"utf8")); if(s.tables.length!==12 || s.migrations.length!==4 || s.migrations.map(m=>Number(m.split(":")[0])).join(",")!=="1,2,3,4" || s.mismatched || !s.auditChainOk) throw Error("Existing database differs from reviewed baseline; stop for review"); console.log("Existing schema and ledger baseline verified");' "$RUNNER_TEMP/before.json"
+          node -e 'const {createDb}=require("./server/db/pool");const {status,loadMigrations}=require("./server/db/migrate");const path=require("path");const d=createDb({url:process.env.DATABASE_URL,schema:"sandbox",ssl:"auto"});(async()=>{try{const dirs=["migrations","migrations-3c","migrations-ops"].map(n=>path.resolve("server/db",n));const all=dirs.flatMap(dir=>loadMigrations(dir).map(m=>m.version));if(all.join(",")!=="1,2,3,4,5,6,7,8,9,10,11")throw Error("Unexpected migration files");for(const dir of dirs){const s=await status(d,"sandbox",dir);if(s.changed.length)throw Error("Existing migration checksum mismatch");}console.log("Migration files and earlier fingerprints verified");}finally{await d.close()}})().catch(()=>{console.error("Migration preflight failed");process.exitCode=1})'
+          npm run db:migrate-3c
+          npm run db:migrate-ops
+          node tools/neon-ci-verify.js compare --before "$RUNNER_TEMP/before.json"
+          node -e 'const path=require("path");const {createDb}=require("./server/db/pool");const {status}=require("./server/db/migrate");const d=createDb({url:process.env.DATABASE_URL,schema:"sandbox",ssl:"auto"});(async()=>{try{for(const n of ["migrations","migrations-3c","migrations-ops"]){const s=await status(d,"sandbox",path.resolve("server/db",n));if(s.applied!==11 || s.pending.length || s.changed.length)throw Error("Migration readiness failed");}console.log("All 11 migrations ready; existing data preserved");}finally{await d.close()}})().catch(()=>{console.error("Final readiness failed");process.exitCode=1})'
+          rm -f "$RUNNER_TEMP/before.json"
