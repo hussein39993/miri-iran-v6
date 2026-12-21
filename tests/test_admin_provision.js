@@ -24,6 +24,7 @@ test('provision generates separate private config, never stores plaintext, suppo
     assert.equal(auth.session({headers:{cookie:'mi_admin='+session.token}}).user,username);
     assert.throws(()=>createAuth(eb).session({headers:{cookie:'mi_admin='+session.token}}),{code:'NOT_LOGGED_IN'});
     await assert.rejects(auth.login(username,'incorrect-password','qa-ip'),{code:'INVALID_CREDENTIALS'});
+    assert.match(ea.SESSION_PEPPER,/^[0-9a-f]{64}$/); assert.notEqual(ea.SESSION_PEPPER,eb.SESSION_PEPPER); assert.notEqual(ea.SESSION_PEPPER,ea.WALLET_ADMIN_SECRET);
     const TOTP=require('../server/staff/totp'); assert.match(ea.WALLET_ADMIN_TOTP_SECRET,/^[A-Z2-7]{32}$/); assert.notEqual(ea.WALLET_ADMIN_TOTP_SECRET,eb.WALLET_ADMIN_TOTP_SECRET);
     const now=Date.now(); assert.ok(TOTP.verify(ea.WALLET_ADMIN_TOTP_SECRET,TOTP.hotp(TOTP.base32Decode(ea.WALLET_ADMIN_TOTP_SECRET),Math.floor(now/30000)),now),'MFA key works with an authenticator code');
     assert.equal(validAdminConfig({...ea,WALLET_ADMIN_USER:'administrator'}),false);
