@@ -1,5 +1,26 @@
 # Changelog
 
+## R7.1 — final pre-commercial readiness (no real bookings, no real payments, public sign-up closed)
+- **VPN plans over WhatsApp** (migration 0014): owner adds/edits/enables/disables/deletes (never requested) or archives (requested)/restores plans
+  with a unique plan number, names AR/FA/EN, GB, months, IQD and Toman prices (independent; exchange-rate suggestion never overwrites),
+  description and display order; WhatsApp number setting (international format, history + audit); the customer button opens WhatsApp
+  with name, number, GB, months and both prices. No wallet debit, no subscription; old vpn_packages/vpn_orders kept.
+- **Test bookings for listed test accounts** (`TEST_COMMERCE=yes`, accounts test stage only, Snapp Trip SIMULATOR only):
+  flights (4 airlines, connections, business, international, child/infant), hotels, top-up and taxi run end to end with sandbox money;
+  anonymous visitors get "sign in", other customers a clear "test accounts only" message (old demo screens no longer pretend to work).
+- **Hotels**: country, coordinates (map link), up to 6 https photos, descriptions AR/FA/EN, rooms count, price filter, customer cancel,
+  booking document PDF AR/FA/EN (customer + admin).
+- **Taxi**: no fake driver when the service is closed; WhatsApp contact with the team; provider port (`server/taxi/provider-port.js`).
+- **E-mail**: event e-mails AR/FA/EN (wallet credited, refund, booking confirmed, booking cancelled) + admin alerts (`EVENT_MAIL=on`);
+  recipient guard (test stage / Resend test sender: listed addresses only); account page tells the truth about e-mail.
+- **Maps** provider port (`server/maps/provider-port.js`) with a straight-line fallback; provider list shows every supplier and what is missing.
+- **Security**: oversized requests answered 413 (was a dropped connection); new security suite (CSRF, RBAC, IDOR, SQLi, stored XSS, rate limits,
+  secrets/PII); npm audit 0 vulnerabilities.
+- **Admin**: VPN plans card, hotel details + documents, Baghdad time in the operations card, outdated texts corrected.
+- Tests: test:all 31/31; PostgreSQL 18 live 21/21 (new: test_test_commerce_live, test_security_live; extended: accounts lifecycle,
+  responsive + dark-mode sweep, VPN WhatsApp browser test on phone and desktop).
+- Docs: `docs/PROVIDERS-INTEGRATION.md`, `docs/RENDER-RUNBOOK.md`, `docs/DOMAIN-PLAN.md`, `docs/GO-NO-GO-R7.1.md`.
+
 ## R7.0 final stage — option C prepared (production unchanged: owner only, commerce closed)
 - **Accounts modes** `ACCOUNTS_MODE=owner|test|open` in the owner-only release: test = staff/agents + listed customer e-mails only; open needs an
   own verified mail domain. Commerce denied in every mode; customer mail (links) unreadable in the panel once accounts exist.

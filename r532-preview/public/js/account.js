@@ -26,7 +26,10 @@
   }
 
   function mount(root) {
-    const box = el('section', undefined, 'acct'), body = el('div'); box.append(el('p', t('a_sandbox'), 'note'), body); root.append(box);
+    const intro = el('p', t('a_sandbox'), 'note', { 'data-mail-mode': 'sandbox' });
+    const box = el('section', undefined, 'acct'), body = el('div'); box.append(intro, body); root.append(box);
+    // R7.1: say the truth about e-mail: when the server sends real mail, the old "no real e-mail" sandbox text is wrong
+    Api.get('/api/health', { auth: false, retries: 0 }).then(h => { if (h.ok && h.data && h.data.mail === 'real' && intro.isConnected) { intro.textContent = t('a_live'); intro.setAttribute('data-mail-mode', 'real'); } });
     const onEnd = () => { if (!box.isConnected) { window.removeEventListener('mi-session-ended', onEnd); return; } showAuth('login'); };
     window.addEventListener('mi-session-ended', onEnd);
 

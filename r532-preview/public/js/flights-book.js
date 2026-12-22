@@ -36,10 +36,11 @@
   const errText = e => { const m = T.err[e && e.code]; return m ? m[LI()] : (e && e.message) || (e && e.code) || '?'; };
   const time = iso => String(iso || '').slice(11, 16), newKey = () => 'flt-' + (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2));
 
-  async function available() { const r = await Api.get('/api/bookings', { retries: 0 }); return r.ok || r.status === 401; }
+  let lastAvail = null;
+  async function available() { const r = await Api.get('/api/bookings', { retries: 0 }); lastAvail = r; return r.ok || r.status === 401; }
   async function mount(root) {
     const head0 = root.querySelector('.svc-head');   // the page may change while we wait: never insert into another page
-    if (!(await available())) return;
+    if (!(await available())) { if (head0 && root.contains(head0) && window.MiriTestPhase) MiriTestPhase.notice(root, lastAvail); return; }   // R7.1 clear message, no fake demo
     if (head0 && !root.contains(head0)) return;
     const box = mk('section', null, 'card', { 'data-flight-booking': '' }); box.append(mk('h2', tx('title')), mk('p', tx('sim'), 'banner', { 'data-simulation-notice': '' }));
     // Real booking replaces the old demo wizard on this page: place the card under the page title and hide the demo parts.

@@ -110,6 +110,8 @@ jobs:
           run owner-admin   'OWNERADM_QA_DATABASE_URL="$TARGET_URL" node --test tests/live/test_owner_admin_live.js'
           run accounts-open 'ACCOPEN_QA_DATABASE_URL="$TARGET_URL" node --test tests/live/test_accounts_open_live.js'
           run i18n-sweep    'SWEEP_QA_DATABASE_URL="$TARGET_URL" node --test tests/live/test_i18n_sweep_browser_live.js'
+          run test-commerce 'COMMERCE_QA_DATABASE_URL="$TARGET_URL" node --test tests/live/test_test_commerce_live.js'
+          run security      'SECURITY_QA_DATABASE_URL="$TARGET_URL" node --test tests/live/test_security_live.js'
           echo "---- summary ----"; cat "$RUNNER_TEMP/summary.txt"
           exit $fail
 

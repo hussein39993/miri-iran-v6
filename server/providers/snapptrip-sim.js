@@ -11,7 +11,33 @@ function createSnappSim(o = {}) {
   const st = { seq: 0, books: new Map(), calls: [], script: Object.assign({ bookPriceDeltaIrr: 0, issue: 'succeed', penalty: 'with_penalty', penaltyIrr: 4000000, cancel: 'ok', searchStatus: 'FOUND' }, o.script || {}) };
   const fareIrr = o.fareIrr || 52000000, commissionIrr = o.commissionIrr || 1500000;
   const json = (status, body) => ({ status, body: JSON.stringify(body) });
+  // R7.1 variety mode (o.variety): 4 offers per search with different airlines, one connecting flight (1 stop), business class priced
+  // 2.5x economy, international routes priced higher. Fare is encoded in the fareSourceCode so book/penalty stay consistent. FICTIONAL data.
+  const IR_AIR = ['IR', 'W5', 'EP', 'QB'], INT_AIR = ['IA', 'W5', 'IR', 'QR'], IRAN = new Set(['THR', 'IKA', 'MHD', 'SYZ', 'IFN', 'TBZ', 'KIH', 'AWZ', 'KSH']);
+  const pad = n => String(n).padStart(2, '0');
+  const at = (date, min) => { const d = new Date(Date.parse(date + 'T00:00:00+03:30') + min * 60000), x = new Date(d.getTime() + 210 * 60000);
+    return x.toISOString().slice(0, 10) + 'T' + pad(x.getUTCHours()) + ':' + pad(x.getUTCMinutes()) + ':00+03:30'; };
+  function unitFare(i, biz, intl) { return Math.round(((intl ? 140000000 : fareIrr) + i * (intl ? 9000000 : 3000000) - (i === 2 ? (intl ? 20000000 : 6000000) : 0)) * (biz ? 2.5 : 1) / 1000) * 1000; }
+  function variety(q, i) {
+    const biz = q.travelPreference && q.travelPreference.cabinType === 'BUSINESS', ods = q.originDestinationInformations;
+    const intl = !ods.every(l => IRAN.has(l.originLocationCode) && IRAN.has(l.destinationLocationCode)), air = (intl ? INT_AIR : IR_AIR)[i];
+    const legs = ods.map((l, n) => {
+      const dep = 6 * 60 + 30 + i * 150, dur = intl ? 130 : 85, seg = (from, to, d0, k) => ({ departureAirportLocationCode: from, arrivalAirportLocationCode: to,
+        departureDateTime: at(l.departureDate, d0), arrivalDateTime: at(l.departureDate, d0 + dur), flightNumber: air + (500 + i * 20 + n * 2 + k),
+        marketingAirlineCode: air, operatingAirline: { code: air, flightNumber: String(500 + i * 20 + n * 2 + k) }, cabinClassCode: biz ? 'BUSINESS' : 'ECONOMY', resBookDesigCode: biz ? 'C' : 'Y',
+        journeyDurationPerMinute: dur, seatsRemaining: 3 + i, stopQuantity: 0, baggage: biz ? '40KG' : (intl ? '30KG' : '20KG') });
+      if (i !== 2) return { flightSegments: [seg(l.originLocationCode, l.destinationLocationCode, dep, 0)] };
+      const hub = ['IKA', 'SYZ', 'MHD', 'IFN'].find(h => h !== l.originLocationCode && h !== l.destinationLocationCode);
+      return { flightSegments: [seg(l.originLocationCode, hub, dep, 0), seg(hub, l.destinationLocationCode, dep + dur + 75, 1)] };
+    });
+    const u = unitFare(i, biz, intl), pax = q.adult + q.child + q.infant, total = u * pax, com = commissionIrr * pax, tax = (intl ? 9000000 : 3000000) * pax;
+    const ptc = [['ADT', q.adult], ['CHD', q.child], ['INF', q.infant]].map(([t, n]) => ({ passengerTypeQuantity: { passengerType: t, quantity: n }, passengerFare: { currency: 'IRR', totalFare: n ? u * n : 0, baseFare: n ? (u - (intl ? 9000000 : 3000000)) * n : 0 } }));
+    return { fareSourceCode: 'FSC-' + Math.random().toString(36).slice(2) + '-u' + u + '-' + i, validatingAirlineCode: air, directionInd: ods.length > 1 ? 'Return' : 'OneWay', originDestinationOptions: legs,
+      airItineraryPricingInfo: { itinTotalFare: { currency: 'IRR', totalFare: total, totalTax: tax, totalCommission: com, totalChargeable: total - com, baseFare: total - tax },
+        ptcFareBreakdowns: ptc, cancellationPolicies: [{ origin: ods[0].originLocationCode, destination: ods[0].destinationLocationCode, description: 'Up to 72h before departure: 10%; after: 30%', adultPenaltyPercentage: 10 }] } };
+  }
   function itinerary(q, i) {
+    if (o.variety) return variety(q, i);
     const legs = q.originDestinationInformations.map((l, n) => ({ flightSegments: [{ departureAirportLocationCode: l.originLocationCode, arrivalAirportLocationCode: l.destinationLocationCode,
       departureDateTime: l.departureDate + 'T0' + (6 + i) + ':30:00+03:30', arrivalDateTime: l.departureDate + 'T0' + (8 + i) + ':05:00+03:30', flightNumber: 'IR' + (700 + i * 10 + n),
       marketingAirlineCode: i % 2 ? 'W5' : 'IR', operatingAirline: { code: i % 2 ? 'W5' : 'IR', flightNumber: String(700 + i) }, cabinClassCode: 'ECONOMY', resBookDesigCode: 'Y', journeyDurationPerMinute: 95, seatsRemaining: 7, stopQuantity: 0, baggage: '20KG' }] }));
@@ -28,15 +54,16 @@ function createSnappSim(o = {}) {
     const s = st.script;
     if (path === '/api/v1/search') {
       if (s.searchStatus === 'NO_RESULTS') return json(200, { success: true, searchId: 1, resultStatus: 'NO_RESULTS', pricedItineraries: [] });
-      return json(200, { success: true, searchId: ++st.seq, resultStatus: 'FOUND', pricedItineraries: [0, 1].map(i => itinerary(body, i)) });
+      return json(200, { success: true, searchId: ++st.seq, resultStatus: 'FOUND', pricedItineraries: (o.variety ? [0, 1, 2, 3] : [0, 1]).map(i => itinerary(body, i)) });
     }
     if (path === '/api/v1/book') {
       if (s.book === 'timeout') return new Promise(() => {});                     // never answers: the transport times out (unknown)
       if (s.book === 'reject') return json(410, { message: 'fare expired' });
       if (!body || !body.fareSourceCode || !Array.isArray(body.passengers) || !body.phoneNumber || !body.email) return json(400, { message: 'bad request' });
       const id = 'BK' + (++st.seq).toString().padStart(8, '0'), m = /-(\d)$/.exec(body.fareSourceCode), i = m ? +m[1] : 0, pax = body.passengers.length;
-      const payable = ((fareIrr + i * 3000000) - commissionIrr) * pax + s.bookPriceDeltaIrr;
-      st.books.set(id, { id, tracking: 'TRK' + st.seq, status: 'BOOK_SUCCEED', pax, passengers: body.passengers, issueCalls: 0 });
+      const uf = /-u(\d+)-\d$/.exec(body.fareSourceCode), unit = uf ? Number(uf[1]) : fareIrr + i * 3000000;
+      const payable = (unit - commissionIrr) * pax + s.bookPriceDeltaIrr;
+      st.books.set(id, { id, tracking: 'TRK' + st.seq, status: 'BOOK_SUCCEED', pax, passengers: body.passengers, issueCalls: 0, unit });
       return json(200, { bookId: id, trackingCode: 'TRK' + st.seq, paymentCurrency: 'IRR', paymentAmount: payable });
     }
     if (path === '/api/v1/issue') {
@@ -57,7 +84,7 @@ function createSnappSim(o = {}) {
       const b = [...st.books.values()].find(x => x.tracking === body.trackingCode); if (!b) return json(404, { message: 'not found' });
       if (s.penalty === 'unknown') return json(200, { penaltyStatus: 'unknown_penalty', isEligibleForCancellation: true, isValid: true, routeId: body.routeId, tickets: [] });
       if (s.penalty === 'not_eligible') return json(200, { penaltyStatus: 'with_penalty', isEligibleForCancellation: false, isValid: true, routeId: body.routeId, currency: 'IRR', totalAmount: 0, totalPenaltyAmount: 0, totalRefundAmount: 0, tickets: body.ticketSerials.map(t => ({ ticketSerial: t, penaltyAmount: 0, refundAmount: 0, ticketPrice: 0, currency: 'IRR' })) });
-      const price = fareIrr, pen = s.penaltyIrr, tickets = body.ticketSerials.map(t => ({ ticketSerial: t, penaltyAmount: pen, refundAmount: price - pen, ticketPrice: price, currency: 'IRR' }));
+      const price = b.unit || fareIrr, pen = s.penaltyIrr, tickets = body.ticketSerials.map(t => ({ ticketSerial: t, penaltyAmount: pen, refundAmount: price - pen, ticketPrice: price, currency: 'IRR' }));
       return json(200, { penaltyStatus: 'with_penalty', isEligibleForCancellation: true, isValid: true, routeId: body.routeId, currency: 'IRR', totalAmount: price * tickets.length, totalPenaltyAmount: pen * tickets.length, totalRefundAmount: (price - pen) * tickets.length, tickets });
     }
     if (path === '/api/v1/cancellations/submit') {

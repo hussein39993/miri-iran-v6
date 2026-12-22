@@ -2,7 +2,7 @@
 (function () {
 const add = {
 ar:{
-a_title:'حسابي', a_sandbox:'حسابات تجريبية (Sandbox): لا يُرسل بريد حقيقي، وتصل روابط التفعيل واستعادة كلمة المرور إلى المسؤول في صندوق البريد التجريبي. لا توجد أموال حقيقية.',
+a_title:'حسابي', a_live:'تصل رسائل تفعيل الحساب واستعادة كلمة المرور إلى بريدك الإلكتروني. تحقّق أيضاً من مجلد الرسائل غير المرغوب فيها. لا توجد أموال حقيقية في هذه المرحلة.', a_sandbox:'حسابات تجريبية (Sandbox): لا يُرسل بريد حقيقي، وتصل روابط التفعيل واستعادة كلمة المرور إلى المسؤول في صندوق البريد التجريبي. لا توجد أموال حقيقية.',
 a_login:'تسجيل الدخول', a_register:'إنشاء حساب', a_forgot:'نسيت كلمة المرور؟', a_logout:'تسجيل الخروج', a_logoutAll:'الخروج من كل الأجهزة',
 a_email:'البريد الإلكتروني', a_password:'كلمة المرور', a_password2:'تأكيد كلمة المرور', a_fullName:'الاسم الكامل', a_phone:'رقم الهاتف (اختياري)', a_lang:'اللغة', a_currentPw:'كلمة المرور الحالية', a_newPw:'كلمة المرور الجديدة',
 a_pwHint:'كلمة المرور 10 أحرف على الأقل، ولا تكون شائعة.', a_submitLogin:'دخول', a_submitRegister:'إنشاء الحساب', a_submitForgot:'إرسال رابط الاستعادة', a_submitReset:'حفظ كلمة المرور الجديدة', a_save:'حفظ', a_changePw:'تغيير كلمة المرور', a_resend:'إعادة إرسال رابط التفعيل',
@@ -19,7 +19,7 @@ a_e_ACCOUNTS_STARTING:'الخادم يستعد. حاول مرة أخرى بعد 
 a_f_invalid:'قيمة غير صحيحة.', a_f_too_short:'كلمة المرور قصيرة (10 أحرف على الأقل).', a_f_too_long:'كلمة المرور طويلة جداً.', a_f_common:'كلمة المرور شائعة وسهلة التخمين.', a_f_same_as_email:'كلمة المرور لا يجب أن تشبه البريد.', a_f_mismatch:'كلمتا المرور غير متطابقتين.', a_f_required:'هذا الحقل مطلوب.', a_f_empty:'لا يوجد ما يُحفظ.'
 },
 fa:{
-a_title:'حساب من', a_sandbox:'حساب‌های آزمایشی (Sandbox): ایمیل واقعی ارسال نمی‌شود و پیوندهای فعال‌سازی و بازیابی رمز در صندوق ایمیل آزمایشی نزد مدیر دیده می‌شود. هیچ پول واقعی در کار نیست.',
+a_title:'حساب من', a_live:'ایمیل فعال‌سازی حساب و بازیابی رمز به نشانی ایمیل شما ارسال می‌شود. پوشهٔ هرزنامه را هم بررسی کنید. در این مرحله پول واقعی در کار نیست.', a_sandbox:'حساب‌های آزمایشی (Sandbox): ایمیل واقعی ارسال نمی‌شود و پیوندهای فعال‌سازی و بازیابی رمز در صندوق ایمیل آزمایشی نزد مدیر دیده می‌شود. هیچ پول واقعی در کار نیست.',
 a_login:'ورود', a_register:'ساخت حساب', a_forgot:'رمز را فراموش کرده‌اید؟', a_logout:'خروج', a_logoutAll:'خروج از همه دستگاه‌ها',
 a_email:'ایمیل', a_password:'رمز عبور', a_password2:'تکرار رمز عبور', a_fullName:'نام کامل', a_phone:'شماره تلفن (اختیاری)', a_lang:'زبان', a_currentPw:'رمز عبور فعلی', a_newPw:'رمز عبور جدید',
 a_pwHint:'رمز عبور حداقل ۱۰ نویسه باشد و رایج نباشد.', a_submitLogin:'ورود', a_submitRegister:'ساخت حساب', a_submitForgot:'ارسال پیوند بازیابی', a_submitReset:'ذخیره رمز جدید', a_save:'ذخیره', a_changePw:'تغییر رمز عبور', a_resend:'ارسال دوباره پیوند فعال‌سازی',
@@ -36,7 +36,7 @@ a_e_ACCOUNTS_STARTING:'سرور در حال آماده‌سازی است. چند
 a_f_invalid:'مقدار نامعتبر.', a_f_too_short:'رمز عبور کوتاه است (حداقل ۱۰ نویسه).', a_f_too_long:'رمز عبور خیلی بلند است.', a_f_common:'رمز عبور رایج و قابل حدس است.', a_f_same_as_email:'رمز عبور نباید شبیه ایمیل باشد.', a_f_mismatch:'دو رمز عبور یکسان نیستند.', a_f_required:'این فیلد الزامی است.', a_f_empty:'چیزی برای ذخیره نیست.'
 },
 en:{
-a_title:'My account', a_sandbox:'Sandbox accounts: no real e-mail is sent; activation and password-reset links go to the administrator in a test mailbox. No real money is involved.',
+a_title:'My account', a_live:'Account activation and password-reset e-mails are sent to your inbox. Please also check your spam folder. No real money is involved at this stage.', a_sandbox:'Sandbox accounts: no real e-mail is sent; activation and password-reset links go to the administrator in a test mailbox. No real money is involved.',
 a_login:'Sign in', a_register:'Create account', a_forgot:'Forgot password?', a_logout:'Sign out', a_logoutAll:'Sign out of all devices',
 a_email:'E-mail', a_password:'Password', a_password2:'Confirm password', a_fullName:'Full name', a_phone:'Phone (optional)', a_lang:'Language', a_currentPw:'Current password', a_newPw:'New password',
 a_pwHint:'At least 10 characters, and not a common password.', a_submitLogin:'Sign in', a_submitRegister:'Create account', a_submitForgot:'Send reset link', a_submitReset:'Save new password', a_save:'Save', a_changePw:'Change password', a_resend:'Resend activation link',

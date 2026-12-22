@@ -1,0 +1,17 @@
+TAP version 13
+# {"t":"2026-12-22T16:54:18.879Z","level":"info","msg":"Accounts ready (sandbox)","meta":{"schema":"sandbox_tc_a0eb9793eecd","rateLimiter":"memory"}}
+# Subtest: test bookings for listed accounts: flights, hotels, top-up, taxi end to end; nobody else; e-mails to listed addresses only
+ok 1 - test bookings for listed accounts: flights, hotels, top-up, taxi end to end; nobody else; e-mails to listed addresses only
+  ---
+  duration_ms: 1698.187805
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1874.728336

@@ -109,7 +109,7 @@ test('Chromium: one customer-facing sign-in form routes operator to central admi
     await page.locator('form:has(#ac-pw) button[type=submit]').click();
     await page.waitForURL(base+'/admin',{timeout:12000});
     await page.getByText('إدارة العمليات المركزية',{exact:true}).waitFor({timeout:12000});
-    await page.getByText('إدارة أسعار باقات VPN',{exact:true}).waitFor({timeout:12000});
+    await page.getByText('باقات VPN والطلب عبر واتساب',{exact:true}).waitFor({timeout:12000});   // R7.1: VPN prices moved to the plans card (owner request 2026-12-22)
     await page.getByRole('button',{name:'تسجيل الخروج',exact:true}).click();
     await page.waitForURL(base+'/#/profile',{timeout:12000});
     await page.locator('#ac-email').waitFor({timeout:12000});

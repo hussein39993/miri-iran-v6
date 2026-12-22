@@ -41,7 +41,7 @@ function createApp(cfg, deps = {}) {
   const ownerReleaseAccess = ownerOnly ? require('./owner-release-guard').ownerReleaseAccess : null;
   const runEnv = deps.env || process.env;
   const accountsMode = ownerOnly ? (['test', 'open'].includes(String(runEnv.ACCOUNTS_MODE)) ? String(runEnv.ACCOUNTS_MODE) : 'owner') : null;   // R7.0 option C (prepared)
-  const ownerOpts = { adminWrites: ownerOnly && String(runEnv.OWNER_ADMIN_WRITES) === 'yes', accountsMode };   // R7.0 option B
+  const ownerOpts = { adminWrites: ownerOnly && String(runEnv.OWNER_ADMIN_WRITES) === 'yes', accountsMode, testCommerce: ownerOnly && accountsMode === 'test' && runEnv.TEST_COMMERCE === 'yes' };   // R7.0 option B, R7.1 test bookings
   // R7.0: the top notice follows the page language (it was Arabic-only on Persian and English pages)
   const BANNERS = {
     owner: ['الإدارة للمالك فقط — تسجيل العملاء والحجوزات والمدفوعات غير مفعّلة.', 'مدیریت فقط برای مالک — ثبت‌نام مشتری، رزرو و پرداخت فعال نیست.', 'Owner administration only — customer sign-up, bookings and payments are not enabled.'],
@@ -66,6 +66,9 @@ function createApp(cfg, deps = {}) {
     mailFetch: deps.mailFetch,
     customerGate: accountTestEmails ? (email => accountTestEmails.includes(String(email || '').normalize('NFKC').trim().toLowerCase())) : null };
   const accounts = deps.accountsHandler || createAccountsHandler(accountsOpts);
+  // R7.1 event e-mails (booking confirmed/cancelled, wallet credited, refund, admin alerts) - opt-in with EVENT_MAIL=on
+  if (String(runEnv.EVENT_MAIL) === 'on' && !deps.accountsHandler) { const init0 = accounts.init; let em = null;
+    accounts.init = async (...a) => { const r = await init0(...a); if (accounts.state.status === 'ready' && !em) { em = require('./customers/event-mail').createEventMail({ db: accounts.db, env: runEnv, logger }); await em.start(); accounts.eventMail = em; } return r; }; }
   const mailAdmin = require('./customers/mail-admin').createMailAdmin({ env: runEnv, auth: wallet.auth, accounts, accountsMode, fetchImpl: deps.mailFetch });   // R7.0 option C prep
   // R6.3: staff access (Super Admin owner + Admin / Employee / Agent). The db proxy follows the accounts pool, which exists after init().
   const dbProxy = { get schema() { return accounts.db && accounts.db.schema; }, query: (...a) => accounts.db.query(...a), tx: f => accounts.db.tx(f) };
@@ -75,6 +78,9 @@ function createApp(cfg, deps = {}) {
   const envV = deps.env || process.env, vpnMode = envV.VPN_ORDERS_MODE === 'sandbox' && (envV.WALLET_ENV || 'sandbox') === 'sandbox' ? 'sandbox' : 'off';
   let vpnSvc = null; const vpn = () => { if (!vpnSvc && accounts.db && pepperOk) vpnSvc = deps.vpnService || createVpnService({ db: dbProxy, ledgerRepo, ledgerCfg: loadLedgerConfig(envV), provider: deps.vpnProvider || new MockVpnProvider(), pepper: accounts.cfg.pepper, mode: vpnMode, logger }); return vpnSvc; };
   const vpnApi = staff ? createVpnHandler({ vpn, accounts, staff, adminAuth: wallet.auth }) : null;
+  // R7.1 VPN plans sold manually over WhatsApp (no money moves)
+  const vpnPlans = candidate ? require('./vpn/plans').createVpnPlans({ db: () => (accounts.state.status === 'ready' ? accounts.db : null), csrf: req => wallet.auth.csrf(req),
+    authorize: staff ? (req, perm) => staff.authorize(req, perm) : (req => ({ kind: 'owner', actorId: wallet.auth.session(req).user })), pepper: (deps.env || process.env).SESSION_PEPPER }) : null;
   // R7.0 telecom: only 'off' (default) and 'sandbox' (mock supplier) exist; there is no real-sales mode.
   const telMode = String(envV.TELECOM_ORDERS_MODE || 'off').toLowerCase() === 'sandbox' && envV.WALLET_ENV === 'sandbox' ? 'sandbox' : 'off';
   let telSvc = null; const telecom = () => { if (!telSvc && accounts.db && pepperOk) telSvc = deps.telecomService || createTelecomService({ db: dbProxy, ledgerRepo, ledgerCfg: loadLedgerConfig(envV), provider: deps.telecomProvider || new MockTelecomProvider(), pepper: accounts.cfg.pepper, mode: telMode, logger }); return telSvc; };
@@ -101,8 +107,9 @@ function createApp(cfg, deps = {}) {
   const limited = ip => { const n = Date.now(); if (hits.size > 2000) for (const [k, v] of hits) if (n > v.reset) hits.delete(k); const h = hits.get(ip); if (!h || n > h.reset) { hits.set(ip, { count: 1, reset: n + 60000 }); return false; } return ++h.count > cfg.rateLimitPerMin; };
   const readJson = req => new Promise((ok, bad) => {
     let size = 0; const chunks = [];
-    req.on('data', d => { size += d.length; if (size > 10240) { bad(new AppError(413, 'PAYLOAD_TOO_LARGE', 'Request body is too large.')); req.destroy(); } else chunks.push(d); });
-    req.on('end', () => { try { ok(chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : {}); } catch (_) { bad(new AppError(400, 'INVALID_JSON', 'Request body is not valid JSON.')); } });
+    let over = false;   // R7.1: answer 413 (and stop keeping data) instead of cutting the connection, so clients see a clear error
+    req.on('data', d => { if (over) return; size += d.length; if (size > 10240) { over = true; chunks.length = 0; bad(new AppError(413, 'PAYLOAD_TOO_LARGE', 'Request body is too large.')); } else chunks.push(d); });
+    req.on('end', () => { if (over) return; try { ok(chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : {}); } catch (_) { bad(new AppError(400, 'INVALID_JSON', 'Request body is not valid JSON.')); } });
     req.on('error', () => bad(new AppError(400, 'BAD_REQUEST', 'Could not read the request.')));
   });
   function txGuard() {
@@ -119,10 +126,16 @@ function createApp(cfg, deps = {}) {
         const access = ownerReleaseAccess(m, p, ownerOpts);
         if (access === 'deny') throw new AppError(403,'OWNER_RELEASE_DISABLED','This operation is not enabled in the owner-only release.');
         if (access === 'owner') wallet.auth.session(req);
+        if (access === 'test-commerce') {   // R7.1: simulated services only for a signed-in, active customer on the owner's test list
+          const m2 = /^Bearer\s+(\S+)$/.exec(String(req.headers.authorization || ''));
+          let who = null; try { who = (await accounts.service.authenticate(m2 ? m2[1] : '')).customer; } catch (e) { if (!(e instanceof AppError)) throw e; }
+          if (!who) throw new AppError(401, 'SESSION_INVALID', 'Please sign in.');
+          if (!accountTestEmails || !accountTestEmails.includes(String(who.email || '').toLowerCase())) throw new AppError(403, 'TEST_ACCOUNTS_ONLY', 'Test bookings are open only to approved test accounts.');
+        }
       }
       if (limited(clientIp(req))) { res.setHeader('Retry-After', '60'); throw new AppError(429, 'RATE_LIMITED', 'Too many requests. Try again in a minute.'); }
       if (candidate && p === '/api/admin/login') throw new AppError(404, 'USE_UNIFIED_LOGIN', 'Use the unified sign-in page.');
-      if (candidate && p === '/api/health' && m === 'GET') return json(res, 200, { ok: true, build: ownerOnly ? (ownerOpts.adminWrites ? 'owner-admin-r70' : 'owner-only-r69') : 'unified-admin-candidate', mode: ownerOnly ? (ownerOpts.adminWrites ? 'owner-admin' : 'owner-only') : 'sandbox-candidate', ...(ownerOnly ? { accounts: accountsMode } : {}), database: accounts.state.status, productionBookings: false, payments: false, vpnSales: false });
+      if (candidate && p === '/api/health' && m === 'GET') return json(res, 200, { ok: true, build: ownerOnly ? (ownerOpts.adminWrites ? 'owner-admin-r70' : 'owner-only-r69') : 'unified-admin-candidate', mode: ownerOnly ? (ownerOpts.adminWrites ? 'owner-admin' : 'owner-only') : 'sandbox-candidate', ...(ownerOnly ? { accounts: accountsMode } : {}), mail: ['resend', 'brevo'].includes(String(runEnv.MAIL_DELIVERY)) ? 'real' : 'sandbox', testBookings: !!ownerOpts.testCommerce, database: accounts.state.status, productionBookings: false, payments: false, vpnSales: false });
       if (candidate && p === '/api/sandbox/flight/search' && m === 'POST' && deps.sandboxSearch) {
         wallet.auth.csrf(req); // requires a custom same-origin header, never allows cross-site request
         const q = await readJson(req), r = await deps.sandboxSearch.search(q);
@@ -130,6 +143,7 @@ function createApp(cfg, deps = {}) {
       }
       if (mailAdmin.owns(p)) { for (const k in SEC) res.setHeader(k, SEC[k]); if (await mailAdmin.handle(req, res, { json, readJson, ip: clientIp(req) })) return; }
       if (hotelApi && hotelApi.owns(p)) { if (await hotelApi.handle(req, res, { json, readJson, ip: clientIp(req) })) return; }
+      if (vpnPlans && vpnPlans.owns(p)) { if (await vpnPlans.handle(req, res, { json, readJson, ip: clientIp(req) })) return; }
       if (vpnApi && vpnApi.owns(p)) { if (await vpnApi.handle(req, res, { json, readJson, ip: clientIp(req) })) return; }
       if (taxiApi && taxiApi.owns(p)) { if (await taxiApi.handle(req, res, { json, readJson, ip: clientIp(req) })) return; }
       if (telecomApi && telecomApi.owns(p)) { if (await telecomApi.handle(req, res, { json, readJson, ip: clientIp(req) })) return; }

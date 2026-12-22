@@ -1,0 +1,23 @@
+R7.1 final pre-commercial readiness - 2026-12-22T16:55:25Z
+test:all: 31/31 suites PASS (tools/run-all-tests.js); npm audit: 0 vulnerabilities
+pg18-test_accounts_live: # pass 1 # fail 0
+pg18-test_accounts_open_live: # pass 1 # fail 0
+pg18-test_booking_live: # pass 1 # fail 0
+pg18-test_booking_m2_live: # pass 1 # fail 0
+pg18-test_booking_operator_live: # pass 1 # fail 0
+pg18-test_booking_snapptrip_live: # pass 1 # fail 0
+pg18-test_hotels_browser_live: # pass 1 # fail 0
+pg18-test_hotels_live: # pass 1 # fail 0
+pg18-test_i18n_sweep_browser_live: # pass 1 # fail 0
+pg18-test_owner_admin_live: # pass 1 # fail 0
+pg18-test_platform_e2e_browser_live: # pass 1 # fail 0
+pg18-test_r70_browser_live: # pass 1 # fail 0
+pg18-test_r70_services_live: # pass 1 # fail 0
+pg18-test_security_live: # pass 1 # fail 0
+pg18-test_staff_browser_live: # pass 1 # fail 0
+pg18-test_staff_live: # pass 1 # fail 0
+pg18-test_test_commerce_live: # pass 1 # fail 0
+pg18-test_unified_postgres: # pass 1 # fail 0
+pg18-test_vpn_browser_live: # pass 1 # fail 0
+pg18-test_vpn_live: # pass 1 # fail 0
+pg18-test_wallet_live: # pass 1 # fail 0

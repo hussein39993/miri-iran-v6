@@ -15,6 +15,7 @@
     city: ['المدينة', 'شهر', 'City'], pax: ['عدد الركاب', 'تعداد مسافر', 'Passengers'], phone: ['هاتف للتواصل', 'تلفن تماس', 'Contact phone'], when: ['وقت الانطلاق (اختياري)', 'زمان حرکت (اختیاری)', 'Pickup time (optional)'],
     send: ['أرسل الطلب', 'ارسال درخواست', 'Send request'], sent: ['تم استلام طلبك', 'درخواست شما ثبت شد', 'Request received'], est: ['تقدير الأجرة', 'کرایهٔ تقریبی', 'Estimated fare'], km: ['كم', 'کیلومتر', 'km'],
     myTaxi: ['طلبات التاكسي', 'درخواست‌های تاکسی', 'My taxi requests'], cancel: ['إلغاء', 'لغو', 'Cancel'],
+    back: ['رجوع', 'بازگشت', 'Back'], contact: ['تواصل مع الفريق عبر واتساب', 'تماس با تیم در واتس‌اپ', 'Contact the team on WhatsApp'],
     st: { new: ['جديد', 'جدید', 'New'], assigned: ['تم تعيين سائق', 'راننده تعیین شد', 'Driver assigned'], completed: ['مكتمل', 'انجام شد', 'Completed'], cancelled: ['ملغى', 'لغو شد', 'Cancelled'], declined: ['غير متاح', 'ناموجود', 'Not available'] },
     cities: { tehran: ['طهران', 'تهران', 'Tehran'], mashhad: ['مشهد', 'مشهد', 'Mashhad'], qom: ['قم', 'قم', 'Qom'], isfahan: ['أصفهان', 'اصفهان', 'Isfahan'], shiraz: ['شيراز', 'شیراز', 'Shiraz'], tabriz: ['تبريز', 'تبریز', 'Tabriz'], karbala: ['كربلاء', 'کربلا', 'Karbala'], najaf: ['النجف', 'نجف', 'Najaf'], baghdad: ['بغداد', 'بغداد', 'Baghdad'], other: ['أخرى', 'دیگر', 'Other'] }
   };
@@ -28,7 +29,10 @@
   // ------------------------------ telecom ------------------------------
   async function mountTelecom(root) {
     const head0 = root.querySelector('.svc-head');
-    const r = await Api.get('/api/telecom/products', { retries: 1 }); if (!r.ok || !r.data || !Array.isArray(r.data.products)) return;
+    const r = await Api.get('/api/telecom/products', { retries: 1 });
+    if (!r.ok) { if (head0 && root.contains(head0) && window.MiriTestPhase && r.status !== 0 && r.status < 500) MiriTestPhase.notice(root, r); return; }   // R7.1
+    if (!r.data || !Array.isArray(r.data.products)) return;
+    if (!r.data.products.length) { if (head0 && root.contains(head0) && window.MiriTestPhase) MiriTestPhase.notice(root, 'none'); return; }   // R7.1 no fake demo
     if (head0 && !root.contains(head0)) return;   // the page changed while loading
     const box = mk('section', null, 'card', { 'data-telecom': '' }); box.append(mk('h2', tx('tel')), mk('p', r.data.salesOpen ? tx('sandbox') : tx('closed'), 'banner'));
     const head = root.querySelector('.svc-head'); if (head) head.after(box); else root.prepend(box); hideDemo(root, box);
@@ -69,14 +73,22 @@
 
   // ------------------------------ taxi (assisted request) ------------------------------
   let taxiOk = null;
-  async function taxiAvailable() { if (taxiOk === null) { const r = await Api.get('/api/taxi/requests', { retries: 0 }); taxiOk = r.ok || r.status === 401; } return taxiOk; }
+  let taxiResp = null;
+  async function taxiAvailable() { if (taxiOk === null) { const r = await Api.get('/api/taxi/requests', { retries: 0 }); taxiResp = r; taxiOk = r.ok || r.status === 401; } return taxiOk; }
+  // R7.1 contact the team directly (WhatsApp number set by the owner in the admin panel)
+  let contact = null; async function whatsapp() { if (contact === null) { const r = await Api.get('/api/contact', { auth: false, retries: 0 }); contact = r.ok && r.data.whatsapp ? r.data.whatsapp : ''; } return contact; }
+  async function contactLink(text) { const n = await whatsapp(); if (!n) return null; return mk('a', tx('contact'), 'ghost2 linkbtn', { href: 'https://wa.me/' + n.slice(1) + '?text=' + encodeURIComponent(text), target: '_blank', rel: 'noopener noreferrer', 'data-taxi-contact': '' }); }
   function nearestCity(p) {
     const C = { tehran: [35.69, 51.39], mashhad: [36.30, 59.60], qom: [34.64, 50.88], isfahan: [32.65, 51.67], shiraz: [29.59, 52.58], tabriz: [38.08, 46.29], karbala: [32.62, 44.02], najaf: [32.00, 44.34], baghdad: [33.31, 44.36] };
     let best = 'other', d = 60; for (const [k, [la, lo]] of Object.entries(C)) { const x = Math.hypot(p.lat - la, (p.lon - lo) * Math.cos(la * Math.PI / 180)) * 111; if (x < d) { d = x; best = k; } } return best;
   }
   // Called from taxi.js review step; returns true when it took over (real request), false to keep the demo.
   async function taxiReview(sheet, st, back) {
-    if (!(await taxiAvailable())) return false;
+    if (!(await taxiAvailable())) {   // R7.1: never fall back to the demo ride (it showed a fake driver); say plainly that the service is not open
+      const holder = mk('div', null, null, { 'data-taxi-unavailable': '' }), fake = mk('div'); fake.append(mk('div', null, 'svc-head'), holder);
+      sheet.replaceChildren(fake); if (window.MiriTestPhase) MiriTestPhase.notice(fake, taxiResp);
+      const b = mk('button', tx('back'), 'ghost2', { type: 'button' }); b.onclick = back; sheet.append(b); return true;
+    }
     sheet.replaceChildren(mk('h2', tx('taxiTitle')), mk('p', tx('taxiNote'), 'banner', { 'data-taxi-assisted': '' }));
     if (!Api.token.get()) { const a = mk('a', tx('login'), 'ghost2 linkbtn'); a.href = '#/profile'; sheet.append(a); return true; }
     const veh = st.veh === 'van' ? 'van' : st.veh === 'eco' ? 'eco' : 'comfort';
@@ -95,7 +107,8 @@
       const x = await Api.post('/api/taxi/requests', b, { idempotencyKey: key, timeout: 20000 }); go.disabled = false;
       if (x.status === 0 || x.status >= 500) { out.textContent = tx('retry'); return; }
       if (!x.ok) { key = null; out.textContent = errText(x.error) + (x.error.fields ? ' (' + Object.keys(x.error.fields).join(', ') + ')' : ''); return; }
-      sheet.replaceChildren(mk('h2', tx('sent')), mk('p', x.data.request.requestNo, null, { 'data-taxi-request': x.data.request.requestNo }), mk('p', tx('taxiNote'), 'muted')); myTaxi(sheet);
+      sheet.replaceChildren(mk('h2', tx('sent')), mk('p', x.data.request.requestNo, null, { 'data-taxi-request': x.data.request.requestNo }), mk('p', tx('taxiNote'), 'muted'));
+      const cl = await contactLink('Taxi ' + x.data.request.requestNo); if (cl) sheet.append(cl); myTaxi(sheet);
     };
     const nav = mk('div', null, 'navrow'), b0 = mk('button', '←', 'ghost2', { type: 'button' }); b0.onclick = back; nav.append(b0, go);
     sheet.append(g, est, out, nav); myTaxi(sheet); return true;

@@ -75,6 +75,33 @@ test('UI sweep AR/FA/EN: all customer pages clean', { skip: !process.env.CHROME_
       await sweep(page, lang, true);
       await ctx.close();
     }
+    // R7.1 phone and tablet: every page, signed in, no horizontal scrolling, no bad values; dark mode switches and stays readable
+    const shots = process.env.SCREENSHOT_DIR;
+    for (const [lang, vw, vh, tag] of [['ar', 390, 844, 'phone'], ['en', 390, 844, 'phone'], ['fa', 820, 1180, 'tablet']]) {
+      const ctx = await browser.newContext({ viewport: { width: vw, height: vh }, isMobile: vw < 500, hasTouch: true }); const page = await ctx.newPage(), errs = [];
+      page.on('pageerror', e => errs.push(String(e.message).slice(0, 160)));
+      await page.goto(base + '/#/'); await page.locator('#lang').waitFor({ timeout: 15000 }); await page.selectOption('#lang', lang);
+      await page.goto(base + '/#/profile'); await page.locator('#ac-email').waitFor({ timeout: 12000 });
+      await page.locator('#ac-email').fill(email); await page.locator('#ac-pw').fill(pw); await page.locator('form:has(#ac-pw) button[type=submit]').click(); await page.waitForTimeout(1200);
+      for (const r of ROUTES) {
+        await page.goto(base + '/' + r); await page.waitForTimeout(r.startsWith('#/s/') ? 1100 : 700);
+        const st = await page.evaluate(() => ({ over: document.documentElement.scrollWidth - document.documentElement.clientWidth, text: document.body.innerText,
+          wide: Array.from(document.querySelectorAll('#view *')).filter(e => { const b = e.getBoundingClientRect(); return b.width > 0 && b.right > innerWidth + 2 && getComputedStyle(e).position !== 'fixed' && !e.closest('table,.hotel-photos,[style*=overflow]'); }).slice(0, 3).map(e => e.tagName + '.' + e.className) }));
+        if (st.over > 1) problems.push(tag + ' ' + lang + ' ' + r + ' -> horizontal scroll ' + st.over + 'px ' + st.wide.join(' '));
+        if (/\bundefined\b|\bNaN\b|\[object Object\]/.test(st.text)) problems.push(tag + ' ' + lang + ' ' + r + ' -> bad value');
+        if (shots && ['#/', '#/s/flight', '#/s/hotel', '#/s/vpn', '#/profile'].includes(r)) await page.screenshot({ path: path.join(shots, `ui-${tag}-${lang}-${r.replace(/[#/]/g, '') || 'home'}.png`), fullPage: false });
+      }
+      await page.goto(base + '/#/'); await page.waitForTimeout(500);
+      const t0 = await page.evaluate(() => document.documentElement.dataset.theme || 'light'); await page.locator('#themeBtn').click(); await page.waitForTimeout(300);
+      const dark = await page.evaluate(() => { const c = getComputedStyle(document.body); return { theme: document.documentElement.dataset.theme, bg: c.backgroundColor, fg: c.color }; });
+      if (dark.theme === t0) problems.push(tag + ' ' + lang + ' theme toggle did nothing');
+      const lum = rgb => { const v = (rgb.match(/\d+/g) || [0, 0, 0]).slice(0, 3).map(Number).map(x => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+      const ratio = (Math.max(lum(dark.bg), lum(dark.fg)) + 0.05) / (Math.min(lum(dark.bg), lum(dark.fg)) + 0.05);
+      if (ratio < 4.5) problems.push(tag + ' ' + lang + ' ' + dark.theme + ' text contrast ' + ratio.toFixed(2));
+      if (shots) { await page.screenshot({ path: path.join(shots, `ui-${tag}-${lang}-home-${dark.theme}.png`) }); await page.goto(base + '/#/s/flight'); await page.waitForTimeout(1200); await page.screenshot({ path: path.join(shots, `ui-${tag}-${lang}-flight-${dark.theme}.png`) }); }
+      if (errs.length) problems.push(tag + ' ' + lang + ' errors: ' + errs.join(' | '));
+      await ctx.close();
+    }
     assert.deepEqual(problems, [], 'UI problems:\n' + problems.join('\n'));
   } finally {
     if (browser) await browser.close(); if (server) await new Promise(r => server.close(r)); if (app && app.accounts.db) await app.accounts.db.close();

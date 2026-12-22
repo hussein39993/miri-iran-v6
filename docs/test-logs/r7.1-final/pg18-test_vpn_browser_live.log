@@ -1,0 +1,17 @@
+TAP version 13
+# {"t":"2026-12-22T16:48:34.829Z","level":"info","msg":"Accounts ready (sandbox)","meta":{"schema":"sandbox_vp_58e1cefe2ac6","rateLimiter":"memory"}}
+# Subtest: VPN plans over WhatsApp: owner management, customer page AR/FA/EN on phone and desktop, no money moves
+ok 1 - VPN plans over WhatsApp: owner management, customer page AR/FA/EN on phone and desktop, no money moves
+  ---
+  duration_ms: 7677.617793
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 7840.52338

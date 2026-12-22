@@ -41,7 +41,12 @@ async function sendMail({ env, fetchImpl = fetch, message: m, timeoutMs = 15000 
 function createMailDelivery({ db, env, fetchImpl = fetch, logger = {}, intervalMs = 5000, batch = 20 }) {
   const mode = String(env.MAIL_DELIVERY || 'off'); if (mode === 'off') return null;
   { const bad = mailProblems(env); if (bad.length) throw new Error('mail delivery misconfigured: ' + bad.join('; ')); }
-  let mark = null, timer = null, busy = false; const stats = { sent: 0, failed: 0, lastError: null };
+  let mark = null, timer = null, busy = false; const stats = { sent: 0, failed: 0, skipped: 0, lastError: null };
+  // R7.1 recipient guard: in the accounts TEST stage, or with Resend's test sender (onboarding@resend.dev), only addresses the owner listed
+  // (ACCOUNTS_TEST_EMAILS, MAIL_TEST_TO, ADMIN_ALERT_EMAIL) are ever sent to; any other outbox row is skipped, never delivered.
+  const listed = new Set(String([env.ACCOUNTS_TEST_EMAILS, env.MAIL_TEST_TO, env.ADMIN_ALERT_EMAIL].filter(Boolean).join(',')).split(',').map(x => x.normalize('NFKC').trim().toLowerCase()).filter(Boolean));
+  const restricted = env.ACCOUNTS_MODE === 'test' || /@resend\.dev>?$/i.test(String(env.MAIL_FROM || '').trim());
+  const allowed = to => !restricted || listed.has(String(to || '').normalize('NFKC').trim().toLowerCase());
   async function sendOne(m) {
     const r = await sendMail({ env, fetchImpl, message: m });
     if (r.ok) { stats.sent++; return true; }
@@ -53,7 +58,7 @@ function createMailDelivery({ db, env, fetchImpl = fetch, logger = {}, intervalM
     try {
       if (mark === null) { mark = Number((await db.query('SELECT coalesce(max(id), 0) AS m FROM mail_outbox')).rows[0].m); return; }
       const rows = (await db.query('SELECT id, to_email, template, subject, body FROM mail_outbox WHERE id > $1 ORDER BY id LIMIT $2', [mark, batch])).rows;
-      for (const m of rows) { const done = await sendOne(m); if (!done) break; mark = Number(m.id); }   // keep order; a transient failure retries next tick
+      for (const m of rows) { if (!allowed(m.to_email)) { stats.skipped++; mark = Number(m.id); continue; } const done = await sendOne(m); if (!done) break; mark = Number(m.id); }   // keep order; a transient failure retries next tick
     } catch (e) { stats.lastError = 'db'; } finally { busy = false; }
   }
   return { start() { if (!timer) { timer = setInterval(tick, intervalMs); timer.unref && timer.unref(); tick(); } }, stop() { clearInterval(timer); timer = null; }, tick, stats, mode };

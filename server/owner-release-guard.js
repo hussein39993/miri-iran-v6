@@ -11,7 +11,7 @@ const adminReads = new Set([
   '/api/admin/wallets','/api/admin/wallet','/api/admin/wallet/transactions',
   '/api/admin/wallet/integrity','/api/admin/rates','/api/admin/history'
 ]);
-const publicReads = new Set(['/api/health','/api/health/wallet','/api/config','/api/airports','/api/wallet/rates','/api/vpn/packages','/api/recharge/catalog']);
+const publicReads = new Set(['/api/health','/api/health/wallet','/api/vpn/plans','/api/contact','/api/config','/api/airports','/api/wallet/rates','/api/vpn/packages','/api/recharge/catalog']);
 // R7.0 option B (owner approval 2026-12-22): OWNER_ADMIN_WRITES=yes opens EVERY /api/admin/* route (read and write) to the OWNER session only.
 // Only the owner can sign in on this runtime (customers/handler.js), so staff, agents and customers still cannot act; every customer-facing
 // and commercial route (sign-up, bookings, top-up, taxi, VPN purchase, payments) stays denied.
@@ -23,13 +23,17 @@ const ACCOUNT_POSTS = new Set(['/api/auth/register','/api/auth/verify-email','/a
   '/api/auth/reset-password','/api/auth/logout','/api/auth/logout-all','/api/me/update','/api/me/change-password','/api/me/notifications/read']);
 const ACCOUNT_GETS = new Set(['/api/me','/api/me/notifications','/api/wallet/me','/api/wallet/me/transactions','/api/wallet/me/reservations']);
 const ACCOUNTS_MODES = ['owner','test','open'];
+// R7.1: customer routes of the simulated services (no real supplier, sandbox money). VPN orders, deposit requests and self-deposits are NOT here.
+const TEST_COMMERCE_RE = /^\/api\/(bookings(\/(search|quote|BK-[A-Z2-9]{8}(\/(cancel|ticket))?))?|hotels|hotels\/requests(\/cancel|\/HR-[A-Z0-9]{8}\/voucher)?|telecom\/(products|orders)|taxi\/(quote|requests(\/cancel)?))$/;
 function ownerReleaseAccess(method, pathname, opts = {}) {
   if (method === 'POST' && pathname === '/api/auth/unified-login') return 'login';
+  if (method === 'POST' && pathname === '/api/vpn/inquiries') return 'public';   // R7.1: WhatsApp order press (no money, rate-limited)
   const accounts = opts.accountsMode === 'test' || opts.accountsMode === 'open';
   if (accounts) {
     if ((method === 'POST' && ACCOUNT_POSTS.has(pathname)) || (method === 'GET' && ACCOUNT_GETS.has(pathname))) return 'public';
     // customers' mail (verification/reset links) is never readable by anyone once real accounts exist
     if (pathname === '/api/admin/sandbox/outbox' || pathname === '/api/admin/login') return 'deny';
+    if (opts.testCommerce && opts.accountsMode === 'test' && (method === 'GET' || method === 'POST') && TEST_COMMERCE_RE.test(pathname)) return 'test-commerce';
     if ((method === 'GET' || method === 'POST') && /^\/api\/admin\/[a-z0-9/_-]{1,80}$/.test(pathname)) return 'admin';
   }
   if (opts.adminWrites && (method === 'GET' || method === 'POST') && /^\/api\/admin\/[a-z0-9/_-]{1,80}$/.test(pathname) && pathname !== '/api/admin/login') return 'owner';
@@ -62,8 +66,21 @@ function ownerReleaseProblems(e) {
   if (am !== 'owner' && md === 'off') p.push('ACCOUNTS_MODE ' + am + ' needs real e-mail (MAIL_DELIVERY resend or brevo) for verification and password reset');
   if (am === 'test' && !testEmails(e).length) p.push('ACCOUNTS_MODE test needs ACCOUNTS_TEST_EMAILS (1-10 addresses)');
   if (am === 'open' && /@resend\.dev>?$/i.test(String(e.MAIL_FROM || '').trim())) p.push('ACCOUNTS_MODE open needs a sender on your own verified domain (resend.dev test sender only reaches your own inbox)');
-  if ((e.TELECOM_ORDERS_MODE || 'off') !== 'off') p.push('TELECOM_ORDERS_MODE must be off (no top-up sales)');
-  for (const k of ['ALLOW_LIVE_TRANSACTIONS','BOOKINGS_ENABLED','WALLET_SANDBOX_SELF_DEPOSIT','DB_AUTO_MIGRATE','MAIL_LOG_LINKS']) {
+  // R7.1 test bookings (TEST_COMMERCE=yes): only in ACCOUNTS_MODE test, only the local Snapp Trip SIMULATOR (never a supplier, not even its
+  // sandbox), only the mock top-up supplier, sandbox wallet money. app.js lets ONLY listed test customers reach these routes.
+  if (e.EVENT_MAIL !== undefined && !['on', 'off'].includes(e.EVENT_MAIL)) p.push('EVENT_MAIL must be on or off');
+  if (e.ADMIN_ALERT_EMAIL !== undefined && e.ADMIN_ALERT_EMAIL !== '' && !/^[^\s@<>]{1,64}@[^\s@<>]{1,190}\.[a-z]{2,}$/i.test(e.ADMIN_ALERT_EMAIL)) p.push('ADMIN_ALERT_EMAIL must be one e-mail address');
+  const tc = e.TEST_COMMERCE === 'yes';
+  if (e.TEST_COMMERCE !== undefined && !['yes', 'no'].includes(e.TEST_COMMERCE)) p.push('TEST_COMMERCE must be yes or no');
+  if (tc) {
+    if (am !== 'test') p.push('TEST_COMMERCE needs ACCOUNTS_MODE test (listed test accounts only)');
+    if (!(eq('BOOKINGS_ENABLED', 'true') && eq('BOOKING_MODE', 'snapptrip_sandbox') && String(e.SNAPPTRIP_TRANSPORT || '').toLowerCase() === 'simulator')) p.push('TEST_COMMERCE needs BOOKINGS_ENABLED=true, BOOKING_MODE=snapptrip_sandbox and SNAPPTRIP_TRANSPORT=simulator');
+    if (!['off', 'sandbox'].includes(e.TELECOM_ORDERS_MODE || 'off')) p.push('TELECOM_ORDERS_MODE must be off or sandbox');
+  } else {
+    if ((e.TELECOM_ORDERS_MODE || 'off') !== 'off') p.push('TELECOM_ORDERS_MODE must be off (no top-up sales)');
+    if (!eq('BOOKINGS_ENABLED', 'false')) p.push('BOOKINGS_ENABLED must be false');
+  }
+  for (const k of ['ALLOW_LIVE_TRANSACTIONS','WALLET_SANDBOX_SELF_DEPOSIT','DB_AUTO_MIGRATE','MAIL_LOG_LINKS']) {
     if (!eq(k,'false')) p.push(k + ' must be false');
   }
   if (!eq('WALLET_ENV','sandbox') || !eq('WALLET_PAYMENT_PROVIDER','sandbox') || !eq('MAIL_MODE','sandbox') || !eq('VPN_ORDERS_MODE','off')) p.push('financial operations and outbound mail must remain disabled');

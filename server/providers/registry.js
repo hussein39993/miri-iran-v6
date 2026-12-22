@@ -32,7 +32,7 @@ function createFlightProvider(cfg, deps = {}) {
   const env = deps.env || process.env;
   if (cfg.mode === 'snapptrip_sandbox' && !deps.snappFlight && isSimulator(env)) {
     if (env.WALLET_ENV !== 'sandbox') throw Error('SNAPPTRIP_TRANSPORT=simulator needs WALLET_ENV=sandbox');
-    const { createSnappSim, SIM_ENV } = require('./snapptrip-sim'), sim = createSnappSim();
+    const { createSnappSim, SIM_ENV } = require('./snapptrip-sim'), sim = createSnappSim({ variety: env.SNAPPTRIP_SIM_VARIETY === 'yes' });   // R7.1: richer fictional offers
     return new SnappTripFlightProvider({ env: SIM_ENV, send: sim.send, now: deps.now, simulated: true });
   }
   if (cfg.mode === 'snapptrip_sandbox') return deps.snappFlight || new SnappTripFlightProvider({ env, send: deps.send, now: deps.now });
@@ -65,6 +65,8 @@ function providerCatalogue(env = process.env, bookingMode) {
         needs: ['Snapp (or other) ride API access', 'estimate/request/status/cancel documentation', 'test key'], env: ['TAXI_PROVIDER_*'] },
       { id: 'vpn', area: 'VPN subscriptions', port: 'server/vpn/provider.js', adapter: 'mock-vpn', ready: false, realMoney: false,
         needs: ['panel/reseller API documentation (create, lookup, revoke)', 'test key'], env: ['VPN_ORDERS_MODE', 'VPN_PROVIDER_*'] },
+      { id: 'maps', area: 'maps, geocoding and road routes (taxi, hotel locations)', port: 'server/maps/provider-port.js', adapter: 'straight-line estimate + OpenStreetMap tiles (demo policy)', ready: false, realMoney: false,
+        needs: ['licensed map provider (e.g. Neshan, Map.ir, Google, Mapbox)', 'server-side API key', 'tile/usage terms for Iran and Iraq'], env: ['MAPS_PROVIDER', 'MAPS_API_KEY'] },
       { id: 'mail', area: 'account e-mail (verification, password reset)', port: 'server/customers/mail-delivery.js', adapter: String(env.MAIL_DELIVERY || 'off'),
         ready: ['resend', 'brevo'].includes(String(env.MAIL_DELIVERY)) && !/@resend\.dev>?$/i.test(String(env.MAIL_FROM || '').trim()), realMoney: false,
         needs: ['own domain', 'domain verified at Resend (DNS records)', 'MAIL_FROM on that domain'], env: ['MAIL_DELIVERY', 'MAIL_API_KEY', 'MAIL_FROM', 'ACCOUNTS_MODE'] },

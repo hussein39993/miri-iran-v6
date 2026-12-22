@@ -1,0 +1,17 @@
+TAP version 13
+# {"t":"2026-12-22T16:54:36.119Z","level":"info","msg":"Accounts ready (sandbox)","meta":{"schema":"sandbox_r70b_3ee62d19aa6f","rateLimiter":"memory"}}
+# Subtest: R7.0 browser: admin cards, phone top-up, flight filters + PDF, hotel filters
+ok 1 - R7.0 browser: admin cards, phone top-up, flight filters + PDF, hotel filters
+  ---
+  duration_ms: 28103.578486
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 28244.224141

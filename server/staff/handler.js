@@ -13,7 +13,7 @@ const ROUTES = new Set(['/api/admin/me', '/api/admin/session/logout', '/api/admi
   '/api/admin/reports/summary', '/api/admin/system', '/api/admin/audit', '/api/admin/notifications', '/api/admin/providers', '/api/admin/permissions',
   '/api/admin/bookings/detail', '/api/admin/bookings/resolve', '/api/admin/bookings/cancel', '/api/admin/reports/profit', '/api/admin/bookings/ticket',
   '/api/admin/settings/commission', '/api/admin/settings/commission/history',
-  '/api/admin/hotels', '/api/admin/hotels/save', '/api/admin/hotels/room', '/api/admin/hotels/requests', '/api/admin/hotels/requests/status']);
+  '/api/admin/hotels', '/api/admin/hotels/save', '/api/admin/hotels/room', '/api/admin/hotels/requests', '/api/admin/hotels/requests/status', '/api/admin/hotels/voucher']);
 
 function createStaffHandler({ staff, accounts, adminAuth, env = process.env, providers = () => ({}), operator = () => null, hotels = () => null, settings = null, bookingService = () => null }) {
   const db = () => { if (accounts.state.status !== 'ready') throw new AppError(503, 'DATABASE_UNAVAILABLE', 'Database unavailable.'); return accounts.db; };
@@ -109,6 +109,7 @@ function createStaffHandler({ staff, accounts, adminAuth, env = process.env, pro
       const w = await staff.authorize(req, 'hotels.manage'), hs = hotels(); if (!hs || !(await has('hotels'))) throw new AppError(503, 'HOTELS_NOT_MIGRATED', 'Run the operations migrations (0009) first.');
       if (p === '/api/admin/hotels') { need(req, 'GET'); return send(await hs.adminList()); }
       if (p === '/api/admin/hotels/requests') { need(req, 'GET'); return send({ requests: await hs.adminRequests({ status: u.searchParams.get('status') }) }); }
+      if (p === '/api/admin/hotels/voucher') { need(req, 'GET'); return require('../hotels/handler').sendVoucher(res, await hs.voucherData(u.searchParams.get('requestNo'), null), u.searchParams.get('lang')); }   // R7.1
       need(req, 'POST'); const b = await body(), c = { ipHash: staff.ipHash(ctx.ip) };
       if (p === '/api/admin/hotels/save') return send(await hs.upsertHotel(w, b, c));
       if (p === '/api/admin/hotels/room') return send(await hs.upsertRoom(w, b, c));

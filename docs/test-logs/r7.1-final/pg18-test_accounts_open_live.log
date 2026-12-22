@@ -1,0 +1,17 @@
+TAP version 13
+# {"t":"2026-12-22T16:49:05.883Z","level":"info","msg":"Accounts ready (sandbox)","meta":{"schema":"sandbox_ac_1bc671dc8e8c","rateLimiter":"memory"}}
+# Subtest: option C (test stage): real-mail sign-up, verification, password reset; staff/agent sign-in; commerce closed
+ok 1 - option C (test stage): real-mail sign-up, verification, password reset; staff/agent sign-in; commerce closed
+  ---
+  duration_ms: 1366.067391
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1515.345356

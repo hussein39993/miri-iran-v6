@@ -69,7 +69,7 @@
     const table=(rows,cols)=>{
       if(!rows.length)return h('p',{class:'muted'},'لا توجد سجلات.');
       const head=h('tr',null,cols.map(([k,l])=>h('th',null,l)));
-      const cells=rows.map(r=>h('tr',null,cols.map(([k,l])=>h('td',null,h('span',{class:'ltr'},String(r[k]??'—'))))));
+      const cells=rows.map(r=>h('tr',null,cols.map(([k,l])=>h('td',null,h('span',{class:'ltr'},(/^(at|created_at|updated_at)$/.test(k)&&r[k])?fmtDate(r[k]):String(r[k]??'—'))))));   // R7.1: times in Baghdad time
       return h('table',null,head,cells);
     };
     const section=(label,record,cols)=>h('section',{class:'card'},h('h3',null,label),record.available?table(record.rows,cols):h('p',{class:'muted'},'البيانات غير متاحة أو الوحدة غير مفعّلة.'));
@@ -80,33 +80,17 @@
         if(!r.ok){body.replaceChildren(h('p',{class:'err'},errText(r.j)));return;}
         const d=r.j;
         body.replaceChildren(
-          h('p',{class:'banner warn'},'بيئة اختبار فقط — لا حجز مباشر أو دفع أو اشتراك VPN حقيقي.'),
-          h('p',{class:'muted'},'قاعدة الحسابات: '+d.accounts+' · البريد: '+d.mailMode),
-          section('حجوزات الطيران التجريبية (عرض فقط)',d.bookings,[['booking_no','رقم الحجز'],['status','الحالة'],['mode','الوضع'],['total_toman','المبلغ بالتومان'],['created_at','التاريخ']]),
-          h('section',{class:'card'},h('h3',null,'حجوزات الفنادق'),h('p',{class:'muted'},'إدارة الفنادق والحجز المباشر غير متاحة.')),
+          h('p',{class:'banner warn'},'لا حجوزات أو مدفوعات حقيقية: الطيران والفنادق والشحن تعمل بمزوّد تجريبي للحسابات التجريبية فقط، وVPN يُطلب يدوياً عبر واتساب. الأوقات بتوقيت بغداد.'),
+          h('p',{class:'muted'},'قاعدة الحسابات: '+d.accounts+' · البريد: '+(window.__miriMail==='real'?'حقيقي (Resend)':d.mailMode)),
+          section('حجوزات الطيران التجريبية (التفاصيل والإلغاء في بطاقة الحجوزات)',d.bookings,[['booking_no','رقم الحجز'],['status','الحالة'],['mode','الوضع'],['total_toman','المبلغ بالتومان'],['created_at','التاريخ']]),
+          h('section',{class:'card'},h('h3',null,'حجوزات الفنادق'),h('p',{class:'muted'},'الفنادق وطلبات الحجز تُدار من بطاقة «الفنادق وطلبات الحجز». لا يوجد مزوّد فنادق متعاقد بعد.')),
           section('ملخص المحافظ التجريبية',d.financial,[['wallets','المحافظ'],['available_toman','متاح'],['reserved_toman','محجوز'],['pending_toman','معلق']]),
           h('section',{class:'card'},h('h3',null,'مزودو الخدمات وحالة API'),
             ...Object.entries(d.providers).map(([name,v])=>h('p',null,name+': '+Object.entries(v).map(([k,val])=>k+'='+String(val)).join(' · ')))),
           section('الإشعارات التجريبية',d.notifications,[['messages','رسائل صندوق الاختبار']]),
           section('سجل العمليات',d.audit,[['id','الرقم'],['at','التاريخ'],['actor_type','الفاعل'],['action','العملية'],['entity_type','النوع']])
         );
-        const v=await api('vpn/packages');
-        if(!v.ok){vpn.replaceChildren(h('p',{class:'err'},errText(v.j)));return;}
-        vpn.replaceChildren(h('h3',null,'إدارة أسعار باقات VPN'),h('p',{class:'muted'},'تعديل أسعار العرض فقط. البيع والتفعيل غير متاحين.'));
-        if(!v.j.configured){vpn.append(h('p',{class:'banner warn'},'جدول الباقات غير مهيأ.'));return;}
-        for(const p of v.j.packages){
-          const iq=h('input',{type:'number',min:'1',max:'1000000000',step:'1',value:p.iqd??'', 'aria-label':'دينار عراقي'});
-          const it=h('input',{type:'number',min:'1',max:'1000000000',step:'1',value:p.toman??'', 'aria-label':'تومان'});
-          const msg=h('p',{role:'status'}),save=h('button',{type:'button'},'حفظ السعر');
-          save.onclick=async()=>{
-            if(!confirm('حفظ سعر هذه الباقة للعرض؟ البيع يبقى معطلاً.'))return;
-            save.disabled=true;
-            try{const x=await api('vpn/packages',{months:p.months,iqd:iq.value===''?null:Number(iq.value),toman:it.value===''?null:Number(it.value)});
-              msg.textContent=x.ok?'تم الحفظ في قاعدة البيانات.':errText(x.j);
-            }catch{msg.textContent='تعذّر الاتصال.';}finally{save.disabled=false;}
-          };
-          vpn.append(h('div',{class:'card'},h('strong',null,p.months+' شهر'),h('div',{class:'grid'},h('label',null,'IQD',iq),h('label',null,'IRT',it),save),msg));
-        }
+        vpn.replaceChildren(h('p',{class:'muted'},'باقات VPN تُدار من بطاقة «باقات VPN والطلب عبر واتساب».'));
       }catch{body.replaceChildren(h('p',{class:'err'},'تعذّر تحميل بيانات الإدارة.'));}
     }
     reload.onclick=load;load();
@@ -118,7 +102,7 @@
   const ROLE_AR = { super_admin: 'المدير الرئيسي', admin: 'مدير', employee: 'موظف', agent: 'وكيل' };
   const PERM_AR = { 'customers.read': 'عرض العملاء', 'customers.manage': 'تغيير حالة العملاء', 'bookings.read': 'عرض الحجوزات', 'bookings.manage': 'إدارة الحجوزات', 'wallets.read': 'عرض مجاميع المحافظ',
     'vpn.manage': 'أسعار VPN', 'providers.read': 'حالة المزودين', 'reports.read': 'التقارير', 'audit.read': 'سجل العمليات', 'notifications.read': 'الإشعارات', 'system.read': 'حالة النظام', 'hotels.manage': 'الفنادق وطلباتها', 'commissions.manage': 'تعديل العمولات', 'telecom.manage': 'الشحن وباقات الإنترنت', 'taxi.manage': 'طلبات سيارات الأجرة' };
-  const table = (cols, rows) => { const t = h('table', null, h('tr', null, cols.map(c => h('th', null, c[0])))); rows.forEach(r => t.append(h('tr', null, cols.map(c => h('td', null, String(c[1](r) == null ? '—' : c[1](r))))))); return t; };
+  const table = (cols, rows) => { const t = h('table', null, h('tr', null, cols.map(c => h('th', null, c[0])))); rows.forEach(r => t.append(h('tr', null, cols.map(c => { const v = c[1](r); return h('td', null, v == null ? '—' : v.nodeType ? v : String(v)); })))); return t; };
   function simpleCard(title, path, render) {
     const body = h('div'), reload = h('button', { type: 'button', class: 'ghost' }, 'تحديث');
     async function load() { const r = await api(path); if (r.status === 401) return loginView('انتهت الجلسة.'); body.replaceChildren(r.ok ? render(r.j) : h('p', { class: 'err' }, errText(r.j))); }
@@ -221,7 +205,7 @@
     j.last7Days ? h('div', null, h('h3', null, 'العملاء الجدد (آخر 7 أيام)'), table([['اليوم', r => r.day], ['عملاء جدد', r => r.new_customers]], j.last7Days)) : null,
     j.wallets ? h('p', null, 'المحافظ: ' + j.wallets.wallets + ' · المتاح ' + j.wallets.available_toman + ' · المحجوز ' + j.wallets.reserved_toman + ' · المعلّق ' + j.wallets.pending_toman + ' تومان') : null));
   const auditCard = () => simpleCard('سجل العمليات', 'audit?limit=100', j => table([['الوقت', a => fmtDate(a.at)], ['المنفّذ', a => a.actor_id || a.actor_type], ['العملية', a => a.action], ['الكيان', a => (a.entity_type || '') + ' ' + (a.entity_id || '')]], j.audit));
-  const notificationsCard = () => simpleCard('الإشعارات (بريد تجريبي)', 'notifications', j => j.outbox.length ? table([['النوع', r => r.template], ['العدد', r => r.n], ['آخر رسالة', r => fmtDate(r.last)]], j.outbox) : h('p', { class: 'muted' }, 'لا توجد رسائل.'));
+  const notificationsCard = () => simpleCard('الإشعارات والرسائل المرسلة', 'notifications', j => j.outbox.length ? table([['النوع', r => r.template], ['العدد', r => r.n], ['آخر رسالة', r => fmtDate(r.last)]], j.outbox) : h('p', { class: 'muted' }, 'لا توجد رسائل.'));
   const systemCard = () => simpleCard('حالة النظام', 'system', j => h('div', null, h('p', null, 'قاعدة البيانات: ' + j.database + ' · المخطط ' + j.schema + ' · وقت التشغيل ' + j.uptimeSec + ' ث · ' + j.node),
     h('p', null, 'المصادقة الثنائية للمدير الرئيسي: ' + (j.ownerMfa ? 'مفعّلة' : 'غير مفعّلة — مطلوبة قبل النشر')),
     table([['مسار الترحيلات', r => r[0]], ['معلّقة', r => r[1].pending.join(', ') || 'لا'], ['معدّلة', r => r[1].changed.join(', ') || 'لا']], Object.entries(j.migrations)),
@@ -257,8 +241,13 @@
     // hotel form
     const f = { slug: inp('المعرّف (latin، مثل mashhad-razavi)'), ar: inp('الاسم بالعربية'), fa: inp('الاسم بالفارسية'), en: inp('الاسم بالإنجليزية'), addr: inp('العنوان (اختياري)'), stars: h('select', null, ...[5, 4, 3, 2, 1].map(n => h('option', { value: String(n) }, n + ' نجوم'))),
       city: h('select', null, ...Object.entries(CITY_AR).map(([v, t]) => h('option', { value: v }, t))), active: h('select', null, h('option', { value: 'false' }, 'مخفي'), h('option', { value: 'true' }, 'ظاهر للزبائن')) };
+    // R7.1 optional details: coordinates, up to 6 https photo links (one per line), descriptions in three languages
+    Object.assign(f, { lat: h('input', { type: 'number', step: 'any', placeholder: 'خط العرض (مثل 36.2880)', class: 'ltr' }), lng: h('input', { type: 'number', step: 'any', placeholder: 'خط الطول (مثل 59.6158)', class: 'ltr' }),
+      imgs: h('textarea', { rows: '3', placeholder: 'روابط الصور https (رابط في كل سطر، حتى 6)', class: 'ltr' }), dar: inp('الوصف بالعربية (اختياري)'), dfa: inp('الوصف بالفارسية'), den: inp('الوصف بالإنجليزية') });
     const save = h('button', { type: 'button' }, 'حفظ الفندق');
-    save.onclick = async () => { const x = await api('hotels/save', { slug: f.slug.value.trim(), city: f.city.value, stars: Number(f.stars.value), nameAr: f.ar.value, nameFa: f.fa.value, nameEn: f.en.value, address: f.addr.value || null, active: f.active.value === 'true' }); say(x, 'تم حفظ الفندق.'); if (x.ok) load(); };
+    save.onclick = async () => { const ll = f.lat.value !== '' && f.lng.value !== '' ? { latitude: Number(f.lat.value), longitude: Number(f.lng.value) } : { latitude: null, longitude: null };
+      const x = await api('hotels/save', { slug: f.slug.value.trim(), city: f.city.value, stars: Number(f.stars.value), nameAr: f.ar.value, nameFa: f.fa.value, nameEn: f.en.value, address: f.addr.value || null, active: f.active.value === 'true',
+        ...ll, imageUrls: f.imgs.value.split(/\s+/).filter(Boolean), descriptionAr: f.dar.value || null, descriptionFa: f.dfa.value || null, descriptionEn: f.den.value || null }); say(x, 'تم حفظ الفندق.'); if (x.ok) load(); };
     // room form
     const r = { hotel: h('select'), code: inp('رمز الغرفة (latin، مثل double)'), ar: inp('اسم الغرفة بالعربية'), fa: inp('بالفارسية'), en: inp('بالإنجليزية'), cap: inp('السعة', 'number'), iqd: inp('السعر لليلة (دينار)', 'number'), irt: inp('السعر لليلة (تومان)', 'number') };
     const saveRoom = h('button', { type: 'button' }, 'حفظ الغرفة');
@@ -272,18 +261,19 @@
       const q = await api('hotels/requests');
       if (!q.ok) { reqs.replaceChildren(h('p', { class: 'err' }, errText(q.j))); return; }
       if (!q.j.requests.length) { reqs.replaceChildren(h('p', { class: 'muted' }, 'لا توجد طلبات.')); return; }
-      const t = h('table', null, h('tr', null, ['الطلب', 'العميل', 'الفندق', 'التاريخ', 'الضيوف', 'السعر التقديري (تومان)', 'الحالة', 'ملاحظة العميل', ''].map(x => h('th', null, x))));
+      const t = h('table', null, h('tr', null, ['الطلب', 'العميل', 'الفندق', 'التاريخ', 'الضيوف / الغرف', 'السعر التقديري (تومان)', 'الحالة', 'ملاحظة العميل', ''].map(x => h('th', null, x))));
       q.j.requests.forEach(x => {
         const acts = h('div', { class: 'row' }); (HR_NEXT[x.status] || []).forEach(st => { const b = h('button', { type: 'button', class: 'ghost', 'data-hr': x.request_no + ':' + st }, HR_ST[st]);
           b.onclick = async () => { const note = st === 'confirmed_offline' || st === 'declined' ? (prompt('ملاحظة للفريق (اختياري):') || null) : null; const y = await api('hotels/requests/status', { requestNo: x.request_no, status: st, staffNote: note }); say(y, 'تم تحديث ' + x.request_no + '.'); if (y.ok) load(); }; acts.append(b); });
-        t.append(h('tr', null, h('td', null, h('span', { class: 'ltr' }, x.request_no)), h('td', null, h('span', { class: 'ltr' }, x.customer_no)), h('td', null, x.name_ar + ' / ' + x.room), h('td', null, x.check_in + ' → ' + x.check_out), h('td', null, String(x.guests)), h('td', null, x.quoted_toman || '—'), h('td', null, HR_ST[x.status] || x.status), h('td', null, x.customer_note || ''), h('td', null, acts)));
+        if (x.status === 'confirmed_offline') for (const l of ['ar', 'fa', 'en']) acts.append(h('a', { class: 'ghost', href: '/api/admin/hotels/voucher?requestNo=' + encodeURIComponent(x.request_no) + '&lang=' + l, 'data-hr-doc': x.request_no + ':' + l }, 'مستند ' + l.toUpperCase()));   // R7.1
+        t.append(h('tr', null, h('td', null, h('span', { class: 'ltr' }, x.request_no)), h('td', null, h('span', { class: 'ltr' }, x.customer_no)), h('td', null, x.name_ar + ' / ' + x.room), h('td', null, x.check_in + ' → ' + x.check_out), h('td', null, String(x.guests) + ' / ' + (x.rooms || 1)), h('td', null, x.quoted_toman || '—'), h('td', null, HR_ST[x.status] || x.status), h('td', null, x.customer_note || ''), h('td', null, acts)));
       });
       reqs.replaceChildren(t);
     }
     load();
     return h('section', { class: 'card' }, h('h2', null, 'الفنادق وطلبات الحجز (بمساعدة الفريق)'), h('p', { class: 'help' }, 'لا يوجد مزوّد فنادق متعاقد بعد: الطلب لا يخصم أي مبلغ، والفريق يتواصل مع العميل ويؤكد الحجز خارج المنصة.'), msg,
       h('h3', null, 'طلبات العملاء'), reqs, h('h3', null, 'الفنادق'), cat,
-      h('h3', null, 'إضافة أو تعديل فندق'), h('div', { class: 'grid' }, f.slug, f.city, f.stars, f.ar, f.fa, f.en, f.addr, f.active), save,
+      h('h3', null, 'إضافة أو تعديل فندق'), h('div', { class: 'grid' }, f.slug, f.city, f.stars, f.ar, f.fa, f.en, f.addr, f.active, f.lat, f.lng, f.dar, f.dfa, f.den), f.imgs, save,
       h('h3', null, 'إضافة أو تعديل غرفة'), h('div', { class: 'grid' }, r.hotel, r.code, r.ar, r.fa, r.en, r.cap, r.iqd, r.irt), saveRoom);
   }
   // R7.0 telecom (top-up + internet): catalogue editing (telecom.manage), orders; refunds owner-only
@@ -342,6 +332,63 @@
     load();
     return h('section', { class: 'card', 'data-mail-card': '' }, h('h2', null, 'البريد الإلكتروني'), h('p', { class: 'help' }, 'للتحقق من الحسابات واستعادة كلمات المرور. يُرسل الاختبار فقط إلى العناوين المسجّلة في إعدادات الخادم.'), info, h('div', { class: 'row' }, to, lang, btn), msg);
   }
+  // R7.1 VPN plans sold manually over WhatsApp: add, edit, enable/disable, delete (never requested) or archive (requested), restore,
+  // display order, independent IQD and Toman prices with an exchange-rate SUGGESTION that never overwrites a saved price.
+  function vpnPlansCard() {
+    const list = h('div'), form = h('div'), msg = h('p', { role: 'status' }), wa = h('input', { type: 'tel', class: 'ltr', placeholder: '+9647701234567', 'aria-label': 'رقم واتساب', autocomplete: 'off' });
+    const waSave = h('button', { type: 'button' }, 'حفظ رقم واتساب'), waMsg = h('p', { role: 'status' });
+    const say = (el, ok, t) => { el.className = ok ? 'banner good' : 'banner bad'; el.textContent = t; };
+    waSave.onclick = async () => { waSave.disabled = true; const x = await api('vpn/settings', { whatsapp: wa.value.trim() }); waSave.disabled = false; say(waMsg, x.ok, x.ok ? (x.j.whatsapp ? 'تم حفظ الرقم: ' + x.j.whatsapp : 'تم حذف الرقم: الطلب عبر واتساب متوقف.') : errText(x.j)); if (x.ok) wa.value = x.j.whatsapp || ''; };
+    let rates = null;
+    async function suggest() {   // IQD -> Toman at the mid rate of the current exchange-rate sheet; a suggestion only
+      if (!rates) { const r = await fetch('/api/wallet/rates', { cache: 'no-store' }); rates = r.ok ? await r.json() : null; }
+      if (!rates || rates.status !== 'ok') return null;
+      const mid = k => (Number(rates.buy[k]) + Number(rates.sell[k])) / 2; return mid('IRT') / mid('IQD');
+    }
+    function edit(p) {
+      const f = k => h('input', { type: 'text', value: p ? (k.startsWith('name') ? p.name[k.slice(4).toLowerCase()] : (p.description[k.slice(11).toLowerCase()] || '')) : '', 'data-f': k });
+      const n = (k, v, min, max) => h('input', { type: 'number', min: String(min), max: String(max), step: '1', value: v ?? '', 'data-f': k, class: 'ltr' });
+      const F = { nameAr: f('nameAr'), nameFa: f('nameFa'), nameEn: f('nameEn'), descriptionAr: f('descriptionAr'), descriptionFa: f('descriptionFa'), descriptionEn: f('descriptionEn'),
+        dataGb: n('dataGb', p && p.dataGb, 1, 100000), months: n('months', p && p.months, 1, 36), priceIqd: n('priceIqd', p && p.priceIqd, 1, 1e9), priceToman: n('priceToman', p && p.priceToman, 1, 1e9), sortOrder: n('sortOrder', p ? p.sortOrder : 100, 0, 9999) };
+      const active = h('input', { type: 'checkbox' }); active.checked = p ? p.active : false;
+      const hint = h('p', { class: 'muted', role: 'status' }), sug = h('button', { type: 'button', class: 'ghost' }, 'اقتراح سعر التومان من سعر الصرف');
+      sug.onclick = async () => { const r = await suggest(), iqd = Number(F.priceIqd.value); if (!r || !(iqd > 0)) { hint.textContent = !r ? 'لا يوجد سعر صرف صالح حالياً.' : 'أدخل سعر الدينار أولاً.'; return; }
+        const t = Math.round(iqd * r / 1000) * 1000; hint.textContent = 'السعر المقترح: ' + fmtNum(t) + ' تومان (اقتراح فقط، لا يُحفظ إلا إذا أدخلته بنفسك).'; };
+      const save = h('button', { type: 'button' }, p ? 'حفظ التعديلات' : 'إضافة الباقة'), cancel = h('button', { type: 'button', class: 'ghost' }, 'إلغاء'), m = h('p', { role: 'status' });
+      save.onclick = async () => {
+        const b = { nameAr: F.nameAr.value, nameFa: F.nameFa.value, nameEn: F.nameEn.value, dataGb: Number(F.dataGb.value), months: Number(F.months.value), priceIqd: Number(F.priceIqd.value), priceToman: Number(F.priceToman.value),
+          descriptionAr: F.descriptionAr.value, descriptionFa: F.descriptionFa.value, descriptionEn: F.descriptionEn.value, sortOrder: Number(F.sortOrder.value), active: active.checked };
+        if (p) b.id = p.id; save.disabled = true; const x = await api('vpn/plans/save', b); save.disabled = false;
+        if (!x.ok) { say(m, false, errText(x.j) + (x.j.error && x.j.error.fields ? ' (' + Object.keys(x.j.error.fields).join(', ') + ')' : '')); return; }
+        form.replaceChildren(); say(msg, true, (p ? 'تم حفظ ' : 'تمت إضافة ') + x.j.plan.planNo); load();
+      };
+      cancel.onclick = () => form.replaceChildren();
+      const L = (t, el) => h('label', null, t, el);
+      form.replaceChildren(h('div', { class: 'card', 'data-vpn-plan-form': p ? p.planNo : 'new' }, h('h3', null, p ? 'تعديل ' + p.planNo : 'باقة جديدة'),
+        h('div', { class: 'grid' }, L('الاسم بالعربية', F.nameAr), L('الاسم بالفارسية', F.nameFa), L('الاسم بالإنجليزية', F.nameEn), L('الحجم (GB)', F.dataGb), L('المدة (أشهر)', F.months),
+          L('السعر بالدينار العراقي', F.priceIqd), L('السعر بالتومان', F.priceToman), L('ترتيب الظهور', F.sortOrder), L('متاحة للزبائن', active)),
+        h('div', { class: 'grid' }, L('الوصف بالعربية', F.descriptionAr), L('الوصف بالفارسية', F.descriptionFa), L('الوصف بالإنجليزية', F.descriptionEn)),
+        h('div', { class: 'row' }, save, sug, cancel), hint, m));
+    }
+    async function act(p, path, body, q) { if (q && !confirm(q)) return; const x = await api('vpn/plans/' + path, body); if (!x.ok) { say(msg, false, errText(x.j)); return; }
+      say(msg, true, x.j.deleted ? 'حُذفت الباقة ' + p.planNo + '.' : x.j.archived ? 'أُرشفت الباقة ' + p.planNo + ' لأنها مرتبطة بطلبات سابقة.' : x.j.restored ? 'أُعيدت الباقة ' + p.planNo + ' من الأرشيف (غير متاحة حتى تفعّلها).' : 'تم تحديث ' + p.planNo + '.'); load(); }
+    async function load() {
+      const x = await api('vpn/plans'); if (!x.ok) { list.replaceChildren(h('p', { class: 'err' }, errText(x.j))); return; }
+      if (document.activeElement !== wa) wa.value = x.j.whatsapp || '';
+      if (!x.j.plans.length) { list.replaceChildren(h('p', { class: 'muted' }, 'لا توجد باقات بعد. أضف أول باقة.')); return; }
+      list.replaceChildren(table([['الرقم', r => r.planNo], ['الاسم', r => r.name.ar], ['GB', r => fmtNum(r.dataGb)], ['الأشهر', r => r.months], ['دينار', r => fmtNum(r.priceIqd)], ['تومان', r => fmtNum(r.priceToman)],
+        ['الترتيب', r => r.sortOrder], ['الحالة', r => r.archived ? 'مؤرشفة' : r.active ? 'متاحة' : 'معطلة'], ['طلبات واتساب', r => r.inquiries],
+        ['إجراءات', r => h('div', { class: 'row' }, ...(r.archived ? [h('button', { type: 'button', class: 'ghost', onclick: () => act(r, 'restore', { id: r.id }) }, 'استعادة')] : [
+          h('button', { type: 'button', class: 'ghost', onclick: () => edit(r) }, 'تعديل'),
+          h('button', { type: 'button', class: 'ghost', onclick: () => act(r, 'status', { id: r.id, active: !r.active }) }, r.active ? 'تعطيل' : 'تفعيل'),
+          h('button', { type: 'button', class: 'ghost', onclick: () => act(r, 'delete', { id: r.id }, r.inquiries ? 'هذه الباقة مرتبطة بطلبات سابقة وستُؤرشف بدلاً من حذفها. متابعة؟' : 'حذف الباقة نهائياً؟') }, r.inquiries ? 'أرشفة' : 'حذف')]))]], x.j.plans));
+    }
+    const add = h('button', { type: 'button' }, 'إضافة باقة'); add.onclick = () => edit(null);
+    load();
+    return h('section', { class: 'card', 'data-vpn-plans-card': '' }, h('h2', null, 'باقات VPN والطلب عبر واتساب'),
+      h('p', { class: 'help' }, 'يطلب الزبون الباقة عبر واتساب برسالة جاهزة. لا يُخصم أي مبلغ من المحفظة ولا يُنشأ اشتراك تلقائي؛ الدفع والتفعيل يدويان.'),
+      h('div', { class: 'row' }, h('label', null, 'رقم واتساب بالصيغة الدولية ', wa), waSave), waMsg, h('div', { class: 'row' }, add), form, list, msg);
+  }
   function profitCard() {
     const box = h('div');
     api('reports/profit').then(r => { if (!r.ok) { box.replaceChildren(h('p', { class: 'err' }, errText(r.j))); return; }
@@ -398,7 +445,7 @@
   const logoutBtn = () => { const b = h('button', { type: 'button', class: 'ghost' }, 'تسجيل الخروج'); b.onclick = async () => { await api('session/logout', {}); location.assign('/#/profile'); }; return b; };
   // Owner extras shown under the existing rates screens; staff get only the cards their permissions allow.
   const centralCards = () => [can('staff.manage') ? staffCard() : null, can('bookings.read') ? bookingsCard() : null, can('vpn.manage') ? vpnOrdersCard() : null, can('hotels.manage') ? hotelsCard() : null, can('telecom.manage') ? telecomCard() : null, can('taxi.manage') ? taxiCard() : null, can('reports.read') ? profitCard() : null, can('providers.read') ? providersCard() : null, can('reports.read') ? commissionCard() : null, can('reports.read') ? reportsCard() : null,
-    can('audit.read') ? auditCard() : null, can('notifications.read') ? notificationsCard() : null, can('system.read') ? systemCard() : null, ME && ME.role === 'super_admin' ? mailCard() : null, securityCard()].filter(Boolean);
+    can('audit.read') ? auditCard() : null, can('notifications.read') ? notificationsCard() : null, can('system.read') ? systemCard() : null, can('vpn.manage') ? vpnPlansCard() : null, ME && ME.role === 'super_admin' ? mailCard() : null, securityCard()].filter(Boolean);
   function staffView() {
     app.replaceChildren(...[h('div', { class: 'row' }, h('h1', null, 'لوحة الإدارة المركزية — Miri Iran'), h('div', null, h('span', { class: 'muted' }, (ME.displayName || ME.user) + ' · ' + (ROLE_AR[ME.role] || ME.role) + ' '), logoutBtn())),
       can('reports.read') ? operationsCard() : null, can('customers.read') ? customersCard() : null].concat(centralCards()).filter(Boolean));
@@ -457,6 +504,6 @@
     Object.values(inputs).forEach(i => { i.oninput = () => { clearTimeout(timer); timer = setTimeout(doPreview, 450); }; }); // attached after the fields exist
     doPreview();
   }
-  async function boot() { const me = await api('me'); if (me.ok && window.MI_UNIFIED_CANDIDATE) { ME = me.j; return ME.role === 'super_admin' ? mainView(ME.user) : staffView(); } if (me.ok) return mainView(me.j.user); if (me.status === 503) return loginView('الدخول غير مُعدّ على الخادم بعد. راجع إعدادات Render.'); loginView(''); }
+  async function boot() { try { const hz = await fetch('/api/health', { cache: 'no-store' }); if (hz.ok) window.__miriMail = (await hz.json()).mail; } catch (_) { /* ignore */ } const me = await api('me'); if (me.ok && window.MI_UNIFIED_CANDIDATE) { ME = me.j; return ME.role === 'super_admin' ? mainView(ME.user) : staffView(); } if (me.ok) return mainView(me.j.user); if (me.status === 503) return loginView('الدخول غير مُعدّ على الخادم بعد. راجع إعدادات Render.'); loginView(''); }
   boot();
 })();

@@ -13,6 +13,15 @@
       st: { new: 'New', contacting: 'Contacting', confirmed_offline: 'Confirmed', declined: 'Not available', cancelled: 'Cancelled' },
       k: { hotel_request_received: 'Hotel request {requestNo} received', hotel_request_status: 'Hotel request {requestNo}: {status}', vpn_delivered: 'VPN subscription {orderNo} is ready', vpn_failed: 'VPN order {orderNo} failed and was refunded', vpn_refunded: 'VPN order {orderNo} was refunded to your wallet', booking_resolved: 'Booking {bookingNo}: {status}' } }
   };
+  // R7.1 extra texts: country, price ceiling, rooms, photos, map, cancel, booking document
+  const X = {
+    ar: { country: 'الدولة', all: 'الكل', IR: 'إيران', IQ: 'العراق', maxPrice: 'أعلى سعر لليلة (دينار)', rooms: 'عدد الغرف', photos: 'صور الفندق', onMap: 'الموقع على الخريطة', cancel: 'إلغاء الطلب',
+      cancelQ: 'إلغاء هذا الطلب؟', cancelled: 'تم إلغاء الطلب', doc: 'مستند الحجز (PDF)', none: 'لا توجد فنادق مطابقة للبحث.', total: 'السعر التقديري', test: 'حجز تجريبي: لا يُخصم أي مبلغ.' },
+    fa: { country: 'کشور', all: 'همه', IR: 'ایران', IQ: 'عراق', maxPrice: 'حداکثر قیمت هر شب (دینار)', rooms: 'تعداد اتاق', photos: 'تصاویر هتل', onMap: 'موقعیت روی نقشه', cancel: 'لغو درخواست',
+      cancelQ: 'این درخواست لغو شود؟', cancelled: 'درخواست لغو شد', doc: 'سند رزرو (PDF)', none: 'هتلی مطابق جست‌وجو پیدا نشد.', total: 'قیمت تقریبی', test: 'رزرو آزمایشی: مبلغی کسر نمی‌شود.' },
+    en: { country: 'Country', all: 'All', IR: 'Iran', IQ: 'Iraq', maxPrice: 'Max price per night (IQD)', rooms: 'Rooms', photos: 'Hotel photos', onMap: 'Location on the map', cancel: 'Cancel request',
+      cancelQ: 'Cancel this request?', cancelled: 'Request cancelled', doc: 'Booking document (PDF)', none: 'No hotels match your search.', total: 'Estimated price', test: 'Test booking: nothing is charged.' }
+  };
   const cur = () => { const l = (window.UI && UI.S && UI.S.lang) || document.documentElement.lang || 'ar'; return T[l] ? l : 'ar'; };
   const L = () => T[cur()], nf = n => n == null ? '—' : new Intl.NumberFormat(cur()).format(n);
   const mk = (tag, text, cls, attrs) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; for (const [k, v] of Object.entries(attrs || {})) e.setAttribute(k, v); return e; };
@@ -21,7 +30,9 @@
 
   async function mount(root) {
     const head0 = root.querySelector('.svc-head');
-    const r = await Api.get('/api/hotels', { retries: 1 }); if (!r.ok || !r.data || !Array.isArray(r.data.hotels) || !r.data.hotels.length) return;
+    const r = await Api.get('/api/hotels', { retries: 1 });
+    if (!r.ok) { if (head0 && root.contains(head0) && window.MiriTestPhase && r.status !== 0 && r.status < 500) MiriTestPhase.notice(root, r); return; }   // R7.1
+    if (!r.data || !Array.isArray(r.data.hotels) || !r.data.hotels.length) { if (head0 && root.contains(head0) && window.MiriTestPhase && r.data && Array.isArray(r.data.hotels)) MiriTestPhase.notice(root, 'none'); return; }
     if (head0 && !root.contains(head0)) return;   // the page changed while loading
     const t = L(), lang = cur(), box = mk('section', null, 'card', { 'data-hotels': '' });
     box.append(mk('h2', t.title), mk('p', t.assisted, 'note'));
@@ -34,35 +45,67 @@
     const fCity = fsel([['', FL.all[LX]]].concat(cities.map(c => [c, (CITY[c] || [c, c, c])[LX]]))), fStars = fsel([['0', FL.all[LX]], ['3', '3+'], ['4', '4+'], ['5', '5']]), fQ = mk('input', null, null, { type: 'search', maxlength: '60' });
     fCity.setAttribute('data-hotel-filter-city', ''); fStars.setAttribute('data-hotel-filter-stars', ''); fQ.setAttribute('data-hotel-filter-q', '');
     const ff = (t, c) => { const d = mk('div', null, 'field'), l = mk('label', t); const id = 'hf-' + Math.random().toString(36).slice(2, 8); c.id = id; l.htmlFor = id; d.append(l, c); return d; };
-    const fbox = mk('div', null, 'fields', { 'data-hotel-filters': '' }); fbox.append(ff(FL.city[LX], fCity), ff(FL.stars[LX], fStars), ff(FL.q[LX], fQ)); box.append(fbox);
-    const applyFilters = () => { for (const el of box.querySelectorAll('[data-hotel]')) { const h = r.data.hotels.find(x => x.slug === el.getAttribute('data-hotel')); const q = fQ.value.trim().toLowerCase();
-      el.hidden = !!((fCity.value && h.city !== fCity.value) || h.stars < Number(fStars.value) || (q && !Object.values(h.name).some(n => String(n).toLowerCase().includes(q)))); } };
-    fCity.onchange = fStars.onchange = applyFilters; fQ.oninput = applyFilters;
+    const x = X[lang] || X.ar, countries = Array.from(new Set(r.data.hotels.map(h => h.country).filter(Boolean)));
+    const fCountry = fsel([['', x.all]].concat(countries.map(c => [c, x[c] || c]))), fMax = mk('input', null, null, { type: 'number', min: '0', step: '1000', inputmode: 'numeric', 'data-hotel-filter-max': '' });
+    fCountry.setAttribute('data-hotel-filter-country', '');
+    const fbox = mk('div', null, 'fields', { 'data-hotel-filters': '' }); fbox.append(ff(x.country, fCountry), ff(FL.city[LX], fCity), ff(FL.stars[LX], fStars), ff(x.maxPrice, fMax), ff(FL.q[LX], fQ)); box.append(fbox);
+    const noMatch = mk('p', x.none, 'muted', { 'data-hotel-none': '', role: 'status' }); noMatch.hidden = true; box.append(noMatch);
+    const applyFilters = () => { let shown = 0; const max = Number(fMax.value) || 0;
+      for (const el of box.querySelectorAll('[data-hotel]')) { const h = r.data.hotels.find(y => y.slug === el.getAttribute('data-hotel')); const q = fQ.value.trim().toLowerCase();
+        el.hidden = !!((fCountry.value && h.country !== fCountry.value) || (fCity.value && h.city !== fCity.value) || h.stars < Number(fStars.value) || (q && !Object.values(h.name).some(n => String(n || '').toLowerCase().includes(q)))
+          || (max && !h.rooms.some(rm => rm.priceIqd != null && rm.priceIqd <= max)));
+        if (!el.hidden) shown++; }
+      noMatch.hidden = shown > 0; };
+    fCountry.onchange = fCity.onchange = fStars.onchange = applyFilters; fQ.oninput = fMax.oninput = applyFilters;
     r.data.hotels.forEach(h => {
       const card = mk('div', null, 'note', { 'data-hotel': h.slug }); card.append(mk('strong', h.name[lang] || h.name.en), mk('p', '★'.repeat(h.stars) + ' · ' + (CITY[h.city] || [h.city, h.city, h.city])[LX] + (h.address ? ' · ' + h.address : ''), 'muted'));
-      const map = mk('a', FL.map[LX], 'ghost2 small', { href: 'https://www.openstreetmap.org/search?query=' + encodeURIComponent((h.name.en || '') + ' ' + (CITY[h.city] || ['', '', h.city])[2]), target: '_blank', rel: 'noopener noreferrer', 'data-hotel-map': h.slug }); card.append(map);
+      if (h.images && h.images.length) { const g = mk('div', null, 'hotel-photos', { 'data-hotel-photos': '', 'aria-label': x.photos, role: 'group' });
+        h.images.slice(0, 4).forEach((src, k) => g.append(mk('img', null, null, { src, alt: (h.name[lang] || h.name.en) + ' ' + (k + 1), loading: 'lazy', decoding: 'async', referrerpolicy: 'no-referrer' }))); card.append(g); }
+      const dsc = h.description && (h.description[lang] || h.description.en); if (dsc) card.append(mk('p', dsc, 'muted'));
+      const mapHref = h.location ? 'https://www.openstreetmap.org/?mlat=' + h.location.lat + '&mlon=' + h.location.lng + '#map=16/' + h.location.lat + '/' + h.location.lng
+        : 'https://www.openstreetmap.org/search?query=' + encodeURIComponent((h.name.en || '') + ' ' + (CITY[h.city] || ['', '', h.city])[2]);
+      const map = mk('a', h.location ? x.onMap : FL.map[LX], 'ghost2 small', { href: mapHref, target: '_blank', rel: 'noopener noreferrer', 'data-hotel-map': h.slug }); card.append(map);
       h.rooms.forEach(rm => {
         const msg = mk('p', '', 'muted', { role: 'status', 'aria-live': 'polite' });
         card.append(mk('p', (rm.name[lang] || rm.name.en) + ' · ' + t.guests + ': ' + nf(rm.capacity), null), mk('p', nf(rm.priceToman) + ' T · ' + nf(rm.priceIqd) + ' IQD ' + t.night, 'muted'));
         if (!Api.token.get()) { const a = mk('a', t.login, 'ghost2 linkbtn'); a.href = '#/profile'; card.append(a); return; }
         const uid = 'h-' + h.slug + '-' + rm.code, lab = (id, text, ctrl) => { ctrl.id = id; const d = mk('div', null, 'field'), l = mk('label', text); l.htmlFor = id; d.append(l, ctrl); return d; };
         const ci = mk('input', null, null, { type: 'date', 'aria-label': t.in, value: day(7), min: day(0) }), co = mk('input', null, null, { type: 'date', 'aria-label': t.out, value: day(9), min: day(1) });
+        const nr = mk('input', null, null, { type: 'number', min: '1', max: '5', value: '1', 'aria-label': x.rooms, inputmode: 'numeric', 'data-hotel-rooms': '' }); nr.oninput = () => { g.max = String(rm.capacity * Math.max(1, Number(nr.value) || 1)); };
         const g = mk('input', null, null, { type: 'number', min: '1', max: String(rm.capacity), value: '1', 'aria-label': t.guests, inputmode: 'numeric' }), note = mk('input', null, null, { type: 'text', maxlength: '500' });
         const b = mk('button', t.send, 'cta', { type: 'button', 'data-hotel-send': h.slug + ':' + rm.code }); let key = null;
         b.onclick = async () => {
           b.disabled = true; key = key || newKey();
-          const x = await Api.post('/api/hotels/requests', { hotelSlug: h.slug, roomCode: rm.code, checkIn: ci.value, checkOut: co.value, guests: Number(g.value), note: note.value || null }, { idempotencyKey: key, timeout: 20000 });
+          const x = await Api.post('/api/hotels/requests', { hotelSlug: h.slug, roomCode: rm.code, checkIn: ci.value, checkOut: co.value, guests: Number(g.value), rooms: Number(nr.value) || 1, note: note.value || null }, { idempotencyKey: key, timeout: 20000 });
           b.disabled = false; if (x.status === 0 || x.status >= 500) { msg.textContent = t.retry; return; }
           key = null; msg.textContent = x.ok ? t.sent + ': ' + x.data.requestNo : (x.error.message || x.error.code); if (x.ok) loadMine();
         };
-        const row = mk('div', null, 'fields'); row.append(lab(uid + '-in', t.in, ci), lab(uid + '-out', t.out, co), lab(uid + '-g', t.guests, g), lab(uid + '-note', t.note, note));
+        const row = mk('div', null, 'fields'); row.append(lab(uid + '-in', t.in, ci), lab(uid + '-out', t.out, co), lab(uid + '-r', x.rooms, nr), lab(uid + '-g', t.guests, g), lab(uid + '-note', t.note, note));
         card.append(row, b, msg);
       });
       box.append(card);
     });
     async function loadMine() {
       if (!Api.token.get()) return; const q = await Api.get('/api/hotels/requests', { retries: 1 }); if (!q.ok || !q.data.requests.length) { mine.replaceChildren(); return; }
-      mine.replaceChildren(mk('h3', t.mine), ...q.data.requests.map(x => mk('p', x.request_no + ' · ' + (x['name_' + lang] || x.name_en) + ' · ' + x.check_in + ' → ' + x.check_out + ' · ' + (t.st[x.status] || x.status), 'muted', { 'data-hotel-request': x.request_no })));
+      mine.replaceChildren(mk('h3', t.mine), ...q.data.requests.map(rq => {
+        const row = mk('div', null, 'note', { 'data-hotel-request': rq.request_no }), m = mk('p', '', 'muted', { role: 'status' });
+        row.append(mk('p', rq.request_no + ' · ' + (rq['name_' + lang] || rq.name_en) + ' · ' + rq.check_in + ' → ' + rq.check_out + ' · ' + (t.st[rq.status] || rq.status)));
+        if (rq.quoted_iqd != null || rq.quoted_toman != null) row.append(mk('p', x.total + ': ' + nf(rq.quoted_iqd == null ? null : Number(rq.quoted_iqd)) + ' IQD · ' + nf(rq.quoted_toman == null ? null : Number(rq.quoted_toman)) + ' T', 'muted'));
+        if (rq.status === 'confirmed_offline') for (const l of ['ar', 'fa', 'en']) {   // booking document in the three languages
+          const d = mk('button', x.doc + ' ' + ({ ar: 'ع', fa: 'ف', en: 'EN' })[l], 'ghost2 small', { type: 'button', 'data-hotel-doc': rq.request_no + ':' + l });
+          d.onclick = async () => { const res = await fetch('/api/hotels/requests/' + rq.request_no + '/voucher?lang=' + l, { headers: { Authorization: 'Bearer ' + Api.token.get() } });
+            if (!res.ok) { const j = await res.json().catch(() => ({})); m.textContent = (j.error && j.error.message) || '?'; return; }
+            const u = URL.createObjectURL(await res.blob()), a = document.createElement('a'); a.href = u; a.download = 'miri-hotel-' + rq.request_no + '-' + l + '.pdf'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000); };
+          row.append(d);
+        }
+        if (['new', 'contacting', 'confirmed_offline'].includes(rq.status)) {
+          const c = mk('button', x.cancel, 'ghost2 small', { type: 'button', 'data-hotel-cancel': rq.request_no });
+          c.onclick = async () => { if (!confirm(x.cancelQ)) return; c.disabled = true; const z = await Api.post('/api/hotels/requests/cancel', { requestNo: rq.request_no }); c.disabled = false;
+            m.textContent = z.ok ? x.cancelled : (z.error.message || z.error.code); if (z.ok) loadMine(); };
+          row.append(c);
+        }
+        row.append(m); return row;
+      }));
     }
     box.append(mine); loadMine();
     root.append(box);

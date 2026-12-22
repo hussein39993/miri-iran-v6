@@ -1,0 +1,17 @@
+TAP version 13
+# {"t":"2026-12-22T16:48:53.310Z","level":"info","msg":"Accounts ready (sandbox)","meta":{"schema":"sandbox_e2e_1fc147019c1a","rateLimiter":"memory"}}
+# Subtest: platform E2E: owner MFA + all admin cards + commission + roles + phone flight booking (simulator) + cancel/refund
+ok 1 - platform E2E: owner MFA + all admin cards + commission + roles + phone flight booking (simulator) + cancel/refund
+  ---
+  duration_ms: 10894.963709
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 11072.235575

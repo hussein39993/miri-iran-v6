@@ -96,6 +96,29 @@ test('option C (test stage): real-mail sign-up, verification, password reset; st
     assert.notEqual((await api('/api/admin/mail/status', undefined, A)).status, 200, 'mail tool is owner-only');
     assert.notEqual((await api('/api/admin/wallet/deposit', { customerNo: 'MI-X', amountToman: 1, currency: 'IRT', reason: 'nope' }, { ...A, 'Idempotency-Key': 'ac-dep-1' })).status, 200, 'agent cannot move money');
     for (const p of ['/api/bookings', '/api/telecom/orders', '/api/vpn/orders']) assert.equal((await api(p, {}, A)).status, 403, p);
+    // ---- R7.1 account lifecycle: duplicates, role routing, password change, sign-out, disable / re-enable ----
+    assert.equal(AG.body.role, 'admin', 'staff sign-in routes to the admin panel'); assert.equal(L.body.role, 'admin', 'owner sign-in routes to the admin panel'); assert.equal(li2.body.role, 'customer', 'customer stays in the customer area');
+    const n1 = mails.length, dup = await api('/api/auth/register', { fullName: 'Again', email: listed.toUpperCase(), password: 'Another-pass-123456', lang: 'ar' });
+    assert.equal(dup.status, 200, 'duplicate sign-up answers like a new one (no account discovery)');
+    assert.equal((await db.query('SELECT count(*)::int n FROM customers WHERE email_norm = $1', [listed])).rows[0].n, 1, 'no duplicate account');
+    out = await deliver(); assert.equal(out.length, 1); assert.equal(mails.length, n1 + 1); assert.ok(!/#\/verify\//.test(out[0].text), 'the owner of the address is told an account exists (no new activation link)');
+    const s2 = await api('/api/auth/unified-login', { identifier: listed, password: pw2 }), D2 = { Authorization: 'Bearer ' + s2.body.token };   // a second device
+    assert.equal((await api('/api/me/change-password', { currentPassword: 'wrong-password-1', newPassword: 'Third-pass-' + crypto.randomBytes(4).toString('hex') }, b2)).status, 403, 'current password required');
+    const pw3 = 'Third-pass-' + crypto.randomBytes(6).toString('hex');
+    assert.equal((await api('/api/me/change-password', { currentPassword: pw2, newPassword: pw3 }, b2)).status, 200);
+    assert.equal((await api('/api/me', undefined, b2)).status, 200, 'this device stays signed in');
+    assert.equal((await api('/api/me', undefined, D2)).status, 401, 'other devices are signed out after a password change');
+    assert.notEqual((await api('/api/auth/unified-login', { identifier: listed, password: pw2 })).status, 200, 'old password refused');
+    assert.equal((await api('/api/auth/logout', {}, b2)).status, 200); assert.equal((await api('/api/me', undefined, b2)).status, 401, 'signed out');
+    const s3 = await api('/api/auth/unified-login', { identifier: listed, password: pw3 }), D3 = { Authorization: 'Bearer ' + s3.body.token };
+    const cid = (await db.query('SELECT id FROM customers WHERE email_norm = $1', [listed])).rows[0].id;
+    assert.equal((await api('/api/admin/customers/status', { customerId: cid, status: 'suspended', reason: 'test' }, A)).status, 403, 'an agent cannot disable customers');
+    assert.equal((await api('/api/admin/customers/status', { customerId: cid, status: 'suspended', reason: 'test' }, O)).status, 200);
+    assert.equal((await api('/api/me', undefined, D3)).status, 401, 'disabling ends the customer sessions');
+    assert.notEqual((await api('/api/auth/unified-login', { identifier: listed, password: pw3 })).status, 200, 'disabled account cannot sign in');
+    assert.equal((await api('/api/admin/customers/status', { customerId: cid, status: 'active', reason: 'test' }, O)).status, 200);
+    assert.equal((await api('/api/auth/unified-login', { identifier: listed, password: pw3 })).status, 200, 're-enabled account signs in again');
+    assert.equal((await api('/api/auth/unified-login', { identifier: 'qa.ac.agent', password: agPass })).status, 401, 'staff always need the MFA code');
     // no secret or link in what the server wrote to the audit trail
     const aud = JSON.stringify((await db.query('SELECT meta FROM audit_logs')).rows); assert.ok(!aud.includes(KEY) && !aud.includes(rt) && !aud.includes(vt));
   } finally {
