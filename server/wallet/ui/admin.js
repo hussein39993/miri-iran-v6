@@ -181,17 +181,19 @@
     const type = h('select', { id: 'cm_type' }, h('option', { value: 'none' }, 'بدون عمولة'), h('option', { value: 'percent' }, 'نسبة مئوية'), h('option', { value: 'fixed' }, 'مبلغ ثابت (تومان)'));
     const val = h('input', { id: 'cm_value', type: 'number', min: '0', inputmode: 'decimal' }), refund = h('select', { id: 'cm_refund' }, h('option', { value: 'true' }, 'تُعاد عند الإلغاء'), h('option', { value: 'false' }, 'لا تُعاد عند الإلغاء'));
     const save = h('button', { type: 'button', 'data-commission-save': '' }, 'حفظ العمولة');
+    let touched = false; for (const el of [type, val, refund]) { el.addEventListener('input', () => { touched = true; }); el.addEventListener('change', () => { touched = true; }); }
     const show = p => cur.replaceChildren(h('p', null, 'العمولة الحالية: ' + (p.type === 'none' ? 'بدون' : p.type === 'percent' ? (p.bps / 100) + '%' : p.toman + ' تومان') + ' · ' + (p.refundable ? 'تُعاد عند الإلغاء' : 'لا تُعاد') + ' · المصدر: ' + (p.source === 'admin' ? 'لوحة الإدارة (' + (p.updatedBy || '') + ')' : 'إعدادات الخادم')));
     async function load() {
       const r = await api('settings/commission'); if (r.status === 401) return loginView('انتهت الجلسة.'); if (!r.ok) { cur.replaceChildren(h('p', { class: 'err' }, errText(r.j))); return; }
-      const p = r.j.policy; show(p); type.value = p.type; val.value = p.type === 'percent' ? String(p.bps / 100) : p.type === 'fixed' ? String(p.toman) : ''; refund.value = String(p.refundable !== false);
+      // R7.1: never overwrite what the owner is already typing (the card loads after the page; a slow answer used to reset the form)
+      const p = r.j.policy; show(p); if (!touched) { type.value = p.type; val.value = p.type === 'percent' ? String(p.bps / 100) : p.type === 'fixed' ? String(p.toman) : ''; refund.value = String(p.refundable !== false); }
       const hr = await api('settings/commission/history'); if (hr.ok) hist.replaceChildren(hr.j.history.length ? table([['التاريخ', x => fmtDate(x.changed_at)], ['بواسطة', x => x.changed_by], ['قبل', x => JSON.stringify(x.before)], ['بعد', x => JSON.stringify(x.after)]], hr.j.history) : h('p', { class: 'muted' }, 'لا تغييرات بعد.'));
     }
     save.onclick = async () => {
       const t = type.value, n = Number(val.value), body = { type: t, refundable: refund.value === 'true' };
       if (t === 'percent') body.bps = Math.round(n * 100); if (t === 'fixed') body.toman = Math.round(n);
       if (!confirm('تطبيق العمولة الجديدة على الحجوزات الجديدة فقط؟')) return;
-      const r = await api('settings/commission', body); msg.className = r.ok ? 'banner good' : 'banner bad'; msg.textContent = r.ok ? 'تم حفظ العمولة. تُطبّق على الحجوزات الجديدة.' : errText(r.j); if (r.ok) load();
+      const r = await api('settings/commission', body); msg.className = r.ok ? 'banner good' : 'banner bad'; msg.textContent = r.ok ? 'تم حفظ العمولة. تُطبّق على الحجوزات الجديدة.' : errText(r.j); if (r.ok) { touched = false; load(); }
     };
     load();
     return h('section', { class: 'card', 'data-commission-card': '' }, h('h2', null, 'العمولات (رسوم المنصة على الحجوزات)'), h('p', { class: 'help' }, 'تُضاف إلى سعر التذكرة وتُحفظ مع كل حجز. الحجوزات السابقة لا تتغير. عمولة المزوّد للوكالة تظهر في التقارير.'), msg, cur,
