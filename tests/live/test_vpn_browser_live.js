@@ -93,8 +93,8 @@ test('VPN plans over WhatsApp: owner management, customer page AR/FA/EN on phone
     await ap.locator('[data-vpn-plans-card] button', { hasText: 'إضافة باقة' }).click();
     const f = ap.locator('[data-vpn-plan-form="new"]');
     for (const [k, v] of [['nameAr', 'باقة الطلاب'], ['nameFa', 'بسته دانشجویی'], ['nameEn', 'Student plan'], ['dataGb', '50'], ['months', '2'], ['priceIqd', '12000'], ['priceToman', '700000'], ['sortOrder', '5']]) await f.locator(`[data-f="${k}"]`).fill(v);
-    await f.locator('button', { hasText: 'اقتراح سعر التومان' }).click(); await ap.waitForTimeout(300);
-    assert.ok(/سعر صرف|السعر المقترح/.test(await f.innerText()), 'suggestion answers (no valid rate sheet in this test, so it says so) and never overwrites');
+    await f.locator('button', { hasText: 'اقتراح سعر التومان' }).click();
+    await f.getByText(/سعر صرف|السعر المقترح/).waitFor({ timeout: 10000 });   // suggestion answers (no valid rate sheet in this test, so it says so) and never overwrites
     assert.equal(await f.locator('[data-f="priceToman"]').inputValue(), '700000');
     await f.locator('button', { hasText: 'إضافة الباقة' }).click(); await ap.waitForTimeout(800);
     assert.ok((await ap.locator('[data-vpn-plans-card]').innerText()).includes('باقة الطلاب'), 'new plan listed');
