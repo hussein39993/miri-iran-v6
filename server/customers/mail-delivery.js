@@ -7,8 +7,11 @@
 // The worker starts from the newest existing row (old sandbox mail is never sent). A row queued in the last seconds before a restart can be missed;
 // customers can ask again ("resend verification" / "forgot password"). Logs never contain the address, the link or the key.
 const PROVIDERS = {
-  brevo: { url: 'https://api.brevo.com/v3/smtp/email', headers: k => ({ 'api-key': k }), body: (f, m) => ({ sender: f.name ? { email: f.email, name: f.name } : { email: f.email }, to: [{ email: m.to_email }], subject: m.subject, textContent: m.body }) },
-  resend: { url: 'https://api.resend.com/emails', headers: k => ({ Authorization: 'Bearer ' + k }), body: (f, m) => ({ from: f.name ? f.name + ' <' + f.email + '>' : f.email, to: [m.to_email], subject: m.subject, text: m.body }) }
+  // R7.2: an optional attachment list [{ filename, content: Buffer }] (ticket PDFs sent on request; never stored in mail_outbox)
+  brevo: { url: 'https://api.brevo.com/v3/smtp/email', headers: k => ({ 'api-key': k }), body: (f, m) => ({ sender: f.name ? { email: f.email, name: f.name } : { email: f.email }, to: [{ email: m.to_email }], subject: m.subject, textContent: m.body,
+    ...(m.attachments ? { attachment: m.attachments.map(a => ({ name: a.filename, content: a.content.toString('base64') })) } : {}) }) },
+  resend: { url: 'https://api.resend.com/emails', headers: k => ({ Authorization: 'Bearer ' + k }), body: (f, m) => ({ from: f.name ? f.name + ' <' + f.email + '>' : f.email, to: [m.to_email], subject: m.subject, text: m.body,
+    ...(m.attachments ? { attachments: m.attachments.map(a => ({ filename: a.filename, content: a.content.toString('base64') })) } : {}) }) }
 };
 function parseFrom(s) {
   const t = String(s || '').trim(), m = /^(.{1,80}?)\s*<([^<>\s@]+@[^<>\s@]+\.[^<>\s@]{2,})>$/.exec(t);
@@ -38,6 +41,12 @@ async function sendMail({ env, fetchImpl = fetch, message: m, timeoutMs = 15000 
   } catch (e) { return { ok: false, error: e && e.name === 'AbortError' ? 'timeout' : 'network', permanent: false }; }
   finally { clearTimeout(t); }
 }
+// R7.1 recipient guard, shared with direct sends (R7.2 ticket e-mail)
+function recipientGuard(env) {
+  const listed = new Set(String([env.ACCOUNTS_TEST_EMAILS, env.MAIL_TEST_TO, env.ADMIN_ALERT_EMAIL].filter(Boolean).join(',')).split(',').map(x => x.normalize('NFKC').trim().toLowerCase()).filter(Boolean));
+  const restricted = env.ACCOUNTS_MODE === 'test' || /@resend\.dev>?$/i.test(String(env.MAIL_FROM || '').trim());
+  return to => !restricted || listed.has(String(to || '').normalize('NFKC').trim().toLowerCase());
+}
 function createMailDelivery({ db, env, fetchImpl = fetch, logger = {}, intervalMs = 5000, batch = 20 }) {
   const mode = String(env.MAIL_DELIVERY || 'off'); if (mode === 'off') return null;
   { const bad = mailProblems(env); if (bad.length) throw new Error('mail delivery misconfigured: ' + bad.join('; ')); }
@@ -63,4 +72,4 @@ function createMailDelivery({ db, env, fetchImpl = fetch, logger = {}, intervalM
   }
   return { start() { if (!timer) { timer = setInterval(tick, intervalMs); timer.unref && timer.unref(); tick(); } }, stop() { clearInterval(timer); timer = null; }, tick, stats, mode };
 }
-module.exports = { createMailDelivery, sendMail, mailProblems, parseFrom, PROVIDERS };
+module.exports = { createMailDelivery, sendMail, mailProblems, parseFrom, recipientGuard, PROVIDERS };

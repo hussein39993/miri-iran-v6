@@ -11,7 +11,7 @@ const adminReads = new Set([
   '/api/admin/wallets','/api/admin/wallet','/api/admin/wallet/transactions',
   '/api/admin/wallet/integrity','/api/admin/rates','/api/admin/history'
 ]);
-const publicReads = new Set(['/api/health','/api/health/wallet','/api/vpn/plans','/api/contact','/api/config','/api/airports','/api/wallet/rates','/api/vpn/packages','/api/recharge/catalog']);
+const publicReads = new Set(['/api/health','/api/health/wallet','/api/vpn/plans','/api/contact','/api/config','/api/airports','/api/wallet/rates','/api/vpn/packages','/api/recharge/catalog','/api/tickets/verify']);   // R7.2 ticket QR check: status only, no passenger data
 // R7.0 option B (owner approval 2026-12-22): OWNER_ADMIN_WRITES=yes opens EVERY /api/admin/* route (read and write) to the OWNER session only.
 // Only the owner can sign in on this runtime (customers/handler.js), so staff, agents and customers still cannot act; every customer-facing
 // and commercial route (sign-up, bookings, top-up, taxi, VPN purchase, payments) stays denied.
@@ -24,7 +24,7 @@ const ACCOUNT_POSTS = new Set(['/api/auth/register','/api/auth/verify-email','/a
 const ACCOUNT_GETS = new Set(['/api/me','/api/me/notifications','/api/wallet/me','/api/wallet/me/transactions','/api/wallet/me/reservations']);
 const ACCOUNTS_MODES = ['owner','test','open'];
 // R7.1: customer routes of the simulated services (no real supplier, sandbox money). VPN orders, deposit requests and self-deposits are NOT here.
-const TEST_COMMERCE_RE = /^\/api\/(bookings(\/(search|quote|BK-[A-Z2-9]{8}(\/(cancel|ticket))?))?|hotels|hotels\/requests(\/cancel|\/HR-[A-Z0-9]{8}\/voucher)?|telecom\/(products|orders)|taxi\/(quote|requests(\/cancel)?))$/;
+const TEST_COMMERCE_RE = /^\/api\/(bookings(\/(search|quote|reprice|saved-passengers(\/[0-9a-f-]{36}(\/delete)?)?|BK-[A-Z2-9]{8}(\/(cancel|ticket|ticket\/email))?))?|hotels|hotels\/requests(\/cancel|\/HR-[A-Z0-9]{8}\/voucher)?|telecom\/(products|orders)|taxi\/(quote|requests(\/cancel)?))$/;
 function ownerReleaseAccess(method, pathname, opts = {}) {
   if (method === 'POST' && pathname === '/api/auth/unified-login') return 'login';
   if (method === 'POST' && pathname === '/api/vpn/inquiries') return 'public';   // R7.1: WhatsApp order press (no money, rate-limited)

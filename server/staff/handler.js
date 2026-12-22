@@ -81,10 +81,12 @@ function createStaffHandler({ staff, accounts, adminAuth, env = process.env, pro
     }
     // R7.0 profit report (reports.read): revenue we keep = platform fees on issued bookings - fees refunded + supplier commission; per month.
     if (p === '/api/admin/bookings/ticket') {   // R7.0 staff print the e-ticket (bookings.read)
-      need(req, 'GET'); await staff.authorize(req, 'bookings.read'); const svc = bookingService(); if (!svc) throw new AppError(503, 'BOOKINGS_UNAVAILABLE', 'Bookings are not enabled.');
+      need(req, 'GET'); const w = await staff.authorize(req, 'bookings.read'); const svc = bookingService(); if (!svc) throw new AppError(503, 'BOOKINGS_UNAVAILABLE', 'Bookings are not enabled.');
       const no = u.searchParams.get('bookingNo') || '', row = (await d.query('SELECT customer_id FROM flight_bookings WHERE booking_no = $1', [no])).rows[0]; if (!row) throw new AppError(404, 'NOT_FOUND', 'Booking not found.');
       const b = await svc.get(row.customer_id, no); res.setHeader('Cache-Control', 'no-store');
-      return require('../booking/handler').sendTicket(res, b, u.searchParams.get('lang'), u.searchParams.get('price') !== '0');
+      const envx = env;   // R7.2 one passenger or all, QR check, and every staff print is audited
+      return require('../booking/handler').sendTicket(res, b, u.searchParams.get('lang'), u.searchParams.get('price') !== '0', { pax: u.searchParams.get('pax'), inline: u.searchParams.get('inline') === '1', key: envx.BOOKING_PII_KEY || null, env: envx,
+        audit: meta => d.tx(c => writeAudit(c, { actorType: 'admin', actorId: w.actorId, action: 'ticket_printed_by_staff', entityType: 'flight_booking', entityId: b.bookingNo, ipHash: staff.ipHash(ctx.ip), meta })) });
     }
     if (p === '/api/admin/reports/profit') {
       need(req, 'GET'); await staff.authorize(req, 'reports.read'); const out = { currency: 'IRT', months: [] };

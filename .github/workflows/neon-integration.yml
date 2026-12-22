@@ -112,6 +112,11 @@ jobs:
           run i18n-sweep    'SWEEP_QA_DATABASE_URL="$TARGET_URL" node --test tests/live/test_i18n_sweep_browser_live.js'
           run test-commerce 'COMMERCE_QA_DATABASE_URL="$TARGET_URL" node --test tests/live/test_test_commerce_live.js'
           run security      'SECURITY_QA_DATABASE_URL="$TARGET_URL" node --test tests/live/test_security_live.js'
+          # R7.2: SYNTHETIC passports are generated here (never committed); the fake-camera video needs ffmpeg (skipped if missing)
+          export PASSPORT_FIXTURES="$RUNNER_TEMP/passports"
+          (python3 -c 'import PIL' 2>/dev/null || pip install --quiet pillow) && python3 tests/fixtures/passports/generate.py "$PASSPORT_FIXTURES" >/dev/null
+          if command -v ffmpeg >/dev/null; then ffmpeg -loglevel error -y -loop 1 -i "$PASSPORT_FIXTURES/tr-standard.jpg" -vf "scale=1280:900,format=yuv420p" -t 2 -r 10 "$PASSPORT_FIXTURES/camera.y4m" || true; fi
+          run r72-browser   'R72_QA_DATABASE_URL="$TARGET_URL" node --test tests/live/test_r72_browser_live.js'
           echo "---- summary ----"; cat "$RUNNER_TEMP/summary.txt"
           exit $fail
 

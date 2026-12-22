@@ -102,12 +102,15 @@ function validatePassengers(list, ctx) {
     if (ctx.needsPassport || p.passportInfo) {
       const pp = p.passportInfo; if (!pp) bad(i, 'passportInfo', 'required');
       if (!/^[A-Z]{2}$/.test(pp.countryCode || '')) bad(i, 'passportInfo.countryCode', 'ISO alpha-2');
-      if (!parseDate(pp.issueDate) || !parseDate(pp.expireDate) || pp.issueDate > nowDay) bad(i, 'passportInfo.dates', 'invalid issue/expire date');
-      if (pp.issueDate >= pp.expireDate) bad(i, 'passportInfo.dates', 'issue after expiry');
+      // R7.2: issueDate is optional (the Miri owner removed it from the form); it is required only when ctx.requireIssueDate is set,
+      // and checked whenever it is present. It is never defaulted or invented.
+      if (!parseDate(pp.expireDate)) bad(i, 'passportInfo.dates', 'invalid expire date');
+      if (pp.issueDate === undefined || pp.issueDate === null || pp.issueDate === '') { if (ctx.requireIssueDate) bad(i, 'passportInfo.issueDate', 'required'); }
+      else { if (!parseDate(pp.issueDate) || pp.issueDate > nowDay) bad(i, 'passportInfo.dates', 'invalid issue date'); if (pp.issueDate >= pp.expireDate) bad(i, 'passportInfo.dates', 'issue after expiry'); }
       if (pp.expireDate < addMonths(ctx.lastDeparture, PASSPORT_MIN_MONTHS)) bad(i, 'passportInfo.expireDate', `must be valid ${PASSPORT_MIN_MONTHS} months beyond last departure`);
       const num = pp.number; if (typeof num !== 'string' || !/^[A-Z0-9]{5,20}$/.test(num)) bad(i, 'passportInfo.number', 'alphanumeric 5-20');
       if (p.nationalityCode === 'IR' && pp.countryCode === 'IR' && num.length !== 9) bad(i, 'passportInfo.number', 'Iranian passport number must be 9 characters');
-      o.passportInfo = { countryCode: pp.countryCode, issueDate: pp.issueDate, expireDate: pp.expireDate, number: num };
+      o.passportInfo = { countryCode: pp.countryCode, expireDate: pp.expireDate, number: num }; if (pp.issueDate) o.passportInfo.issueDate = pp.issueDate;
       const key = pp.countryCode + num; if (seen.has(key)) bad(i, 'passportInfo.number', 'duplicate'); seen.add(key);
     }
     body.push(o);

@@ -32,7 +32,7 @@ function createFlightProvider(cfg, deps = {}) {
   const env = deps.env || process.env;
   if (cfg.mode === 'snapptrip_sandbox' && !deps.snappFlight && isSimulator(env)) {
     if (env.WALLET_ENV !== 'sandbox') throw Error('SNAPPTRIP_TRANSPORT=simulator needs WALLET_ENV=sandbox');
-    const { createSnappSim, SIM_ENV } = require('./snapptrip-sim'), sim = createSnappSim({ variety: env.SNAPPTRIP_SIM_VARIETY === 'yes' });   // R7.1: richer fictional offers
+    const { createSnappSim, SIM_ENV } = require('./snapptrip-sim'), sim = createSnappSim({ variety: env.SNAPPTRIP_SIM_VARIETY === 'yes', script: /^[0-9]$/.test(String(env.SNAPPTRIP_SIM_SEATS || '')) ? { seats: Number(env.SNAPPTRIP_SIM_SEATS) } : undefined });   // R7.2 SIM_SEATS: tests run out of seats   // R7.1: richer fictional offers
     return new SnappTripFlightProvider({ env: SIM_ENV, send: sim.send, now: deps.now, simulated: true });
   }
   if (cfg.mode === 'snapptrip_sandbox') return deps.snappFlight || new SnappTripFlightProvider({ env, send: deps.send, now: deps.now });

@@ -32,6 +32,19 @@ const price = v => v === null || v === undefined || (Number.isSafeInteger(v) && 
 const bad = (msg, field) => new AppError(400, 'VALIDATION', msg, { [field]: 'invalid' });
 const isoDate = s => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s + 'T00:00:00Z')) && new Date(s + 'T00:00:00Z').toISOString().slice(0, 10) === s;
 
+// R7.2 room occupancy: [{ adults 1-6, childAges [0-17] up to 4 }], 1 to 5 rooms. A child under 2 sleeps in a cot and takes no bed,
+// every other guest takes one of the room's places (capacity). Nothing here is a real availability check: the hotels are test data.
+function occupancyOf(o) {
+  if (!Array.isArray(o) || o.length < 1 || o.length > 5) throw bad('Rooms 1-5.', 'occupancy');
+  return o.map((r, i) => {
+    if (!r || typeof r !== 'object' || Array.isArray(r) || Object.keys(r).some(k => !['adults', 'childAges'].includes(k))) throw bad('Invalid room ' + (i + 1) + '.', 'occupancy[' + i + ']');
+    if (!Number.isInteger(r.adults) || r.adults < 1 || r.adults > 6) throw bad('Adults per room 1-6.', 'occupancy[' + i + '].adults');
+    const ages = r.childAges === undefined ? [] : r.childAges;
+    if (!Array.isArray(ages) || ages.length > 4 || ages.some(a => !Number.isInteger(a) || a < 0 || a > 17)) throw bad('Up to 4 children per room, each aged 0-17.', 'occupancy[' + i + '].childAges');
+    return { adults: r.adults, childAges: ages.slice() };
+  });
+}
+const bedsOf = r => r.adults + r.childAges.filter(a => a >= 2).length;
 function createHotelService({ db, now = () => new Date() }) {
   const audit = (c, actorType, actorId, action, entityId, meta, ctx = {}) => writeAudit(c, { actorType, actorId, action, entityType: 'hotel', entityId, ipHash: ctx.ipHash || null, meta }, now);
   async function catalogue() {   // public: active hotels with their active rooms only
@@ -87,6 +100,9 @@ function createHotelService({ db, now = () => new Date() }) {
     if (!isoDate(b.checkIn) || !isoDate(b.checkOut)) throw bad('Dates must be YYYY-MM-DD.', 'dates');
     const ci = Date.parse(b.checkIn + 'T00:00:00Z'), co = Date.parse(b.checkOut + 'T00:00:00Z'), today = Date.parse(now().toISOString().slice(0, 10) + 'T00:00:00Z'), nights = Math.round((co - ci) / 86400000);
     if (ci < today || nights < 1 || nights > 60 || ci > today + 400 * 86400000) throw bad('Check-in from today, 1-60 nights, within 400 days.', 'dates');
+    // R7.2 occupancy: who sleeps in each room (adults + the age of every child). When it is sent, rooms and guests come from it.
+    const occ = b.occupancy === undefined || b.occupancy === null ? null : occupancyOf(b.occupancy);
+    if (occ) { b.guests = occ.reduce((a, r) => a + r.adults + r.childAges.length, 0); b.rooms = occ.length; }
     if (!Number.isInteger(b.guests) || b.guests < 1 || b.guests > 10) throw bad('Guests 1-10.', 'guests');
     const rooms = b.rooms === undefined ? 1 : b.rooms; if (!Number.isInteger(rooms) || rooms < 1 || rooms > 5) throw bad('Rooms 1-5.', 'rooms');
     if (b.note != null && !txt(b.note, 0, 500)) throw bad('Note too long.', 'note');
@@ -96,23 +112,24 @@ function createHotelService({ db, now = () => new Date() }) {
       const room = (await c.query('SELECT r.id, r.hotel_id, r.capacity, r.price_iqd, r.price_toman, h.slug FROM hotel_rooms r JOIN hotels h ON h.id = r.hotel_id WHERE h.slug = $1 AND r.code = $2 AND h.active AND r.active', [b.hotelSlug, b.roomCode])).rows[0];
       if (!room) throw new AppError(404, 'NOT_FOUND', 'This hotel room is not available.');
       if (b.guests > room.capacity * rooms) throw bad('Too many guests for this room.', 'guests');
+      if (occ) occ.forEach((r, i) => { if (bedsOf(r) > room.capacity) throw bad('Room ' + (i + 1) + ' has more guests than the room holds (' + room.capacity + ').', 'occupancy[' + i + ']'); });
       const no = reqNo(), q = (p) => p == null ? null : Number(p) * nights * rooms;
-      const ins = await c.query(`INSERT INTO hotel_requests (request_no, customer_id, hotel_id, room_id, check_in, check_out, guests, nights, quoted_iqd, quoted_toman, customer_note, idempotency_key, rooms)
-        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) ON CONFLICT (customer_id, idempotency_key) DO NOTHING RETURNING request_no, status`,
-        [no, customerId, room.hotel_id, room.id, b.checkIn, b.checkOut, b.guests, nights, q(room.price_iqd), q(room.price_toman), b.note ? b.note.trim() : null, idemKey, rooms]);
+      const ins = await c.query(`INSERT INTO hotel_requests (request_no, customer_id, hotel_id, room_id, check_in, check_out, guests, nights, quoted_iqd, quoted_toman, customer_note, idempotency_key, rooms${occ ? ', occupancy' : ''})
+        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13${occ ? ', $14' : ''}) ON CONFLICT (customer_id, idempotency_key) DO NOTHING RETURNING request_no, status`,
+        [no, customerId, room.hotel_id, room.id, b.checkIn, b.checkOut, b.guests, nights, q(room.price_iqd), q(room.price_toman), b.note ? b.note.trim() : null, idemKey, rooms].concat(occ ? [JSON.stringify(occ)] : []));
       if (!ins.rowCount) { const w = (await c.query('SELECT request_no, status FROM hotel_requests WHERE customer_id = $1 AND idempotency_key = $2', [customerId, idemKey])).rows[0]; return { requestNo: w.request_no, status: w.status, idempotentReplay: true }; }
       await notify(c, customerId, 'hotel_request_received', { requestNo: no, hotel: room.slug });
-      await audit(c, 'customer', customerId, 'hotel_request_created', no, { hotel: room.slug, nights, guests: b.guests, rooms }, ctx);
-      return { requestNo: no, status: 'new', nights, rooms, quotedIqd: q(room.price_iqd), quotedToman: q(room.price_toman), payment: false, idempotentReplay: false };
+      await audit(c, 'customer', customerId, 'hotel_request_created', no, { hotel: room.slug, nights, guests: b.guests, rooms, children: occ ? occ.reduce((a, r) => a + r.childAges.length, 0) : null }, ctx);
+      return { requestNo: no, status: 'new', nights, rooms, guests: b.guests, occupancy: occ, quotedIqd: q(room.price_iqd), quotedToman: q(room.price_toman), payment: false, idempotentReplay: false };
     });
   }
   async function myRequests(customerId) {
-    return (await db.query(`SELECT q.request_no, q.status, q.check_in::text, q.check_out::text, q.guests, q.rooms, q.nights, q.quoted_iqd::text, q.quoted_toman::text, q.created_at, h.slug AS hotel, h.name_ar, h.name_fa, h.name_en, r.code AS room
+    return (await db.query(`SELECT q.request_no, q.status, q.check_in::text, q.check_out::text, q.guests, q.rooms, q.occupancy, q.nights, q.quoted_iqd::text, q.quoted_toman::text, q.created_at, h.slug AS hotel, h.name_ar, h.name_fa, h.name_en, r.code AS room
       FROM hotel_requests q JOIN hotels h ON h.id = q.hotel_id JOIN hotel_rooms r ON r.id = q.room_id WHERE q.customer_id = $1 ORDER BY q.created_at DESC LIMIT 50`, [customerId])).rows;
   }
   async function adminRequests({ status } = {}) {
     const args = [], where = status && STATUS_FLOW[status] ? (args.push(status), 'WHERE q.status = $1') : '';
-    return (await db.query(`SELECT q.request_no, q.status, q.check_in::text, q.check_out::text, q.guests, q.rooms, q.nights, q.quoted_iqd::text, q.quoted_toman::text, q.customer_note, q.staff_note, q.handled_by, q.created_at, q.updated_at,
+    return (await db.query(`SELECT q.request_no, q.status, q.check_in::text, q.check_out::text, q.guests, q.rooms, q.occupancy, q.nights, q.quoted_iqd::text, q.quoted_toman::text, q.customer_note, q.staff_note, q.handled_by, q.created_at, q.updated_at,
       h.slug AS hotel, h.name_ar, r.code AS room, c.customer_no FROM hotel_requests q JOIN hotels h ON h.id = q.hotel_id JOIN hotel_rooms r ON r.id = q.room_id JOIN customers c ON c.id = q.customer_id ${where} ORDER BY q.created_at DESC LIMIT 200`, args)).rows;
   }
   async function setStatus(actor, b, ctx) {
@@ -156,4 +173,4 @@ function createHotelService({ db, now = () => new Date() }) {
   }
   return { catalogue, adminList, upsertHotel, upsertRoom, createRequest, myRequests, adminRequests, setStatus, cancelMine, voucherData, CITIES, STATUS_FLOW };
 }
-module.exports = { createHotelService };
+module.exports = { createHotelService, occupancyOf, bedsOf };

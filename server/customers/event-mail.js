@@ -19,6 +19,16 @@ const T = {
   booking_cancelled: { ar: ['إلغاء الحجز {no}', 'مرحباً،\nتم إلغاء الحجز رقم {no}.\nالمبلغ المسترد إلى محفظتك: {amount} تومان.'],
     fa: ['لغو رزرو {no}', 'سلام،\nرزرو شماره {no} لغو شد.\nمبلغ بازگشتی به کیف پول: {amount} تومان.'],
     en: ['Booking {no} cancelled', 'Hello,\nBooking {no} was cancelled.\nRefunded to your wallet: {amount} Toman.'] },
+  // R7.2 flight-change notices: sent when the provider reports such an event (booking_events kind schedule_changed / flight_delayed /
+  // airline_cancelled). Snapp Trip has no callbacks today, so these are ready but only fire once a provider event is recorded.
+  schedule_changed: { ar: ['تغيير في موعد رحلتك {no}', 'مرحباً،\nأبلغتنا شركة الطيران بتغيير في رحلة الحجز {no}.\nالموعد الجديد: {when}\nراجع «حجوزاتي» للتفاصيل.'],
+    fa: ['تغییر زمان پرواز {no}', 'سلام،\nایرلاین تغییری در پرواز رزرو {no} اعلام کرد.\nزمان جدید: {when}\nجزئیات در «سفرهای من».'],
+    en: ['Schedule change for booking {no}', 'Hello,\nThe airline reported a change to the flight in booking {no}.\nNew time: {when}\nSee "My bookings" for details.'] },
+  flight_delayed: { ar: ['تأخير رحلتك {no}', 'مرحباً،\nرحلة الحجز {no} متأخرة.\nالموعد المتوقع: {when}'], fa: ['تأخیر پرواز {no}', 'سلام،\nپرواز رزرو {no} تأخیر دارد.\nزمان تقریبی: {when}'],
+    en: ['Flight delayed: booking {no}', 'Hello,\nThe flight in booking {no} is delayed.\nExpected time: {when}'] },
+  airline_cancelled: { ar: ['ألغت شركة الطيران رحلتك {no}', 'مرحباً،\nأبلغتنا شركة الطيران بإلغاء رحلة الحجز {no}. سنتواصل معك بشأن البدائل أو الاسترداد.'],
+    fa: ['لغو پرواز {no} توسط ایرلاین', 'سلام،\nایرلاین پرواز رزرو {no} را لغو کرد. درباره جایگزین یا استرداد با شما تماس می‌گیریم.'],
+    en: ['The airline cancelled booking {no}', 'Hello,\nThe airline cancelled the flight in booking {no}. We will contact you about alternatives or a refund.'] },
   admin_alert: { en: ['Miri Iran admin: {what}', 'Hello,\n{what}\nReference: {no}\nOpen the admin panel to handle it.'] }
 };
 const TEST_LINE = { ar: '\n\n(بيئة تجريبية: لا توجد مبالغ أو حجوزات حقيقية.)', fa: '\n\n(محیط آزمایشی: مبلغ یا رزرو واقعی وجود ندارد.)', en: '\n\n(Test environment: no real money or bookings.)' };
@@ -32,6 +42,8 @@ const ALERT = { hotel_request: 'New hotel request', taxi_request: 'New taxi requ
 function createEventMail({ db, env = process.env, logger = {}, intervalMs = 15000, batch = 50 }) {
   const admin = String(env.ADMIN_ALERT_EMAIL || '').trim().toLowerCase(), test = env.WALLET_ENV !== 'production';
   let timer = null, busy = false; const stats = { mailed: 0, lastError: null };
+  let cipher = null; try { if (env.BOOKING_PII_KEY) cipher = require('../booking/crypto').createPiiCipher(env.BOOKING_PII_KEY); } catch (_) { cipher = null; }
+  const otherOf = r => { const n = r.notify; if (!n || n.to !== 'other' || !n.enc || !cipher) return null; try { const d = JSON.parse(cipher.decrypt(n.enc, r.bid + ':notify')); return d.email || null; } catch (_) { return null; } };
   async function start() { await db.query("INSERT INTO event_mail_log (source, ref) VALUES ('start', 'start') ON CONFLICT DO NOTHING"); }
   // one e-mail per (source, ref); outbox + log in one transaction
   async function queue(c, source, ref, to, lang, kind, vars) {
@@ -48,12 +60,18 @@ function createEventMail({ db, env = process.env, logger = {}, intervalMs = 1500
       const tx = (await db.query(`SELECT t.id::text, t.kind, t.amount::text, t.available_after::text, c.email, c.preferred_lang FROM wallet_transactions t JOIN wallets w ON w.id = t.wallet_id JOIN customers c ON c.id = w.customer_id
         WHERE t.created_at >= $1 AND t.kind IN ('deposit', 'pending_confirm', 'refund') AND NOT EXISTS (SELECT 1 FROM event_mail_log l WHERE l.source = 'wallet_tx' AND l.ref = t.id::text) ORDER BY t.created_at LIMIT $2`, [since.created_at, batch])).rows;
       for (const r of tx) await db.tx(c => queue(c, 'wallet_tx', r.id, r.email, r.preferred_lang, r.kind === 'refund' ? 'wallet_refund' : 'wallet_credited', { amount: fmt(r.amount), balance: fmt(r.available_after) }));
-      const ev = (await db.query(`SELECT e.id::text, e.kind, e.to_status, e.detail, b.booking_no, b.total_toman::text, c.email, c.preferred_lang FROM booking_events e JOIN flight_bookings b ON b.id = e.booking_id JOIN customers c ON c.id = b.customer_id
-        WHERE e.at >= $1 AND (e.kind IN ('ticketed', 'cancelled', 'partially_cancelled', 'needs_operator')) AND NOT EXISTS (SELECT 1 FROM event_mail_log l WHERE l.source = 'booking_event' AND l.ref = e.id::text) ORDER BY e.id LIMIT $2`, [since.created_at, batch])).rows;
-      for (const r of ev) await db.tx(c => r.kind === 'needs_operator'
-        ? queue(c, 'booking_event', r.id, admin, 'en', 'admin_alert', { what: ALERT.needs_operator, no: r.booking_no })
-        : queue(c, 'booking_event', r.id, r.email, r.preferred_lang, r.kind === 'ticketed' ? 'booking_ticketed' : 'booking_cancelled',
-          { no: r.booking_no, amount: fmt(r.kind === 'ticketed' ? r.total_toman : (r.detail && r.detail.refundToman) || 0) }));
+      const ev = (await db.query(`SELECT e.id::text, e.kind, e.to_status, e.detail, b.id::text AS bid, b.booking_no, b.total_toman::text, b.price_snapshot->'notify' AS notify, c.email, c.preferred_lang FROM booking_events e JOIN flight_bookings b ON b.id = e.booking_id JOIN customers c ON c.id = b.customer_id
+        WHERE e.at >= $1 AND (e.kind IN ('ticketed', 'cancelled', 'partially_cancelled', 'needs_operator', 'schedule_changed', 'flight_delayed', 'airline_cancelled')) AND NOT EXISTS (SELECT 1 FROM event_mail_log l WHERE l.source = 'booking_event' AND l.ref = e.id::text) ORDER BY e.id LIMIT $2`, [since.created_at, batch])).rows;
+      const CHANGE = new Set(['schedule_changed', 'flight_delayed', 'airline_cancelled']);
+      for (const r of ev) await db.tx(async c => {
+        if (r.kind === 'needs_operator') return queue(c, 'booking_event', r.id, admin, 'en', 'admin_alert', { what: ALERT.needs_operator, no: r.booking_no });
+        const kind = CHANGE.has(r.kind) ? r.kind : r.kind === 'ticketed' ? 'booking_ticketed' : 'booking_cancelled';
+        const vars = { no: r.booking_no, amount: fmt(r.kind === 'ticketed' ? r.total_toman : (r.detail && r.detail.refundToman) || 0), when: (r.detail && r.detail.newTime) || '—' };
+        const sent = await queue(c, 'booking_event', r.id, r.email, r.preferred_lang, kind, vars);
+        // R7.2 the person the customer chose to inform (encrypted in the booking); the delivery worker still sends only to allowed test addresses
+        const other = sent && otherOf(r); if (other) await queue(c, 'booking_event', r.id + ':other', other, r.preferred_lang, kind, vars);
+        return sent;
+      });
       if (admin) for (const [src, table, no] of [['hotel_request', 'hotel_requests', 'request_no'], ['taxi_request', 'taxi_requests', 'request_no']]) {
         const rows = (await db.query(`SELECT ${no} AS no FROM ${table} q WHERE q.created_at >= $1 AND NOT EXISTS (SELECT 1 FROM event_mail_log l WHERE l.source = $2 AND l.ref = q.${no}) ORDER BY q.created_at LIMIT $3`, [since.created_at, src, batch])).rows;
         for (const r of rows) await db.tx(c => queue(c, src, r.no, admin, 'en', 'admin_alert', { what: ALERT[src], no: r.no }));

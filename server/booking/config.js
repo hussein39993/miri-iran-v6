@@ -15,6 +15,7 @@ function loadBookingConfig(env = process.env) {
   return { enabled, mode, problems, configured: enabled && !problems.length, piiKey, feePolicy,
     refundablePlatformFee: String(env.BOOKING_PLATFORM_FEE_REFUNDABLE === undefined ? 'true' : env.BOOKING_PLATFORM_FEE_REFUNDABLE).toLowerCase() !== 'false',
     holdSeconds: int('BOOKING_HOLD_SECONDS', 900, 60, 3600), maxPassengers: int('BOOKING_MAX_PASSENGERS', 9, 1, 9), writesPerMin: int('BOOKING_WRITES_PER_MIN', 6, 1, 120), readsPerMin: int('BOOKING_READS_PER_MIN', 60, 1, 600),
+    requirePassportIssueDate: String(env.BOOKING_REQUIRE_PASSPORT_ISSUE_DATE || '').toLowerCase() === 'true',   // R7.2: off (issue date not collected)
     passportMinMonths: int('BOOKING_PASSPORT_MIN_MONTHS', 6, 0, 24), staleMs: int('BOOKING_STALE_SECONDS', 120, 10, 3600) * 1000 };
 }
 module.exports = { loadBookingConfig };

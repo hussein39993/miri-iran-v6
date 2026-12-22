@@ -1,0 +1,1 @@
+eng.traineddata (tessdata_best int, LSTM): Apache License 2.0, https://github.com/tesseract-ocr/tessdata_best — packaged by @tesseract.js-data/eng 1.0.0 (MIT).

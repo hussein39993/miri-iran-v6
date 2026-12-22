@@ -1,5 +1,41 @@
 # Changelog
 
+## R7.2 — passport reading, passengers, price details, hotel rooms, tickets (no real bookings, no real payments, public sign-up closed)
+- **One country list** (`r532-preview/public/data/countries.json`, built by `tools/build-countries.js`): ISO 3166-1, 249 countries + Kosovo,
+  alpha-2/alpha-3, names AR/FA/EN, ICAO MRZ codes (D, GBD…, RKS; XXA/XXB/XXC/UN… need a person). Server uses the same file (`server/geo/countries.js`).
+  Local flag SVGs (flag-icons, MIT), so flags look the same on Windows, Android and iOS.
+- **Searchable country picker** (`js/country-picker.js`) for nationality and passport issuing country: search in Arabic, Persian, English and
+  by code, most-used countries first, no duplicates, keyboard and touch. Issuing country is suggested from the nationality only while the
+  person has not chosen it and no passport reading set it; the two fields stay independent. The server checks both against the list.
+- **Passport issue date removed** (owner decision): not asked, not read, not required by our server or the Snapp Trip adapter; a provider
+  flag (`BOOKING_REQUIRE_PASSPORT_ISSUE_DATE=true`) brings the rule back if a real provider needs it. Old stored values are untouched; no default date.
+- **Passport scanner per passenger** (`js/passport-scanner.js`, `js/passport-ocr.js`, `js/mrz.js`): rear camera / webcam (asked only on the
+  button), upload (JPG/PNG/WebP; HEIC where the browser can open it; one-page PDF), MRZ text from a desktop reader or paste, retake, rotate,
+  crop, automatic orientation and small tilt correction, blur/glare/darkness guidance, ICAO 9303 TD3 check digits, printed-text cross-check,
+  review with confirmation, conflict choice when a value was already typed, manual entry always available. Runs on the device only
+  (Tesseract.js 5 + eng model self-hosted, loaded on demand); no image is uploaded, stored, logged or sent to any AI. `hardware` adapter
+  for USB/TWAIN/WIA readers is a placeholder, not connected.
+- **Passenger counter** before search (adults 1-9, children, infants ≤ adults, total ≤ 9) and **Modify search** on the results page.
+- **Add / remove a passenger after choosing a flight**: `POST /api/bookings/reprice` prices the same flight again for the new mix (no
+  booking, no money moves); the old price is void and a changed price must be confirmed; seats running out keeps the passenger data and
+  offers alternatives.
+- **Price details** computed by the server: count and price per passenger type, taxes, Miri commission, total in toman, IQD equivalent with
+  the rate used (only when a valid published rate exists), balance, amount due and shortfall. Rate frozen in the booking for tickets.
+  Per-passenger fare shares now follow the passenger type (simulator: child 75 %, infant 10 %).
+- **Saved travellers** (migration 0015 `saved_passengers`): explicit consent, AES-256-GCM encrypted, per account, no image, delete keeps
+  booking history; re-checked against every trip.
+- **Flight-change notices**: account holder or another person (stored encrypted); confirmation/cancellation e-mails also to that person
+  (test addresses only in the test stage); templates for schedule change / delay / airline cancellation ready for provider events.
+- **Hotels**: rooms with adults and each child's age (migration 0015 `hotel_requests.occupancy`), nights, capacity per room (a child under 2
+  takes no bed), live recompute after changes, server-side capacity check. Test data, not real availability.
+- **Tickets** (§11): AR/FA/EN × with/without price; a no-price copy has no amount in the text or the metadata; final price in toman and IQD
+  frozen at booking time; one page per passenger, one passenger alone or all in one file; logo, local times, outbound/return, baggage /
+  ticket numbers only as given by the provider; QR to a public status check without passenger data (`/api/tickets/verify`);
+  "DEMO — NOT VALID FOR TRAVEL"; preview, download, print A4, Web Share (WhatsApp where the device allows), e-mail to the account
+  (allowed test addresses only); every download / staff print / e-mail is audited.
+- Tests: new `tests/test_r72_units.js` (18) and `tests/live/test_r72_browser_live.js`; synthetic passports from
+  `tests/fixtures/passports/generate.py` (generated at test time, never committed).
+
 ## R7.1 — final pre-commercial readiness (no real bookings, no real payments, public sign-up closed)
 - **VPN plans over WhatsApp** (migration 0014): owner adds/edits/enables/disables/deletes (never requested) or archives (requested)/restores plans
   with a unique plan number, names AR/FA/EN, GB, months, IQD and Toman prices (independent; exchange-rate suggestion never overwrites),

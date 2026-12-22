@@ -17,6 +17,8 @@ function createSnappSim(o = {}) {
   const pad = n => String(n).padStart(2, '0');
   const at = (date, min) => { const d = new Date(Date.parse(date + 'T00:00:00+03:30') + min * 60000), x = new Date(d.getTime() + 210 * 60000);
     return x.toISOString().slice(0, 10) + 'T' + pad(x.getUTCHours()) + ':' + pad(x.getUTCMinutes()) + ':00+03:30'; };
+  const typeFare = (u, PT) => PT === 'CHD' ? Math.round(u * 0.75 / 1000) * 1000 : PT === 'INF' ? Math.round(u * 0.1 / 1000) * 1000 : u;
+  const seatsOf = i => Number.isInteger(st.script.seats) ? st.script.seats : 3 + i;   // tests set script.seats to run out of seats
   function unitFare(i, biz, intl) { return Math.round(((intl ? 140000000 : fareIrr) + i * (intl ? 9000000 : 3000000) - (i === 2 ? (intl ? 20000000 : 6000000) : 0)) * (biz ? 2.5 : 1) / 1000) * 1000; }
   function variety(q, i) {
     const biz = q.travelPreference && q.travelPreference.cabinType === 'BUSINESS', ods = q.originDestinationInformations;
@@ -25,13 +27,15 @@ function createSnappSim(o = {}) {
       const dep = 6 * 60 + 30 + i * 150, dur = intl ? 130 : 85, seg = (from, to, d0, k) => ({ departureAirportLocationCode: from, arrivalAirportLocationCode: to,
         departureDateTime: at(l.departureDate, d0), arrivalDateTime: at(l.departureDate, d0 + dur), flightNumber: air + (500 + i * 20 + n * 2 + k),
         marketingAirlineCode: air, operatingAirline: { code: air, flightNumber: String(500 + i * 20 + n * 2 + k) }, cabinClassCode: biz ? 'BUSINESS' : 'ECONOMY', resBookDesigCode: biz ? 'C' : 'Y',
-        journeyDurationPerMinute: dur, seatsRemaining: 3 + i, stopQuantity: 0, baggage: biz ? '40KG' : (intl ? '30KG' : '20KG') });
+        journeyDurationPerMinute: dur, seatsRemaining: seatsOf(i), stopQuantity: 0, baggage: biz ? '40KG' : (intl ? '30KG' : '20KG') });
       if (i !== 2) return { flightSegments: [seg(l.originLocationCode, l.destinationLocationCode, dep, 0)] };
       const hub = ['IKA', 'SYZ', 'MHD', 'IFN'].find(h => h !== l.originLocationCode && h !== l.destinationLocationCode);
       return { flightSegments: [seg(l.originLocationCode, hub, dep, 0), seg(hub, l.destinationLocationCode, dep + dur + 75, 1)] };
     });
-    const u = unitFare(i, biz, intl), pax = q.adult + q.child + q.infant, total = u * pax, com = commissionIrr * pax, tax = (intl ? 9000000 : 3000000) * pax;
-    const ptc = [['ADT', q.adult], ['CHD', q.child], ['INF', q.infant]].map(([t, n]) => ({ passengerTypeQuantity: { passengerType: t, quantity: n }, passengerFare: { currency: 'IRR', totalFare: n ? u * n : 0, baseFare: n ? (u - (intl ? 9000000 : 3000000)) * n : 0 } }));
+    // R7.2: fares per passenger type (child 75 %, infant 10 % of the adult fare; tax per seat, infants pay 10 % of it)
+    const u = unitFare(i, biz, intl), fu = PT => typeFare(u, PT), tu = intl ? 9000000 : 3000000, taxOf = PT => PT === 'INF' ? tu / 10 : tu;
+    const pax = q.adult + q.child + q.infant, total = fu('ADT') * q.adult + fu('CHD') * q.child + fu('INF') * q.infant, com = commissionIrr * pax, tax = taxOf('ADT') * (q.adult + q.child) + taxOf('INF') * q.infant;
+    const ptc = [['ADT', q.adult], ['CHD', q.child], ['INF', q.infant]].map(([t, n]) => ({ passengerTypeQuantity: { passengerType: t, quantity: n }, passengerFare: { currency: 'IRR', totalFare: n ? fu(t) * n : 0, baseFare: n ? (fu(t) - taxOf(t)) * n : 0 } }));
     return { fareSourceCode: 'FSC-' + Math.random().toString(36).slice(2) + '-u' + u + '-' + i, validatingAirlineCode: air, directionInd: ods.length > 1 ? 'Return' : 'OneWay', originDestinationOptions: legs,
       airItineraryPricingInfo: { itinTotalFare: { currency: 'IRR', totalFare: total, totalTax: tax, totalCommission: com, totalChargeable: total - com, baseFare: total - tax },
         ptcFareBreakdowns: ptc, cancellationPolicies: [{ origin: ods[0].originLocationCode, destination: ods[0].destinationLocationCode, description: 'Up to 72h before departure: 10%; after: 30%', adultPenaltyPercentage: 10 }] } };
@@ -54,7 +58,10 @@ function createSnappSim(o = {}) {
     const s = st.script;
     if (path === '/api/v1/search') {
       if (s.searchStatus === 'NO_RESULTS') return json(200, { success: true, searchId: 1, resultStatus: 'NO_RESULTS', pricedItineraries: [] });
-      return json(200, { success: true, searchId: ++st.seq, resultStatus: 'FOUND', pricedItineraries: (o.variety ? [0, 1, 2, 3] : [0, 1]).map(i => itinerary(body, i)) });
+      // an airline only sells what it has: offers with fewer free seats than adults + children (infants sit on a lap) are not returned
+      const its = (o.variety ? [0, 1, 2, 3] : [0, 1]).filter(i => !o.variety || seatsOf(i) >= body.adult + body.child).map(i => itinerary(body, i));
+      if (!its.length) return json(200, { success: true, searchId: ++st.seq, resultStatus: 'NO_RESULTS', pricedItineraries: [] });
+      return json(200, { success: true, searchId: ++st.seq, resultStatus: 'FOUND', pricedItineraries: its });
     }
     if (path === '/api/v1/book') {
       if (s.book === 'timeout') return new Promise(() => {});                     // never answers: the transport times out (unknown)
@@ -62,7 +69,7 @@ function createSnappSim(o = {}) {
       if (!body || !body.fareSourceCode || !Array.isArray(body.passengers) || !body.phoneNumber || !body.email) return json(400, { message: 'bad request' });
       const id = 'BK' + (++st.seq).toString().padStart(8, '0'), m = /-(\d)$/.exec(body.fareSourceCode), i = m ? +m[1] : 0, pax = body.passengers.length;
       const uf = /-u(\d+)-\d$/.exec(body.fareSourceCode), unit = uf ? Number(uf[1]) : fareIrr + i * 3000000;
-      const payable = (unit - commissionIrr) * pax + s.bookPriceDeltaIrr;
+      const T3 = { ADULT: 'ADT', CHILD: 'CHD', INFANT: 'INF' }, payable = (uf ? body.passengers.reduce((a, p) => a + typeFare(unit, T3[p.passengerType] || 'ADT'), 0) : unit * pax) - commissionIrr * pax + s.bookPriceDeltaIrr;
       st.books.set(id, { id, tracking: 'TRK' + st.seq, status: 'BOOK_SUCCEED', pax, passengers: body.passengers, issueCalls: 0, unit });
       return json(200, { bookId: id, trackingCode: 'TRK' + st.seq, paymentCurrency: 'IRR', paymentAmount: payable });
     }

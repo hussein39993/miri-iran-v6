@@ -1,0 +1,22 @@
+iq-standard            OK  cp5 4/4 AL HASHIMI/MOHAMMED ALI 836ms a1 sharp3285 glare0.000 {"documentNumber":"not_found","lastName":"match"} COUNTRY_CODE_REPAIRED
+ir-standard            OK  cp5 4/4 HOSSEINI/ZAHRA 363ms a1 sharp3259 glare0.000 {"documentNumber":"match","lastName":"match"} 
+tr-standard            OK  cp5 4/4 YILMAZ/AYSE NUR 406ms a1 sharp3166 glare0.000 {"documentNumber":"match","lastName":"match"} 
+iq-long-name           OK  cp5 4/4 ABDULRAHMAN AL MUSAWI AL BAGHDADI/MUHA 391ms a1 sharp3781 glare0.000 {"documentNumber":"match","lastName":"match"} COUNTRY_CODE_REPAIRED,NAME_MAY_BE_TRUNCATED
+ir-child               OK  cp5 4/4 HOSSEINTI/ALI 290ms a1 sharp3227 glare0.000 {"documentNumber":"match","lastName":"not_found"} COUNTRY_CODE_REPAIRED
+iq-infant              OK  cp5 4/4 AL HASHIMI/FATIMA 308ms a1 sharp3155 glare0.000 {"documentNumber":"match","lastName":"not_found"} 
+iq-expired             OK  cp5 4/4 KAREEM/SARA 729ms a2 sharp3142 glare0.000 {"documentNumber":"match","lastName":"match"} COUNTRY_CODE_REPAIRED,COUNTRY_CODE_REPAIRED,DOCUMENT_NUMBER_REPAIRED,PASSPORT_EXPIRED
+de-letter-code         OK  cp5 4/4 MUELLER/JONAS 359ms a1 sharp3243 glare0.000 {"documentNumber":"match","lastName":"match"} DOCUMENT_NUMBER_REPAIRED
+stateless-tr-issued    OK  cp5 4/4 HASSAN/OMAR 418ms a1 sharp3216 glare0.000 {"documentNumber":"match","lastName":"match"} NATIONALITY_SPECIAL_CODE,DOCUMENT_NUMBER_REPAIRED
+tampered-check-digit   BAD cp3 3/4 !birthDate=null NOURI/HUDA 31027ms a46 sharp3049 glare0.000  COMPOSITE_CHECK_FAILED
+iq-photo               OK  cp5 4/4 JABBAR/KARAR 10141ms a17 sharp2457 glare0.000 {"documentNumber":"match","lastName":"match"} COUNTRY_CODE_REPAIRED
+ir-rot180              OK  cp5 4/4 RAHIMI/REZA 2730ms a5 sharp3211 glare0.000 {"documentNumber":"match","lastName":"match"} COUNTRY_CODE_REPAIRED
+tr-rot90               OK  cp5 4/4 KAYA/EMRE 272ms a1 sharp3131 glare0.000 {"documentNumber":"match","lastName":"match"} 
+iq-soft-focus          OK  cp5 4/4 SALIM/NOOR 245ms a1 sharp656 glare0.000 {"documentNumber":"match","lastName":"match"} 
+iq-low-contrast        OK  cp5 4/4 TAHA/YOUSIF 265ms a1 sharp639 glare0.000 {"documentNumber":"not_found","lastName":"not_found"} 
+iq-glare               BAD cp2 1/4 !birthDate=null !documentExpiry=null !gender=null HAMID/ZATNAB 30053ms a53 sharp2639 glare0.016  SEX_NOT_SPECIFIED,COMPOSITE_CHECK_FAILED
+iq-blurred             NOMRZ 4748ms a16 sharp2 glare0.000  
+tr-scan-pdf            OK  cp5 4/4 YILMAZ/AYSE NUR 1108ms a2 sharp3567 glare0.002 {"documentNumber":"not_found","lastName":"match"} 
+not-a-passport         NOMRZ 2779ms a16 sharp0 glare0.000  
+corrupted              ERROR CORRUPTED_IMAGE    
+renamed-text           ERROR UNSUPPORTED_FILE    
+too-small              ERROR IMAGE_TOO_SMALL    

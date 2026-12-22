@@ -98,7 +98,8 @@ test('platform E2E: owner MFA + all admin cards + commission + roles + phone fli
     const quoteText = await pg.locator('[data-quote]').textContent(); assert.match(quoteText.replace(/[^\d۰-۹]/g, ''), /./);
     const P = pg.locator('[data-passenger="0"]'), fill = async (lbl, v) => P.getByLabel(lbl, { exact: true }).fill(v);
     await fill('نام (مطابق گذرنامه)', 'Reza'); await fill('نام خانوادگی', 'Ahmadi'); await fill('تاریخ تولد', '1988-04-12');
-    await P.getByLabel('ملیت', { exact: true }).selectOption('IR'); await fill('کد ملی (۱۰ رقم)', '0012345008');
+    { const i = P.getByLabel('ملیت', { exact: true }); await i.click(); await i.fill('ایران'); await P.locator('[role=option][data-a2="IR"]').first().click(); }   // R7.2 searchable country picker
+    await fill('کد ملی (۱۰ رقم)', '0012345008');
     await fill('شماره گذرنامه', 'X12345678'); await fill('انقضای گذرنامه', '2031-06-01'); await fill('شماره تماس', '+989121234567');
     await pg.locator('[data-accept]').check(); await snap(pg, 'phone-flight-passenger-fa');
     await pg.locator('[data-pay]').click(); await pg.locator('[data-booking-result]').waitFor({ timeout: 30000 });

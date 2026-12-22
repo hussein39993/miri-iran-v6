@@ -32,7 +32,9 @@ const { createHotelHandler } = require('./hotels/handler');
 const BUILD = '2026-11-28-wallet-3b-part1'; // shown by /api/health so you can confirm which version Render is running
 const ROOT = path.resolve(__dirname, '..');
 const STATIC_OK = /^\/(index\.html|styles\.css|wallet\.css|js\/[A-Za-z0-9_.-]+\.js)$/; // allowlist: nothing else is ever served
-const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8' };
+// R7.2 extra public assets: the countries file, local flags (MIT), the on-demand OCR engine and PDF reader (versioned folders, cached long)
+const STATIC_R72 = /^\/(data\/countries\.json|flags\/[a-z]{2}\.svg|vendor\/ocr-5\.1\.1\/(tesseract\.min\.js|worker\.min\.js|tesseract-core-(simd-)?lstm\.wasm\.js|eng\.traineddata\.gz)|vendor\/pdfjs-4\.10\.38\/pdf(\.worker)?\.min\.mjs)$/;
+const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.gz': 'application/octet-stream' };
 const SEC = { 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer' };
 
 function createApp(cfg, deps = {}) {
@@ -90,7 +92,9 @@ function createApp(cfg, deps = {}) {
   // R6.8 owner-managed commission policy (DB setting, env fallback); shared by bookings and the admin API
   const bookingEnv = (deps.bookingOptions && deps.bookingOptions.env) || deps.env || process.env, bcfg = loadBookingConfig(bookingEnv);
   const settings = createSettings({ db: dbProxy, envPolicy: bcfg.feePolicy, envRefundable: bcfg.refundablePlatformFee });
-  const bookings = deps.bookingHandler || createBookingHandler({ logger, accounts, settings, ...(deps.bookingOptions || {}) });
+  // R7.2 the price details show the IQD equivalent from the owner's published rates (read only; nothing converts money)
+  const walletRates = async () => wallet.publicView(wallet.store ? (await wallet.store.read()).current : null);
+  const bookings = deps.bookingHandler || createBookingHandler({ logger, accounts, settings, rates: walletRates, ...(deps.bookingOptions || {}) });
   const ledger = deps.ledgerHandler || createLedgerHandler({ logger, accounts, adminAuth: wallet.auth, ...(deps.ledgerOptions || {}) });
   const ops = candidate ? createOpsHandler({ accounts, adminAuth: wallet.auth, liveReady, c724, sandbox: deps.sandboxSearch, env: deps.env || process.env, authorize: staff ? (req, perm) => staff.authorize(req, perm) : null }) : null;
   let opRes = null; const operator = () => { if (!opRes && accounts.db) opRes = createOperatorResolver({ db: dbProxy, ledgerRepo, ledgerCfg: loadLedgerConfig(envV) }); return opRes; };
@@ -192,7 +196,7 @@ function createApp(cfg, deps = {}) {
       const rel = p === '/' ? '/index.html' : p;
       const root = path.join(ROOT, 'r532-preview', 'public');
       // Static allowlist only (no source files, environment variables, or traversal).
-      if (STATIC_OK.test(rel) || /^\/img\/hero\/imam-reza-dome-(480|800|1280|1920)\.(avif|webp|jpg)$/.test(rel)) {
+      if (STATIC_OK.test(rel) || STATIC_R72.test(rel) || /^\/img\/hero\/imam-reza-dome-(480|800|1280|1920)\.(avif|webp|jpg)$/.test(rel)) {
         const f = path.join(root, rel);
         if (fs.existsSync(f)) {
           const ext = path.extname(f), type = MIME[ext] || ({'.jpg':'image/jpeg','.webp':'image/webp','.avif':'image/avif'})[ext];
@@ -203,6 +207,11 @@ function createApp(cfg, deps = {}) {
           if (rel === '/js/preview-mode-r532.js') {
             res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-store', ...SEC });
             return res.end(fs.readFileSync(f, 'utf8') + '\nwindow.MI_UNIFIED_CANDIDATE = true;\n');
+          }
+          if (STATIC_R72.test(rel)) {   // versioned / data files: cacheable; SVG flags may never run script
+            const extra = rel.endsWith('.svg') ? { 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'" } : {};
+            res.writeHead(200, { 'Content-Type': type, ...SEC, ...extra, 'Cache-Control': rel.startsWith('/vendor/') || rel.startsWith('/flags/') ? 'public, max-age=31536000, immutable' : 'public, max-age=3600' });
+            return fs.createReadStream(f).pipe(res);
           }
           res.writeHead(200, { 'Content-Type': type, ...SEC, 'Cache-Control': 'no-store' }); return fs.createReadStream(f).pipe(res);
         }

@@ -40,7 +40,7 @@ function readiness(env) {
 class SnappTripFlightProvider extends ProviderPort {
   // send: injected HTTP sender ({method,url,headers,body,signal}) -> {status, body}; tests pass a local simulator, production code passes fetch.
   constructor({ env = process.env, send, now = Date.now, offerTtlMs = 10 * 60000, cancelReasonId = 1, client, simulated = false } = {}) {
-    super(); this.simulated = !!simulated;
+    super(); this.simulated = !!simulated; this.requireIssueDate = String(env.BOOKING_REQUIRE_PASSPORT_ISSUE_DATE || '').toLowerCase() === 'true';
     this.now = now; this.offerTtlMs = offerTtlMs; this.cancelReasonId = cancelReasonId; this.offers = new Map();
     if (client) { this.client = client; this.ready = { ok: true, problems: [] }; return; }
     this.ready = readiness(env);
@@ -67,7 +67,7 @@ class SnappTripFlightProvider extends ProviderPort {
     catch (e) { if (['SEARCH_INVALID', 'MODE_UNSUPPORTED', 'ROUTE_NOT_VERIFIED'].includes(e.code)) return { outcome: 'failure', code: 'VALIDATION', detail: e.code }; throw e; }
     if (r.outcome === 'no_results') return { outcome: 'success', offers: [] };
     if (r.outcome !== 'success') return r;
-    const mix = r.query.counts, paxCount = mix.adult + mix.child + mix.infant, international = !r.query.isDomestic;
+    const mix = r.query.counts, paxCount = mix.adult + mix.child + mix.infant, international = !r.query.isDomestic, asked = JSON.parse(JSON.stringify(query));
     const offers = [];
     for (const o of r.offers.slice(0, 60)) {
       if (o.priceInconsistent) continue;                                      // supplier totals do not add up: never shown, never sold
@@ -76,8 +76,9 @@ class SnappTripFlightProvider extends ProviderPort {
         departureAt: seg0.departs, arrivalAt: out[out.length - 1].arrives, lastDepartureAt: back[0].departs, from: seg0.from, to: out[out.length - 1].to,
         carriers: Array.from(new Set(all.map(s => s.marketingCarrier))), operating: Array.from(new Set(all.map(s => s.operatingCarrier.code))),
         flightNumbers: out.map(s => s.flightNumber), stops: Math.max(...L.map(l => l.length - 1)), legs: L.length, cabin: seg0.cabin || null, baggage: typeof seg0.baggage === 'string' ? seg0.baggage : null,
-        cancellationSummary: o.cancellationSummary.map(p => ({ description: p.description })) };
-      this.offers.set(id, { at: this.now(), offer: o, mix, international, item });
+        cancellationSummary: o.cancellationSummary.map(p => ({ description: p.description })),
+        returnFlightNumbers: L.length > 1 ? back.map(s => s.flightNumber) : null, seatsRemaining: seatsOf(all), breakdown: breakdownOf(o) };
+      this.offers.set(id, { at: this.now(), offer: o, mix, international, item, query: asked });
       offers.push(item);
     }
     if (this.simulated) for (const x of offers) x.simulated = true;
@@ -90,8 +91,22 @@ class SnappTripFlightProvider extends ProviderPort {
     const o = c.offer, total = tomanUp(o.fare.totalFare), n = c.item.passengerCount;
     return { outcome: 'success', offerId, fictional: this.simulated, simulated: this.simulated, testMode: true, passengerCount: n, totalFareToman: total, farePerPassengerToman: Math.ceil(total / n),
       departureAt: c.item.departureAt, international: c.international, cancellationRules: [],
-      itinerary: { from: c.item.from, to: c.item.to, departureAt: c.item.departureAt, arrivalAt: c.item.arrivalAt, returnDepartureAt: c.item.legs > 1 ? c.item.lastDepartureAt : null, carriers: c.item.carriers, flightNumbers: c.item.flightNumbers, cabin: c.item.cabin, baggage: c.item.baggage, stops: c.item.stops, legs: c.item.legs },
+      itinerary: { from: c.item.from, to: c.item.to, departureAt: c.item.departureAt, arrivalAt: c.item.arrivalAt, returnDepartureAt: c.item.legs > 1 ? c.item.lastDepartureAt : null, carriers: c.item.carriers, flightNumbers: c.item.flightNumbers, returnFlightNumbers: c.item.returnFlightNumbers || null, cabin: c.item.cabin, baggage: c.item.baggage, stops: c.item.stops, legs: c.item.legs },
+      breakdown: c.item.breakdown, mix: c.mix, seatsRemaining: c.item.seatsRemaining,
       supplier: { name: 'snapptrip', currency: o.fare.currency, payableToman: tomanUp(o.fare.supplierPayable), commissionToman: tomanDown(o.fare.totalCommission), itineraryDigest: o.itineraryDigest } };
+  }
+  // ---------- R7.2 reprice: the SAME flight for another passenger mix (add / remove a passenger after choosing). Read only: Snapp Trip
+  // prices a fixed passenger mix per search, so the flight is searched again with the new counts and matched by flight numbers and times.
+  async reprice(offerId, mix) {
+    this._need(); this._prune(); const c = this.offers.get(offerId);
+    if (!c) return { outcome: 'failure', code: 'NOT_FOUND' };
+    const r = await this.search({ ...c.query, adult: mix.adult, child: mix.child, infant: mix.infant });
+    if (r.outcome !== 'success') return r;
+    const same = x => x.departureAt === c.item.departureAt && x.lastDepartureAt === c.item.lastDepartureAt && x.cabin === c.item.cabin && x.from === c.item.from && x.to === c.item.to
+      && JSON.stringify(x.flightNumbers) === JSON.stringify(c.item.flightNumbers) && JSON.stringify(x.returnFlightNumbers) === JSON.stringify(c.item.returnFlightNumbers);
+    const hit = r.offers.find(same);
+    if (!hit) return { outcome: 'failure', code: 'SEATS_UNAVAILABLE', alternatives: r.offers.slice(0, 3) };
+    return { outcome: 'success', offer: hit, previousTotalToman: c.item.totalFareToman };
   }
   // ---------- reserve = Snapp Trip "book" (MUTATION). ctx comes from the booking service (decrypted inside our process only) ----------
   async reserve(key, ctx = {}) {
@@ -102,7 +117,7 @@ class SnappTripFlightProvider extends ProviderPort {
       contact = validateContact(ctx.contact && ctx.contact.phoneNumber, ctx.contact && ctx.contact.email);
       const day = c.item.departureAt.slice(0, 10);
       passengers = validatePassengers((ctx.passengers || []).map(p => toSnappPassenger(p, c.international, day)),
-        { counts: c.mix, firstDeparture: day, lastDeparture: c.item.lastDepartureAt.slice(0, 10), needsPassport: c.international, now: this.now() });
+        { counts: c.mix, firstDeparture: day, lastDeparture: c.item.lastDepartureAt.slice(0, 10), needsPassport: c.international, requireIssueDate: this.requireIssueDate, now: this.now() });
     } catch (e) { return { outcome: 'failure', code: e.code === 'PASSENGER_MIX_MISMATCH' ? 'PASSENGER_MIX_MISMATCH' : 'PASSENGER_DATA_INVALID' }; }
     const r = await this.client.book({ fareSourceCode: c.offer.fareSourceCode, contact, passengers });
     if (r.outcome !== 'success') return r.outcome === 'failure' ? { outcome: 'failure', code: r.code } : { outcome: 'unknown', reason: r.reason || 'book' };
@@ -174,10 +189,20 @@ function toSnappPassenger(p, international, departureDay) {
   const o = { firstName: p.firstName, lastName: p.lastName, gender: pr.gender, nationalityCode: nationality, birthday: p.birthDate, passengerType: pr.passengerType };
   if (nationality === 'IR' && pr.nationalId) o.nationalId = pr.nationalId;
   if (international || nationality !== 'IR' || pr.documentCountry) o.passportInfo =   // foreigners always travel on a passport
-    { countryCode: String(pr.documentCountry || nationality).toUpperCase(), issueDate: pr.documentIssueDate, expireDate: p.documentExpiry, number: String(p.documentNumber || '').toUpperCase() };
+    { countryCode: String(pr.documentCountry || nationality).toUpperCase(), expireDate: p.documentExpiry, number: String(p.documentNumber || '').toUpperCase(), ...(pr.documentIssueDate ? { issueDate: pr.documentIssueDate } : {}) };   // R7.2: issue date only when the person gave one
   if (!o.passengerType) o.passengerType = typeOf(p.birthDate, departureDay);
   return o;
 }
+// R7.2 price per passenger type as Snapp Trip reports it (ptcFareBreakdowns), in toman; taxes in total. The agency commission is NOT
+// included: it is the office's own figure and is never shown to customers.
+const TYPE = { ADT: 'ADULT', SENIOR_ADT: 'ADULT', CHD: 'CHILD', INF: 'INFANT' };
+function breakdownOf(o) {
+  const by = {};
+  for (const p of o.ptc || []) { if (!p.quantity) continue; const t = TYPE[p.passengerType], x = by[t] || (by[t] = { type: t, count: 0, totalToman: 0, baseToman: 0 }); x.count += p.quantity; x.totalToman += tomanUp(p.totalFare); x.baseToman += p.baseFare ? tomanUp(p.baseFare) : 0; }
+  const byType = ['ADULT', 'CHILD', 'INFANT'].filter(t => by[t]).map(t => ({ ...by[t], unitToman: Math.ceil(by[t].totalToman / by[t].count) }));
+  return { byType, taxesToman: o.fare.totalTax ? tomanUp(o.fare.totalTax) : null };
+}
+const seatsOf = segs => { const xs = segs.map(s => s.seatsRemaining).filter(n => Number.isInteger(n)); return xs.length ? Math.min(...xs) : null; };
 function typeOf(birth, onDay) {
   const b = new Date(birth + 'T00:00:00Z'), d = new Date((onDay || new Date().toISOString().slice(0, 10)) + 'T00:00:00Z');
   let age = d.getUTCFullYear() - b.getUTCFullYear(); if (d.getUTCMonth() < b.getUTCMonth() || (d.getUTCMonth() === b.getUTCMonth() && d.getUTCDate() < b.getUTCDate())) age--;

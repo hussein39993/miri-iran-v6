@@ -79,13 +79,13 @@ test('R7.0 browser: admin cards, phone top-up, flight filters + PDF, hotel filte
     await pg.locator('[data-filter-max]').fill(''); await pg.locator('[data-sort]').selectOption('time');
     await pg.locator('[data-flight-results] [data-pick]').first().click(); await pg.locator('[data-quote]').waitFor({ timeout: 20000 });
     const P = pg.locator('[data-passenger="0"]'), fill = async (l, v) => P.getByLabel(l, { exact: true }).fill(v);
-    await fill('الاسم الأول (كما في الجواز)', 'Omar'); await fill('اسم العائلة', 'Hassan'); await fill('تاريخ الميلاد', '1987-03-03'); await P.getByLabel('الجنسية', { exact: true }).selectOption('IQ');
-    await fill('رقم الجواز', 'A12345678'); await fill('انتهاء الجواز', '2031-06-01'); await fill('تاريخ إصدار الجواز', '2021-06-01'); await fill('رقم الهاتف للتواصل', '+9647801234567');
+    await fill('الاسم الأول (كما في الجواز)', 'Omar'); await fill('اسم العائلة', 'Hassan'); await fill('تاريخ الميلاد', '1987-03-03'); { const i = P.getByLabel('الجنسية', { exact: true }); await i.click(); await i.fill('العراق'); await P.locator('[role=option][data-a2="IQ"]').first().click(); }   // R7.2 country picker
+    await fill('رقم الجواز', 'A12345678'); await fill('انتهاء الجواز', '2031-06-01'); await fill('رقم الهاتف للتواصل', '+9647801234567');
     await pg.locator('[data-accept]').check(); await pg.locator('[data-pay]').click(); await pg.locator('[data-booking-result]').waitFor({ timeout: 30000 });
     const no = (await db.query('SELECT booking_no FROM flight_bookings WHERE customer_id = $1', [cust.id])).rows[0].booking_no;
     await pg.locator('[data-ticket-pdf="' + no + '"]').waitFor({ timeout: 15000 });
     const [dl] = await Promise.all([pg.waitForEvent('download', { timeout: 20000 }), pg.locator('[data-ticket-pdf="' + no + '"] [data-pdf="fa-n"]').click()]);
-    const file = await dl.path(); const head = fs.readFileSync(file).slice(0, 5).toString(); assert.equal(head, '%PDF-'); assert.match(dl.suggestedFilename(), /miri-ticket-BK-[A-Z2-9]{8}-fa\.pdf/);
+    const file = await dl.path(); const head = fs.readFileSync(file).slice(0, 5).toString(); assert.equal(head, '%PDF-'); assert.match(dl.suggestedFilename(), /^miri-ticket-BK-[A-Z2-9]{8}-fa-noprice\.pdf$/);   // R7.2 a no-price copy says so in its name
     await snap(pg, 'phone-flight-ticket-pdf-ar');
 
     // ---- hotels: filters, English (LTR) ----

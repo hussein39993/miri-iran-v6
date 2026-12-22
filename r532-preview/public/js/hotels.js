@@ -49,14 +49,15 @@
     const fCountry = fsel([['', x.all]].concat(countries.map(c => [c, x[c] || c]))), fMax = mk('input', null, null, { type: 'number', min: '0', step: '1000', inputmode: 'numeric', 'data-hotel-filter-max': '' });
     fCountry.setAttribute('data-hotel-filter-country', '');
     const fbox = mk('div', null, 'fields', { 'data-hotel-filters': '' }); fbox.append(ff(x.country, fCountry), ff(FL.city[LX], fCity), ff(FL.stars[LX], fStars), ff(x.maxPrice, fMax), ff(FL.q[LX], fQ)); box.append(fbox);
+    const OCC = occupancyPanel(lang); box.append(OCC.el);
     const noMatch = mk('p', x.none, 'muted', { 'data-hotel-none': '', role: 'status' }); noMatch.hidden = true; box.append(noMatch);
     const applyFilters = () => { let shown = 0; const max = Number(fMax.value) || 0;
       for (const el of box.querySelectorAll('[data-hotel]')) { const h = r.data.hotels.find(y => y.slug === el.getAttribute('data-hotel')); const q = fQ.value.trim().toLowerCase();
         el.hidden = !!((fCountry.value && h.country !== fCountry.value) || (fCity.value && h.city !== fCity.value) || h.stars < Number(fStars.value) || (q && !Object.values(h.name).some(n => String(n || '').toLowerCase().includes(q)))
-          || (max && !h.rooms.some(rm => rm.priceIqd != null && rm.priceIqd <= max)));
+          || (max && !h.rooms.some(rm => rm.priceIqd != null && rm.priceIqd <= max)) || (OCC.filterFit() && !h.rooms.some(rm => OCC.state().rooms.every(q => OCC.beds(q) <= rm.capacity))));
         if (!el.hidden) shown++; }
       noMatch.hidden = shown > 0; };
-    fCountry.onchange = fCity.onchange = fStars.onchange = applyFilters; fQ.oninput = fMax.oninput = applyFilters;
+    fCountry.onchange = fCity.onchange = fStars.onchange = applyFilters; fQ.oninput = fMax.oninput = applyFilters; OCC.on(applyFilters);
     r.data.hotels.forEach(h => {
       const card = mk('div', null, 'note', { 'data-hotel': h.slug }); card.append(mk('strong', h.name[lang] || h.name.en), mk('p', '★'.repeat(h.stars) + ' · ' + (CITY[h.city] || [h.city, h.city, h.city])[LX] + (h.address ? ' · ' + h.address : ''), 'muted'));
       if (h.images && h.images.length) { const g = mk('div', null, 'hotel-photos', { 'data-hotel-photos': '', 'aria-label': x.photos, role: 'group' });
@@ -66,22 +67,24 @@
         : 'https://www.openstreetmap.org/search?query=' + encodeURIComponent((h.name.en || '') + ' ' + (CITY[h.city] || ['', '', h.city])[2]);
       const map = mk('a', h.location ? x.onMap : FL.map[LX], 'ghost2 small', { href: mapHref, target: '_blank', rel: 'noopener noreferrer', 'data-hotel-map': h.slug }); card.append(map);
       h.rooms.forEach(rm => {
-        const msg = mk('p', '', 'muted', { role: 'status', 'aria-live': 'polite' });
-        card.append(mk('p', (rm.name[lang] || rm.name.en) + ' · ' + t.guests + ': ' + nf(rm.capacity), null), mk('p', nf(rm.priceToman) + ' T · ' + nf(rm.priceIqd) + ' IQD ' + t.night, 'muted'));
+        const msg = mk('p', '', 'muted', { role: 'status', 'aria-live': 'polite' }), fit = mk('p', '', 'muted', { 'data-hotel-fit': h.slug + ':' + rm.code });
+        card.append(mk('p', (rm.name[lang] || rm.name.en) + ' · ' + t.guests + ': ' + nf(rm.capacity), null), mk('p', nf(rm.priceToman) + ' T · ' + nf(rm.priceIqd) + ' IQD ' + t.night, 'muted'), fit);
         if (!Api.token.get()) { const a = mk('a', t.login, 'ghost2 linkbtn'); a.href = '#/profile'; card.append(a); return; }
-        const uid = 'h-' + h.slug + '-' + rm.code, lab = (id, text, ctrl) => { ctrl.id = id; const d = mk('div', null, 'field'), l = mk('label', text); l.htmlFor = id; d.append(l, ctrl); return d; };
-        const ci = mk('input', null, null, { type: 'date', 'aria-label': t.in, value: day(7), min: day(0) }), co = mk('input', null, null, { type: 'date', 'aria-label': t.out, value: day(9), min: day(1) });
-        const nr = mk('input', null, null, { type: 'number', min: '1', max: '5', value: '1', 'aria-label': x.rooms, inputmode: 'numeric', 'data-hotel-rooms': '' }); nr.oninput = () => { g.max = String(rm.capacity * Math.max(1, Number(nr.value) || 1)); };
-        const g = mk('input', null, null, { type: 'number', min: '1', max: String(rm.capacity), value: '1', 'aria-label': t.guests, inputmode: 'numeric' }), note = mk('input', null, null, { type: 'text', maxlength: '500' });
+        const note = mk('input', null, null, { type: 'text', maxlength: '500' }), nid = 'h-' + h.slug + '-' + rm.code + '-note', nl = mk('label', t.note); note.id = nid; nl.htmlFor = nid;
+        const nd = mk('div', null, 'field'); nd.append(nl, note);
         const b = mk('button', t.send, 'cta', { type: 'button', 'data-hotel-send': h.slug + ':' + rm.code }); let key = null;
+        // R7.2 price and capacity follow the search panel; every change is recomputed (the server checks again)
+        const upd = () => { const o = OCC.state(), ok = o.rooms.every(r => OCC.beds(r) <= rm.capacity), n = o.nights;
+          fit.textContent = !ok ? OCC.tx('noFit') : n < 1 ? OCC.tx('badDates') : OCC.tx('forStay').replace('{n}', nf(n)).replace('{r}', nf(o.rooms.length)) + ': ' + nf(rm.priceToman == null ? null : rm.priceToman * n * o.rooms.length) + ' T · ' + nf(rm.priceIqd == null ? null : rm.priceIqd * n * o.rooms.length) + ' IQD';
+          fit.className = ok && n >= 1 ? 'note' : 'err'; b.disabled = !ok || n < 1; card.dataset.fits = String(ok); };
+        OCC.on(upd); upd();
         b.onclick = async () => {
-          b.disabled = true; key = key || newKey();
-          const x = await Api.post('/api/hotels/requests', { hotelSlug: h.slug, roomCode: rm.code, checkIn: ci.value, checkOut: co.value, guests: Number(g.value), rooms: Number(nr.value) || 1, note: note.value || null }, { idempotencyKey: key, timeout: 20000 });
+          const o = OCC.state(); b.disabled = true; key = key || newKey();
+          const x = await Api.post('/api/hotels/requests', { hotelSlug: h.slug, roomCode: rm.code, checkIn: o.checkIn, checkOut: o.checkOut, occupancy: o.rooms, note: note.value || null }, { idempotencyKey: key, timeout: 20000 });
           b.disabled = false; if (x.status === 0 || x.status >= 500) { msg.textContent = t.retry; return; }
           key = null; msg.textContent = x.ok ? t.sent + ': ' + x.data.requestNo : (x.error.message || x.error.code); if (x.ok) loadMine();
         };
-        const row = mk('div', null, 'fields'); row.append(lab(uid + '-in', t.in, ci), lab(uid + '-out', t.out, co), lab(uid + '-r', x.rooms, nr), lab(uid + '-g', t.guests, g), lab(uid + '-note', t.note, note));
-        card.append(row, b, msg);
+        card.append(nd, b, msg);
       });
       box.append(card);
     });
@@ -109,6 +112,46 @@
     }
     box.append(mine); loadMine();
     root.append(box);
+  }
+  // R7.2 stay + rooms panel: check-in/out (nights), 1-5 rooms, adults 1-6 and children 0-4 per room with each child's age.
+  // A child under 2 takes no bed. Changing anything after the results recomputes prices and room fit at once.
+  const OT = { stay: ['الإقامة والغرف', 'اقامت و اتاق‌ها', 'Stay and rooms'], nights: ['ليالٍ', 'شب', 'nights'], room: ['الغرفة', 'اتاق', 'Room'], adults: ['البالغون', 'بزرگسال', 'Adults'], children: ['الأطفال', 'کودک', 'Children'],
+    age: ['عمر الطفل', 'سن کودک', 'Child age'], under1: ['أقل من سنة', 'زیر یک سال', 'Under 1'], addRoom: ['إضافة غرفة', 'افزودن اتاق', 'Add room'], delRoom: ['حذف الغرفة', 'حذف اتاق', 'Remove room'],
+    onlyFit: ['أظهر الفنادق التي تتسع فقط', 'فقط هتل‌هایی که جا دارند', 'Show only hotels that fit'], noFit: ['هذه الغرفة لا تتسع لعدد الضيوف في كل غرفة.', 'این اتاق برای تعداد مهمان هر اتاق جا ندارد.', 'This room does not fit the guests of each room.'],
+    badDates: ['تاريخ الخروج يجب أن يكون بعد تاريخ الدخول.', 'تاریخ خروج باید بعد از ورود باشد.', 'Check-out must be after check-in.'], forStay: ['السعر لـ {n} ليالٍ و{r} غرف', 'قیمت برای {n} شب و {r} اتاق', 'Price for {n} nights, {r} room(s)'],
+    sim: ['بيانات فنادق تجريبية: لا تعني توفراً حقيقياً.', 'داده هتل آزمایشی است و موجودی واقعی را نشان نمی‌دهد.', 'Test hotel data: this is not real availability.'] };
+  function occupancyPanel(lang) {
+    const LX = { ar: 0, fa: 1, en: 2 }[lang] ?? 0, tx = k => OT[k][LX], subs = [];
+    const st = { checkIn: day(7), checkOut: day(9), rooms: [{ adults: 1, childAges: [] }], onlyFit: true };
+    const el = mk('fieldset', null, 'note', { 'data-hotel-occupancy': '' }), body = mk('div');
+    const emit = () => { for (const f of subs) f(); };
+    const stepper = (label, val, min, max, set, attr) => { const d = mk('div', null, 'field stepper'), id = 'oc-' + Math.random().toString(36).slice(2, 8), l = mk('label', label), minus = mk('button', '−', 'ghost2 small', { type: 'button', 'aria-label': label + ' −' }), out = mk('output', String(val), null, { id, 'data-step': attr }), plus = mk('button', '+', 'ghost2 small', { type: 'button', 'aria-label': label + ' +', 'data-step-plus': attr });
+      l.htmlFor = id; minus.disabled = val <= min; plus.disabled = val >= max; minus.onclick = () => set(val - 1); plus.onclick = () => set(val + 1); const row = mk('div', null, 'row'); row.append(minus, out, plus); d.append(l, row); return d; };
+    function draw() {
+      const ci = mk('input', null, null, { type: 'date', value: st.checkIn, min: day(0), 'data-hotel-in': '' }), co = mk('input', null, null, { type: 'date', value: st.checkOut, min: day(1), 'data-hotel-out': '' });
+      ci.onchange = () => { st.checkIn = ci.value; if (st.checkOut <= st.checkIn) { st.checkOut = new Date(Date.parse(st.checkIn) + 86400000).toISOString().slice(0, 10); co.value = st.checkOut; } nightsOut.textContent = nf(state().nights) + ' ' + tx('nights'); emit(); };
+      co.onchange = () => { st.checkOut = co.value; nightsOut.textContent = nf(state().nights) + ' ' + tx('nights'); emit(); };
+      const ff = (t, c) => { const d = mk('div', null, 'field'), l = mk('label', t), id = 'oc-' + Math.random().toString(36).slice(2, 8); c.id = id; l.htmlFor = id; d.append(l, c); return d; };
+      const nightsOut = mk('strong', nf(state().nights) + ' ' + tx('nights'), null, { 'data-hotel-nights': '' });
+      const top = mk('div', null, 'fields'); top.append(ff(L().in, ci), ff(L().out, co)); top.append(nightsOut);
+      const rooms = mk('div', null, 'occ-rooms');
+      st.rooms.forEach((r, i) => {
+        const rb = mk('div', null, 'occ-room', { 'data-occ-room': String(i) }); rb.append(mk('strong', tx('room') + ' ' + nf(i + 1)));
+        const g = mk('div', null, 'fields');
+        g.append(stepper(tx('adults'), r.adults, 1, 6, v => { r.adults = v; draw(); emit(); }, 'adults-' + i), stepper(tx('children'), r.childAges.length, 0, 4, v => { if (v > r.childAges.length) r.childAges.push(5); else r.childAges.pop(); draw(); emit(); }, 'children-' + i));
+        r.childAges.forEach((a, k) => { const s = mk('select', null, null, { 'data-child-age': i + '-' + k }); for (let y = 0; y <= 17; y++) { const o = mk('option', y === 0 ? tx('under1') : nf(y)); o.value = String(y); if (y === a) o.selected = true; s.append(o); } s.onchange = () => { r.childAges[k] = Number(s.value); emit(); }; g.append(ff(tx('age') + ' ' + nf(k + 1), s)); });
+        rb.append(g);
+        if (st.rooms.length > 1) { const del = mk('button', tx('delRoom'), 'ghost2 small', { type: 'button', 'data-occ-del': String(i) }); del.onclick = () => { st.rooms.splice(i, 1); draw(); emit(); }; rb.append(del); }
+        rooms.append(rb);
+      });
+      const add = mk('button', tx('addRoom'), 'ghost2 small', { type: 'button', 'data-occ-add': '' }); add.disabled = st.rooms.length >= 5; add.onclick = () => { st.rooms.push({ adults: 1, childAges: [] }); draw(); emit(); };
+      const of = mk('input', null, null, { type: 'checkbox', 'data-hotel-only-fit': '' }); of.checked = st.onlyFit; of.onchange = () => { st.onlyFit = of.checked; emit(); };
+      const ofl = mk('label', null, 'row'); ofl.append(of, mk('span', ' ' + tx('onlyFit')));
+      body.replaceChildren(top, rooms, add, ofl, mk('p', tx('sim'), 'muted small'));
+    }
+    function state() { const n = Math.round((Date.parse(st.checkOut + 'T00:00:00Z') - Date.parse(st.checkIn + 'T00:00:00Z')) / 86400000); return { checkIn: st.checkIn, checkOut: st.checkOut, nights: Number.isFinite(n) ? n : 0, rooms: st.rooms.map(r => ({ adults: r.adults, childAges: r.childAges.slice() })) }; }
+    el.append(mk('legend', tx('stay')), body); draw();
+    return { el, state, on: f => subs.push(f), beds: r => r.adults + r.childAges.filter(a => a >= 2).length, filterFit: () => st.onlyFit, tx };
   }
   // Notifications box for the signed-in customer (profile page).
   function notifyBox() {

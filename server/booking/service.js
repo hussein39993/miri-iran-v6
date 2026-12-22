@@ -16,8 +16,10 @@ const { createPiiCipher, last3, mask } = require('./crypto');
 const HOLD_UNKNOWN_MS = 30 * 24 * 3600 * 1000, RESERVED_HOLD_MS = 24 * 3600 * 1000, SYS = { type: 'system', id: 'booking-service' };
 const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', bookingNo = () => 'BK-' + Array.from(crypto.randomBytes(8)).map(b => ALPHA[b % 32]).join('');
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
+// R7.2 adult / child / infant on the departure day (airline rule: under 2 infant, under 12 child)
+function paxType(birth, dep) { if (!birth || !dep) return null; const x = new Date(String(birth).slice(0, 10) + 'T00:00:00Z'), d = new Date(String(dep).slice(0, 10) + 'T00:00:00Z'); let a = d.getUTCFullYear() - x.getUTCFullYear(); if (d.getUTCMonth() < x.getUTCMonth() || (d.getUTCMonth() === x.getUTCMonth() && d.getUTCDate() < x.getUTCDate())) a--; return a < 2 ? 'INFANT' : a < 12 ? 'CHILD' : 'ADULT'; }
 
-function createBookingService({ db, store, ledgerRepo, ledgerCfg, provider, cfg, logger = {}, now = () => new Date(), providerTimeoutMs = 15000, settings = null }) {
+function createBookingService({ db, store, ledgerRepo, ledgerCfg, provider, cfg, logger = {}, now = () => new Date(), providerTimeoutMs = 15000, settings = null, rates = null }) {
   // R6.8: the commission (platform fee) policy comes from the owner's admin setting when present, else from the environment.
   async function policyNow() {
     if (!settings) return { fee: cfg.feePolicy, refundable: cfg.refundablePlatformFee };
@@ -33,9 +35,9 @@ function createBookingService({ db, store, ledgerRepo, ledgerCfg, provider, cfg,
   const view = (b, ps) => ({
     bookingNo: b.booking_no, status: b.status, uncertain: S.isUncertain(b.status), terminal: S.isTerminal(b.status), mode: b.mode, environment: 'sandbox', currency: 'IRT',
     fareToman: Number(b.fare_toman), platformFeeToman: Number(b.platform_fee_toman), totalToman: Number(b.total_toman), refundPolicy: refundPolicyOf(b),
-    departureAt: (b.price_snapshot || {}).departureAt || null, cancellationRules: (b.price_snapshot || {}).cancellationRules || [], providerRef: b.provider_ref || null, fictional: !!(b.price_snapshot || {}).fictional, itinerary: (b.price_snapshot || {}).itinerary || null,
+    departureAt: (b.price_snapshot || {}).departureAt || null, fx: (b.price_snapshot || {}).fx || null, notifyTo: ((b.price_snapshot || {}).notify || {}).to || 'self', priceBreakdown: (b.price_snapshot || {}).breakdown || null, cancellationRules: (b.price_snapshot || {}).cancellationRules || [], providerRef: b.provider_ref || null, fictional: !!(b.price_snapshot || {}).fictional, itinerary: (b.price_snapshot || {}).itinerary || null,
     holdExpiresAt: b.hold_expires_at ? new Date(b.hold_expires_at).toISOString() : null, createdAt: new Date(b.created_at).toISOString(),
-    passengers: (ps || []).map(p => ({ id: p.id, firstName: p.first_name, lastName: p.last_name, document: mask(p.document_last3), fareToman: Number(p.fare_toman), cancelled: !!p.cancelled_at }))
+    passengers: (ps || []).map(p => ({ id: p.id, firstName: p.first_name, lastName: p.last_name, document: mask(p.document_last3), fareToman: Number(p.fare_toman), cancelled: !!p.cancelled_at, type: paxType(p.birth_date, (b.price_snapshot || {}).departureAt) }))
   });
   const owned = async (c, customerId, no) => { if (typeof no !== 'string' || !/^BK-[A-Z2-9]{8}$/.test(no)) throw new AppError(404, 'NOT_FOUND', 'Booking not found.'); const b = await store.byNoForCustomer(c, customerId, no); if (!b) throw new AppError(404, 'NOT_FOUND', 'Booking not found.'); return b; };   // another customer's booking looks exactly like a missing one
   const fullView = async (c, b) => { const v = view(b, await store.passengers(c, b.id)); if (['ticketed', 'partially_cancelled', 'cancelled', 'completed'].includes(b.status)) v.ticketNo = typeof store.ticketNo === 'function' ? await store.ticketNo(c, b.id) : null; if ((b.price_snapshot || {}).simulated) v.simulated = true; return v; };
@@ -43,12 +45,29 @@ function createBookingService({ db, store, ledgerRepo, ledgerCfg, provider, cfg,
   // A provider that prices a whole passenger mix (Snapp Trip) gives totalFareToman; others give a fare per passenger.
   const fareOf = (q, n) => Number.isSafeInteger(q.totalFareToman) && q.totalFareToman > 0 ? q.totalFareToman : q.farePerPassengerToman * n;
   const caps = () => provider.capabilities || {};
-  const profileRule = () => caps().requiredProfile ? { required: caps().requiredProfile, phone: !!caps().needsBookingContext } : null;
+  const profileRule = () => caps().requiredProfile ? { required: caps().requiredProfile, phone: !!caps().needsBookingContext, requireIssueDate: !!(cfg.requirePassportIssueDate || caps().requiresPassportIssueDate) } : null;
   async function getQuote(offerId) {
     const q = await callProvider(() => provider.quote(offerId), providerTimeoutMs);
     if (q.outcome === 'failure') throw new AppError(404, 'OFFER_NOT_FOUND', 'This flight offer is not available.');
     if (q.outcome !== 'success' || !Number.isSafeInteger(q.farePerPassengerToman) || q.farePerPassengerToman < 1) throw new AppError(503, 'PROVIDER_UNAVAILABLE', 'The flight price could not be confirmed. Nothing was charged. Please try again.');
     return q;
+  }
+  // R7.2 IQD equivalent from the owner's published wallet rates (units per 100 USD, mid of buy and sell). No valid rate -> no figure:
+  // an expired or missing rate is reported as such, never guessed. Integer IQD, rounded up.
+  async function fxOf(totalToman) {
+    let v = null; try { v = rates ? await rates() : null; } catch (_) { v = null; }
+    if (!v || v.status !== 'ok' || !v.buy || !v.sell) return { status: v && v.status === 'expired' ? 'expired' : 'unavailable' };
+    const mid = k => (Number(v.buy[k]) + Number(v.sell[k])) / 2, iqd = mid('IQD'), irt = mid('IRT');
+    if (!(iqd > 0) || !(irt > 0)) return { status: 'unavailable' };
+    return { status: 'ok', totalIqd: Math.ceil(totalToman * iqd / irt), iqdPerThousandToman: Math.round(1000 * iqd / irt * 100) / 100, rateVersion: v.version || null, rateUpdatedAt: v.updatedAt || null, at: now().toISOString() };
+  }
+  // R7.2 the price details shown before confirming, computed HERE (never taken from the browser): passengers and price per type,
+  // taxes (inside the fare), Miri commission, total in toman, IQD equivalent with the rate used, the balance and what is still missing.
+  function breakdownOf(q, fare, fee, available, fx, n) {
+    const by = q.breakdown && Array.isArray(q.breakdown.byType) && q.breakdown.byType.length ? q.breakdown.byType.map(x => ({ type: x.type, count: x.count, unitToman: x.unitToman, totalToman: x.totalToman }))
+      : [{ type: 'ADULT', count: n, unitToman: q.farePerPassengerToman, totalToman: fare }];
+    return { byType: by, taxesToman: q.breakdown && Number.isSafeInteger(q.breakdown.taxesToman) ? q.breakdown.taxesToman : null, fareToman: fare, miriCommissionToman: fee, totalToman: fare + fee, currency: 'IRT',
+      fx, availableToman: available, dueToman: fare + fee, shortfallToman: Math.max(0, fare + fee - available) };
   }
   // ---------- quote (no money moves) ----------
   async function quote(customerId, { offerId, passengerCount }) {
@@ -56,8 +75,28 @@ function createBookingService({ db, store, ledgerRepo, ledgerCfg, provider, cfg,
     if (Number.isInteger(q.passengerCount) && q.passengerCount !== passengerCount) throw new AppError(409, 'PASSENGER_COUNT_MISMATCH', 'This offer was priced for ' + q.passengerCount + ' passenger(s). Search again with the right number of passengers.', { passengerCount: q.passengerCount });
     const pol = await policyNow(), fare = fareOf(q, passengerCount), fee = F.platformFee(pol.fee, fare);
     const available = await db.tx(async c => { const w = await ledgerRepo.getWalletByCustomerId(c, customerId); return w ? w.available : 0; });
+    const fx = await fxOf(fare + fee);
     return { offerId, fictional: !!q.fictional, testMode: !!q.testMode, provider: provider.name, passengerCount, farePerPassengerToman: q.farePerPassengerToman, fareToman: fare, platformFeeToman: fee, totalToman: fare + fee, currency: 'IRT', departureAt: q.departureAt || null,
-      cancellationRules: q.cancellationRules || [], refundPolicy: F.policyCode(pol.refundable), sufficientFunds: available >= fare + fee, availableToman: available, holdSeconds: cfg.holdSeconds };
+      cancellationRules: q.cancellationRules || [], refundPolicy: F.policyCode(pol.refundable), sufficientFunds: available >= fare + fee, availableToman: available, holdSeconds: cfg.holdSeconds,
+      mix: q.mix || null, seatsRemaining: Number.isInteger(q.seatsRemaining) ? q.seatsRemaining : null, breakdown: breakdownOf(q, fare, fee, available, fx, passengerCount) };
+  }
+  // ---------- R7.2 add / remove a passenger after choosing a flight: price the SAME flight again for the new mix. Nothing is booked
+  // and no money moves; the old price is no longer valid and the customer must confirm the new one (a new quote with a new offer id).
+  async function reprice(customerId, { offerId, adult, child, infant }) {
+    if (typeof provider.reprice !== 'function') throw new AppError(501, 'REPRICE_NOT_SUPPORTED', 'Changing the passengers is not supported here. Search again with the new number of passengers.');
+    const r = await callProvider(() => provider.reprice(offerId, { adult, child, infant }), providerTimeoutMs + 25000);
+    if (r.outcome === 'failure' && r.code === 'NOT_FOUND') throw new AppError(404, 'OFFER_NOT_FOUND', 'This flight offer is not available.');
+    if (r.outcome === 'failure' && r.code === 'SEATS_UNAVAILABLE') return { available: false, code: 'SEATS_UNAVAILABLE', alternatives: (r.alternatives || []).map(x => ({ ...x })) };
+    if (r.outcome !== 'success' || !r.offer) throw new AppError(503, 'PROVIDER_UNAVAILABLE', 'The new price could not be confirmed. Nothing changed. Please try again.');
+    const qv = await quote(customerId, { offerId: r.offer.offerId, passengerCount: r.offer.passengerCount });
+    return { available: true, offer: r.offer, quote: qv, previousOfferId: offerId, priceChanged: r.previousTotalToman !== r.offer.totalFareToman };
+  }
+  // R7.2 each passenger's part of the fare by passenger type (adult / child / infant fares differ); the parts always add up to the fare
+  function passengerShares(q, ps, fare) {
+    const by = new Map(((q.breakdown && q.breakdown.byType) || []).map(x => [x.type, x.unitToman])), day = String(q.departureAt || '').slice(0, 10);
+    if (!by.size || !day) return F.allocate(fare, ps.map(() => 1));
+    const typeOf = b => { const x = new Date(b + 'T00:00:00Z'), d = new Date(day + 'T00:00:00Z'); let a = d.getUTCFullYear() - x.getUTCFullYear(); if (d.getUTCMonth() < x.getUTCMonth() || (d.getUTCMonth() === x.getUTCMonth() && d.getUTCDate() < x.getUTCDate())) a--; return a < 2 ? 'INFANT' : a < 12 ? 'CHILD' : 'ADULT'; };
+    return F.allocate(fare, ps.map(p => by.get(typeOf(p.birthDate)) || by.get('ADULT') || 1));
   }
   // ---------- create: balance check + reserve + booking + passengers + audit in ONE transaction ----------
   async function createBooking({ customerId, idemKey, body, ctx = {} }) {
@@ -69,7 +108,7 @@ function createBookingService({ db, store, ledgerRepo, ledgerCfg, provider, cfg,
     if (!pc.ok) throw new AppError(409, 'PRICE_INCREASED', 'The price went up. Confirm the new price to continue.', { newFareToman: fare, increaseToman: pc.increaseToman });
     const pol = await policyNow();
     if (req.refundPolicy !== F.policyCode(pol.refundable)) throw new AppError(409, 'REFUND_POLICY_CHANGED', 'The refund policy changed. Review it and confirm again.', { refundPolicy: F.policyCode(pol.refundable) });
-    const fee = F.platformFee(pol.fee, fare), total = fare + fee, reqKey = 'bk-' + sha(customerId + '|' + idemKey).slice(0, 40);
+    const fee = F.platformFee(pol.fee, fare), total = fare + fee, reqKey = 'bk-' + sha(customerId + '|' + idemKey).slice(0, 40), fx = await fxOf(total);   // R7.2 rate frozen at booking time (tickets show it, not today's rate)
     const hash = crypto.createHmac('sha256', Buffer.from(cfg.piiKey, 'hex')).update(stable(['create', req.offerId, req.refundPolicy, req.passengers])).digest('hex');
     const attempt = () => db.tx(async c => {
       const ex = await store.byRequestKey(c, reqKey);
@@ -80,13 +119,14 @@ function createBookingService({ db, store, ledgerRepo, ledgerCfg, provider, cfg,
       const w = await ledgerRepo.lockWallet(c, w0.id); if (!w) throw new AppError(404, 'WALLET_NOT_FOUND', 'Wallet not found.');
       const id = crypto.randomUUID(), no = bookingNo();
       let b = await store.insertBooking(c, { id, bookingNo: no, customerId, walletId: w.id, status: 'created', mode: cfg.mode, fareToman: fare, platformFeeToman: fee, totalToman: total, provider: cfg.mode,
-        priceSnapshot: { requestHash: hash, offerId: req.offerId, farePerPassengerToman: q.farePerPassengerToman, departureAt: q.departureAt || null, international: q.international !== false, cancellationRules: q.cancellationRules || [], fictional: !!q.fictional, ...(q.simulated ? { simulated: true } : {}), ...(q.itinerary ? { itinerary: q.itinerary } : {}), quotedAt: now().toISOString(), ...(q.supplier ? { supplier: q.supplier, passengerCount: q.passengerCount } : {}) },
+        priceSnapshot: { requestHash: hash, offerId: req.offerId, farePerPassengerToman: q.farePerPassengerToman, departureAt: q.departureAt || null, international: q.international !== false, cancellationRules: q.cancellationRules || [], fictional: !!q.fictional, ...(q.simulated ? { simulated: true } : {}), ...(q.itinerary ? { itinerary: q.itinerary } : {}), quotedAt: now().toISOString(), ...(q.supplier ? { supplier: q.supplier, passengerCount: q.passengerCount } : {}), ...(fx.status === 'ok' ? { fx } : {}), ...(q.breakdown ? { breakdown: q.breakdown } : {}),
+          notify: req.notify && req.notify.to === 'other' ? { to: 'other', enc: cipher.encrypt(JSON.stringify(req.notify), id + ':notify') } : { to: 'self' } },
         feePolicy: { ...pol.fee, refundablePlatformFee: pol.refundable }, providerRequestKey: reqKey });
       await ev(c, b, 'created', null, 'created', { type: 'customer', id: customerId });
       const r = await L.reserve({ actor: SYS, ctx, idemKey: 'bk:' + no + ':reserve', target: { customerId }, amount: total, reference: { type: 'booking', id: no }, description: 'Flight booking ' + no, expiresInSec: cfg.holdSeconds });   // INSUFFICIENT_FUNDS aborts everything
       b = await store.setStatus(c, id, 'funds_held', { reservation_id: r.reservation.id, hold_expires_at: new Date(now().getTime() + cfg.holdSeconds * 1000) });
-      const profiles = [];
-      await store.addPassengers(c, req.passengers.map((p, i) => { const pid = crypto.randomUUID(); if (p.profile) profiles.push([pid, cipher.encrypt(JSON.stringify(p.profile), pid + ':profile')]); return { id: pid, bookingId: id, position: i + 1, firstName: p.firstName, lastName: p.lastName, birthDate: p.birthDate, documentEnc: cipher.encrypt(p.documentNumber, pid), documentLast3: last3(p.documentNumber), documentExpiry: p.documentExpiry, fareToman: q.farePerPassengerToman }; }));
+      const profiles = [], shares = passengerShares(q, req.passengers, fare);
+      await store.addPassengers(c, req.passengers.map((p, i) => { const pid = crypto.randomUUID(); if (p.profile) profiles.push([pid, cipher.encrypt(JSON.stringify(p.profile), pid + ':profile')]); return { id: pid, bookingId: id, position: i + 1, firstName: p.firstName, lastName: p.lastName, birthDate: p.birthDate, documentEnc: cipher.encrypt(p.documentNumber, pid), documentLast3: last3(p.documentNumber), documentExpiry: p.documentExpiry, fareToman: shares[i] }; }));
       for (const [pid, enc] of profiles) await store.setProviderProfile(c, pid, enc);
       await ev(c, b, 'funds_held', 'created', 'funds_held', SYS, { totalToman: total });
       await audit(c, ctx, { type: 'customer', id: customerId }, 'booking_created', b, { totalToman: total, passengers: req.passengers.length, mode: cfg.mode });
@@ -243,6 +283,6 @@ function createBookingService({ db, store, ledgerRepo, ledgerCfg, provider, cfg,
   }
   const get = (customerId, no) => db.tx(async c => fullView(c, await owned(c, customerId, no)));
   const list = (customerId, limit = 50) => db.tx(async c => { const rows = await store.listForCustomer(c, customerId, Math.min(Math.max(limit, 1), 100)); return Promise.all(rows.map(b => fullView(c, b))); });
-  return { quote, createBooking, createAndProcess, submit, issueTicket, process, cancel, recover, get, list, view, HOLD_UNKNOWN_MS };
+  return { quote, reprice, createBooking, createAndProcess, submit, issueTicket, process, cancel, recover, get, list, view, HOLD_UNKNOWN_MS };
 }
 module.exports = { createBookingService, bookingNo, HOLD_UNKNOWN_MS };
