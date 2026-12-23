@@ -111,10 +111,11 @@
   // the guidance for one frame: null when the frame is good enough to take
   function frameHint(c, st) {
     if (st.bright < 50) return 'dark';
-    if (st.glare > 0.12 || st.bright > 235) return 'bright';
     if (st.motion > 10) return 'steady';
+    // a white page in strong light is very bright without hurting the reading: brightness and glare only explain a frame
+    // where the two MRZ lines cannot be found; a frame where they are found at a usable size is taken
     let L = null; try { L = window.MiriVision ? MiriVision.locate(c)[0] || null : null; } catch (_) { L = null; }
-    if (!L) return st.sharp < 3 ? 'blurry' : 'aim';
+    if (!L) return st.glare > 0.12 || st.bright > 235 ? 'bright' : st.sharp < 3 ? 'blurry' : 'aim';
     const q = L.quad, wpx = Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]), share = wpx / Math.max(c.width, c.height);
     let pq = null; try { pq = MiriVision.pageQuad(L); } catch (_) { pq = null; }
     const out = pq && pq.some(([x, y]) => x < -0.03 * c.width || y < -0.03 * c.height || x > 1.03 * c.width || y > 1.03 * c.height);
