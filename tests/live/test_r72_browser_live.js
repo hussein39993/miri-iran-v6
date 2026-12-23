@@ -130,7 +130,10 @@ test('R7.2 browser: passport scan, passengers, reprice, saved travellers, ticket
     await pickCountry(P2, 'بلد إصدار الجواز', 'ترك', 'TR'); assert.equal(await pickerValue(P2, 'nationality'), 'IQ', 'nationality and issuing country are independent');
     await P2.getByLabel('رقم الجواز', { exact: true }).fill('U12345678'); await P2.getByLabel('انتهاء الجواز', { exact: true }).fill('2033-09-15');
     await pg.locator('[data-add-type]').selectOption('ADULT'); await pg.locator('[data-add-pax]').click();
-    await pg.locator('[data-reprice-status]').filter({ hasText: 'لا توجد مقاعد كافية' }).waitFor({ timeout: 30000 });
+    try { await pg.locator('[data-reprice-status]').filter({ hasText: 'لا توجد مقاعد كافية' }).waitFor({ timeout: 30000 }); } catch (e) {   // diagnostics only
+      const d = await pg.evaluate(() => ({ status: (document.querySelector('[data-reprice-status]') || {}).textContent, pax: document.querySelectorAll('[data-passenger]').length,
+        errs: Array.from(document.querySelectorAll('[data-quote] .err, [data-quote] [role=alert]')).map(x => x.textContent).filter(Boolean).slice(0, 6), add: (document.querySelector('[data-add-pax]') || {}).disabled }));
+      console.log('# R7.2 seats step DIAG ' + JSON.stringify(d)); throw e; }
     assert.ok(await pg.locator('[data-alternatives] [data-offer]').count() >= 1, 'alternatives offered'); assert.equal(await pg.locator('[data-passenger]').count(), 3, 'passenger list unchanged');
     assert.equal(await P2.getByLabel('رقم الجواز', { exact: true }).inputValue(), 'U12345678'); await snap(pg, 'r72-phone-ar-no-seats');
     await pg.locator('[data-reprice-undo]').click();

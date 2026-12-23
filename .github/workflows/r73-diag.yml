@@ -29,4 +29,7 @@ jobs:
           python3 tests/fixtures/passports/generate_photos.py "$RUNNER_TEMP/photos" 6 7202 >/dev/null
           export AUTO_CAMERA_NUMBER=$(python3 tests/fixtures/passports/make_camera_stream.py "$RUNNER_TEMP/photos" "$RUNNER_TEMP/auto.y4m") AUTO_CAMERA_Y4M="$RUNNER_TEMP/auto.y4m"
           nproc; "$CHROME_PATH" --version
-          CONFIRM_DISPOSABLE_LOCAL_DB=yes R72_QA_DATABASE_URL=postgres://postgres:qa-only@127.0.0.1:5432/miri_r72_qa node --test tests/live/test_r73_browser_live.js
+          export PASSPORT_FIXTURES="$RUNNER_TEMP/passports"; python3 tests/fixtures/passports/generate.py "$PASSPORT_FIXTURES" >/dev/null
+          ffmpeg -loglevel error -y -loop 1 -i "$PASSPORT_FIXTURES/tr-standard.jpg" -vf "scale=1280:900,format=yuv420p" -t 2 -r 10 "$PASSPORT_FIXTURES/camera.y4m"
+          export PASSPORT_PHOTOS="$RUNNER_TEMP/photos"
+          CONFIRM_DISPOSABLE_LOCAL_DB=yes R72_QA_DATABASE_URL=postgres://postgres:qa-only@127.0.0.1:5432/miri_r72_qa node --test tests/live/test_r72_browser_live.js
