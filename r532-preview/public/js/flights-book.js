@@ -34,6 +34,8 @@
     iqd: ['ما يعادل بالدينار العراقي', 'معادل دینار عراق', 'Equivalent in Iraqi dinar'], rate: ['سعر الصرف المستخدم', 'نرخ تبدیل', 'Exchange rate used'], noRate: ['سعر الصرف غير متاح حالياً؛ المبلغ بالتومان فقط.', 'نرخ تبدیل فعلاً در دسترس نیست؛ مبلغ فقط به تومان است.', 'No exchange rate is published right now; the amount is in toman only.'],
     due: ['المبلغ المطلوب', 'مبلغ قابل پرداخت', 'Amount due'], short: ['ينقص رصيدك', 'کسری موجودی', 'Your balance is short by'], serverCalc: ['الأسعار محسوبة في الخادم.', 'قیمت‌ها در سرور محاسبه شده است.', 'Prices are calculated by the server.'],
     addPax: ['إضافة مسافر', 'افزودن مسافر', 'Add passenger'], removePax: ['حذف هذا المسافر', 'حذف این مسافر', 'Remove this passenger'], repricing: ['جارٍ التحقق من المقاعد والسعر الجديد…', 'بررسی صندلی و قیمت جدید…', 'Checking seats and the new price…'],
+    dupPax: ['هذا المسافر مُضاف مسبقاً في هذا الحجز (نفس رقم الجواز وبلد الإصدار). احذف التكرار أو صحّح الرقم.', 'این مسافر قبلاً در همین رزرو اضافه شده است (همان شماره گذرنامه و کشور صادرکننده). تکرار را حذف کنید یا شماره را اصلاح کنید.', 'This traveller is already in this booking (same passport number and issuing country). Remove the duplicate or correct the number.'],
+    dupBlock: ['لا يمكن متابعة الحجز: يوجد مسافر مكرر.', 'ادامه رزرو ممکن نیست: یک مسافر تکراری است.', 'The booking cannot continue: a traveller is listed twice.'],
     newPrice: ['تغيّر السعر بعد تعديل المسافرين. راجع التفاصيل ثم أكّد السعر الجديد.', 'قیمت پس از تغییر مسافران عوض شد. بررسی و تأیید کنید.', 'The price changed after the passenger change. Review it and confirm the new price.'], confirmPrice: ['أؤكد السعر الجديد', 'قیمت جدید را تأیید می‌کنم', 'I confirm the new price'],
     samePrice: ['تم تحديث المسافرين. راجع السعر قبل الدفع.', 'مسافران به‌روز شد. قیمت را بررسی کنید.', 'Passengers updated. Check the price before paying.'],
     noSeats: ['لا توجد مقاعد كافية في هذه الرحلة للعدد الجديد. بيانات المسافرين محفوظة؛ اختر رحلة بديلة أو أعد العدد السابق.', 'برای تعداد جدید صندلی کافی نیست. اطلاعات مسافران حفظ شد؛ پرواز دیگری انتخاب کنید.', 'Not enough seats on this flight for the new number. Passenger data is kept; pick another flight or go back.'],
@@ -192,7 +194,7 @@
     }
     // R7.2 one ticket per passenger or all in one file; preview, print A4, share (Web Share with the PDF where the device allows), e-mail
     const ls = select([['ar', 'العربية'], ['fa', 'فارسی'], ['en', 'English']], lang()), ps = select([['1', tx('withPrice')], ['0', tx('noPriceT')]], '1');
-    const pax = select([['', tx('tkAll')]].concat(((b && b.passengers) || []).map((p, i) => [String(i), nf(i + 1) + ' · ' + p.firstName + ' ' + p.lastName])), '');
+    const pax = select([['', tx('tkAll')]].concat(((b && b.passengers) || []).map((p, i) => [String(i), nf(i + 1) + ' · ' + p.firstName + ' ' + p.lastName])), ''); pax.setAttribute('translate', 'no');
     ls.setAttribute('data-tk-lang', ''); ps.setAttribute('data-tk-price', ''); pax.setAttribute('data-tk-pax', '');
     const msg = mk('p', '', 'muted', { role: 'status' }), get = async () => { msg.textContent = ''; const x = await ticketBlob(no, ls.value, ps.value === '1', pax.value); if (!x) msg.textContent = tx('tkFail'); return x; };
     const pv = btn(tx('preview'), 'ghost2 small', { 'data-tk-preview': '' }), dl = btn(tx('download'), 'ghost2 small', { 'data-tk-download': '' }), pr = btn(tx('print'), 'ghost2 small', { 'data-tk-print': '' }), sh = btn(tx('share'), 'ghost2 small', { 'data-tk-share': '' }), em = btn(tx('emailT'), 'ghost2 small', { 'data-tk-email': '' });
@@ -251,11 +253,24 @@
       }
       const old = st.p.totalToman; st.o = x.data.offer; st.p = x.data.quote; st.q = { ...st.q, ...m }; st.forms = nextForms; key = null;   // the old price is void: a new offer id
       st.needConfirm = st.p.totalToman !== old; conf.checked = false; confL.hidden = !st.needConfirm; info.textContent = st.needConfirm ? tx('newPrice') : tx('samePrice');
-      drawPrice(); drawForms();
+      drawPrice(); drawForms(); dupCheck();
     }
+    // R7.3: one passport (number + issuing country) once per booking; the first entry stays, later copies are marked and block paying
+    function dupCheck() {
+      const seen = []; let any = false;
+      for (const f of st.forms) { const k = f.docKey(); const dup = !!k.num && seen.some(s => s.num === k.num && (!s.issuer || !k.issuer || s.issuer === k.issuer)); f.markDup(dup); any = any || dup; if (k.num) seen.push(k); }
+      dupMsg.hidden = !any;
+      if (any && !pay.disabled) { pay.disabled = true; dupOff = true; } else if (!any && dupOff) { pay.disabled = false; dupOff = false; }   // only undo what this check did
+      return any;
+    }
+    let dupOff = false;
+    const dupMsg = mk('p', tx('dupBlock'), 'err', { role: 'alert', 'data-dup-block': '', hidden: '' });
+    let dupT = 0; const dupSoon = () => { clearTimeout(dupT); dupT = setTimeout(dupCheck, 120); };
+    formsBox.addEventListener('mi-pax-changed', dupSoon); formsBox.addEventListener('input', dupSoon); formsBox.addEventListener('change', dupSoon);
     addB.onclick = () => change(st.forms.concat([paxForm(addSel.value, trip, sv)]));
     pay.onclick = async () => {
-      out.textContent = ''; for (const f of st.forms) f.clear(); if (!acc.checked) { out.textContent = tx('accept'); return; }
+      out.textContent = ''; for (const f of st.forms) f.clear(); if (dupCheck()) { out.textContent = tx('dupBlock'); const d = formsBox.querySelector('[data-pax-duplicate] input'); if (d) d.focus(); return; }
+      if (!acc.checked) { out.textContent = tx('accept'); return; }
       if (st.needConfirm && !conf.checked) { out.textContent = tx('newPrice'); conf.focus(); return; }
       const nv = notify.value(); if (!nv) return;
       pay.disabled = true; pay.textContent = tx('working'); key = key || newKey();
@@ -270,8 +285,8 @@
       savedCache = null; done(stage, x.data.booking || x.data, savedMsg);
     };
     const leg = mk('p', city(st.o.from) + ' → ' + city(st.o.to) + ' · ' + String(st.o.departureAt || '').slice(0, 16).replace('T', ' '), 'muted');
-    stage.replaceChildren(leg, priceBox, info, altBox, formsBox, addRow, notify.el, accL, confL, pay, out);
-    drawPrice(); drawForms();
+    stage.replaceChildren(leg, priceBox, info, altBox, formsBox, addRow, notify.el, accL, confL, dupMsg, pay, out);
+    drawPrice(); drawForms(); dupCheck();
   }
   // ---------- who hears about changes to the flight ----------
   function notifyBox() {
@@ -287,7 +302,7 @@
   }
   // ---------- one passenger ----------
   function paxForm(type, trip, saved) {
-    const NOFIX = { autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', autocapitalize: 'characters', dir: 'ltr', lang: 'en' };   // R7.2.1 names and numbers exactly as on the passport
+    const NOFIX = { autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', autocapitalize: 'characters', dir: 'ltr', lang: 'en', translate: 'no', class: 'notranslate' };   // R7.2.1 names and numbers exactly as on the passport
     const first = input('text', { ...NOFIX, maxlength: '60' }), last = input('text', { ...NOFIX, maxlength: '60' }), birth = input('date', { max: day(0) });
     const gender = select([['MALE', tx('male')], ['FEMALE', tx('female')]], 'MALE'), nid = input('text', { inputmode: 'numeric', maxlength: '10', dir: 'ltr' });
     const doc = input('text', { ...NOFIX, maxlength: '20' }), exp = input('date', { min: day(1) }), phone = input('tel', { inputmode: 'tel', maxlength: '16', placeholder: '+964…', dir: 'ltr' });
@@ -302,10 +317,11 @@
       documentCountry: dcP ? field(tx('dcountry'), dcP.el, dcP.input) : field(tx('dcountry'), dcFallback), phoneNumber: field(tx('phone'), phone) };
     F.documentCountry.append(dcHint);
     let index = 0, filledBy = mk('p', '', 'ok small', { 'data-scan-filled': '' }); filledBy.hidden = true;
-    const sync = () => { const pp = trip().international || natVal() !== 'IR'; F.nationalId.hidden = natVal() !== 'IR'; F.documentCountry.hidden = !pp; F.phoneNumber.hidden = index !== 0; };
+    const sync = () => { const pp = trip().international || natVal() !== 'IR'; F.nationalId.hidden = natVal() !== 'IR'; F.documentCountry.hidden = !pp; F.phoneNumber.hidden = index !== 0;
+      if (el.isConnected) el.dispatchEvent(new CustomEvent('mi-pax-changed', { bubbles: true })); };   // R7.3: the booking re-checks duplicates (typed, scanned or saved data)
     const el = mk('fieldset', null, 'note pax-card'), legend = mk('legend'), warn = mk('p', '', 'warn', { 'data-saved-warning': '' }); warn.hidden = true;
     const rm = btn('×', 'ghost2 small pax-remove', { 'data-remove-pax': '' }), scan = btn('📷 ' + tx('scan'), 'ghost2', { 'data-scan-open': '' });
-    const sv = (saved || []).length ? select([['', '—']].concat(saved.map(s => [s.id, s.firstName + ' ' + s.lastName + ' · ' + s.birthDate])), '') : null;
+    const sv = (saved || []).length ? select([['', '—']].concat(saved.map(s => [s.id, s.firstName + ' ' + s.lastName + ' · ' + s.birthDate])), '') : null; if (sv) sv.setAttribute('translate', 'no');
     const saveMe = input('checkbox', { 'data-save-pax': '' }), saveL = mk('label', null, 'row small'); saveL.append(saveMe, mk('span', ' ' + tx('saveMe')));
     const api = { type, el, savedId: null, onRemove: null };
     rm.onclick = () => api.onRemove && api.onRemove();
@@ -333,8 +349,11 @@
     return Object.assign(api, {
       setIndex(i, total) { index = i; el.setAttribute('data-passenger', String(i)); el.setAttribute('data-pax-type', type); legend.textContent = tx('pax') + ' ' + nf(i + 1) + ' · ' + tx(TYPE_KEY[type]); rm.hidden = total <= 1; rm.setAttribute('aria-label', tx('removePax') + ' ' + nf(i + 1)); sync(); },
       clear: () => Object.values(F).forEach(f => { f._err.textContent = ''; }),
-      mark: (k, v) => { const f = F[k.replace(/^profile\./, '')]; if (f) f._err.textContent = String(v); },
+      mark: (k, v) => { const f = F[k.replace(/^profile\./, '')]; if (f) f._err.textContent = v === 'duplicate' ? tx('dupPax') : String(v); },
       wantsSave: () => saveMe.checked,
+      // R7.3 duplicate check key: passport number + issuing country (the nationality when no separate issuer is asked)
+      docKey: () => ({ num: doc.value.trim().toUpperCase().replace(/[^A-Z0-9]/g, ''), issuer: !F.documentCountry.hidden ? (dcVal() || natVal() || '') : '' }),
+      markDup: on => { F.documentNumber.classList.toggle('invalid', on); F.documentNumber._err.textContent = on ? tx('dupPax') : (F.documentNumber._err.textContent === tx('dupPax') ? '' : F.documentNumber._err.textContent); if (on) el.setAttribute('data-pax-duplicate', ''); else el.removeAttribute('data-pax-duplicate'); },
       savedValue: () => { const o = { firstName: first.value.trim(), lastName: last.value.trim(), birthDate: birth.value, gender: gender.value, nationality: natVal() }; if (dcVal()) o.documentCountry = dcVal(); if (doc.value.trim()) o.documentNumber = doc.value.trim().toUpperCase(); if (exp.value) o.documentExpiry = exp.value; if (natVal() === 'IR' && nid.value.trim()) o.nationalId = nid.value.trim(); return o; },
       value: () => { const pp = !F.documentCountry.hidden, prof = { gender: gender.value, nationality: natVal() };
         if (natVal() === 'IR') prof.nationalId = nid.value.trim(); if (pp) prof.documentCountry = dcVal() || natVal(); if (index === 0) prof.phoneNumber = phone.value.trim();
@@ -377,7 +396,7 @@
     savedCache = null; const xs = await savedList(); if (!xs.length) { box.replaceChildren(); return; }
     box.replaceChildren(mk('h3', tx('savedTitle')), ...xs.map(s => { const row = mk('div', null, 'note row', { 'data-saved-passenger': s.id }), del = btn(tx('del'), 'ghost2 small', { 'data-saved-delete': s.id });
       del.onclick = async () => { if (!confirm(tx('delQ'))) return; del.disabled = true; const r = await Api.post('/api/bookings/saved-passengers/' + s.id + '/delete', {}); if (r.ok) loadSaved(box); else del.disabled = false; };
-      row.append(mk('span', s.firstName + ' ' + s.lastName + ' · ' + s.birthDate + (s.documentNumber ? ' · ******' + s.documentNumber.slice(-3) : '')), del); return row; }));
+      row.append(mk('span', s.firstName + ' ' + s.lastName + ' · ' + s.birthDate + (s.documentNumber ? ' · ******' + s.documentNumber.slice(-3) : ''), 'notranslate', { translate: 'no', dir: 'ltr' }), del); return row; }));
   }
   window.MiriFlights = { mount };
 })();

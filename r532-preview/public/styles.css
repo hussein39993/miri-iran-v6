@@ -152,3 +152,21 @@ textarea.mono{width:100%;font:15px/1.4 ui-monospace,Consolas,monospace;border:1p
 .scan-progress{display:flex;align-items:center;gap:10px;margin:10px 0}.scan-progress progress{flex:1;height:14px;accent-color:var(--gold)}
 .name-split .row{display:flex;flex-wrap:wrap;gap:6px;direction:ltr}.name-split button.on{background:var(--gold);color:#111;border-color:var(--gold)}
 [data-scan-apply][aria-disabled=true]{opacity:.6}
+
+/* R7.3: account forms - field errors, password toggle and rules */
+.acct .field.invalid input,.acct .field.invalid select,.panel .field.invalid input{border-color:#d33!important;box-shadow:0 0 0 2px rgba(221,51,51,.18)}
+.acct .field.invalid label{color:#d33}
+.field .err:empty{display:none}
+.field .err{display:block;color:#d33;margin-top:.25rem;font-size:.85rem}
+.pw-wrap{position:relative;display:flex;align-items:center}
+.pw-wrap input{flex:1;padding-right:2.6rem!important}
+.pw-eye{position:absolute;right:.3rem;left:auto;background:none;border:0;cursor:pointer;font-size:1.1rem;padding:.3rem;line-height:1}
+.pw-rules{list-style:none;margin:.35rem 0 0;padding:0;display:flex;flex-wrap:wrap;gap:.2rem .8rem;font-size:.8rem}
+.pw-rules li.no{color:var(--muted,#888)}
+.pw-rules li.ok{color:#1a8a4a}
+
+/* R7.3: passport auto capture */
+.scan-hint{margin:.5rem 0;padding:.5rem .7rem;border-radius:8px;background:rgba(0,0,0,.06);font-weight:600;text-align:center}
+.scan-hint[data-scan-hint=hold]{background:rgba(43,182,115,.15);color:#1a8a4a}
+.scan-hint[data-scan-hint=dark],.scan-hint[data-scan-hint=bright],.scan-hint[data-scan-hint=blurry],.scan-hint[data-scan-hint=again]{background:rgba(231,160,60,.18)}
+.scan-guide.ok{border-color:#2bb673!important;box-shadow:0 0 0 9999px rgba(0,0,0,.25),0 0 0 3px rgba(43,182,115,.5) inset}

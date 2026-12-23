@@ -259,8 +259,10 @@ test('R7.2 browser: passport scan, passengers, reprice, saved travellers, ticket
       await cp.locator('[data-flight-search]').click(); await cp.locator('[data-flight-results] [data-pick]').first().waitFor({ timeout: 20000 }); await cp.locator('[data-flight-results] [data-pick]').first().click(); await cp.locator('[data-quote]').waitFor({ timeout: 20000 });
       await cp.locator('[data-passenger="0"] [data-scan-open]').click(); const s = cp.locator('[data-passport-scanner="0"]'); await s.locator('[data-scan-camera]').click(); await s.locator('[data-scan-video]').waitFor({ timeout: 15000 });
       await cp.waitForFunction(() => { const v = document.querySelector('[data-scan-video]'); return v && v.videoWidth > 0; }, null, { timeout: 15000 }); await snap(cp, 'r72-phone-fa-camera', true);
-      await s.locator('[data-scan-shoot]').click(); assert.equal(await cp.locator('[data-scan-video]').count(), 0, 'camera stopped after capture');
-      await s.locator('[data-scan-read]').click(); await s.locator('[data-scan-review]').waitFor({ timeout: 90000 }); assert.equal(await s.locator('[data-scan-field="documentNumber"] input:not([type=checkbox])').inputValue(), 'U12345678');
+      // R7.3: auto capture may take the shot first (then it reads by itself); otherwise the manual button still works
+      const manual = await s.locator('[data-scan-shoot]').click({ timeout: 3000 }).then(() => true, () => false); assert.equal(await cp.locator('[data-scan-video]').count(), 0, 'camera stopped after capture');
+      if (manual) { const rd = s.locator('[data-scan-read]'); await rd.click({ timeout: 20000 }).catch(() => {}); }
+      await s.locator('[data-scan-review]').waitFor({ timeout: 90000 }); assert.equal(await s.locator('[data-scan-field="documentNumber"] input:not([type=checkbox])').inputValue(), 'U12345678');
       await snap(cp, 'r72-phone-fa-camera-review', true); await s.locator('[data-scan-close]').click();
     }
 

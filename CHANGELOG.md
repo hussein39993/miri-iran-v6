@@ -1,5 +1,29 @@
 # Changelog
 
+## R7.3 — 2026-12-23 — sign-up errors, passport auto capture, duplicate passengers
+
+- **Sign-up failure, root cause:** in the test stage the server refuses e-mails that are not on the owner's list with
+  `ACCOUNTS_NOT_OPEN`, before checking the form, and the page had no text for that code, so it showed the generic
+  "something went wrong". Fixed on both sides:
+  - server (`server/customers/handler.js`, re-pinned): register / forgot-password / resend-verification check the form
+    format first (no data looked up), then the test list;
+  - page (`js/account.js`): message under the field it belongs to, field turned red and focused; live checks for name,
+    e-mail, phone (Arabic/Persian digits accepted) and password confirmation; password rules list and show/hide button;
+    test-stage note; clear texts for test-list refusal, rate limit, network, timeout and server errors (unknown errors show
+    only a short code, never server details); login, sign-up, forgot and reset, in Arabic, Persian and English.
+- **Passport auto capture** (`js/passport-scanner.js`): rear camera after the person's permission, guide frame, MRZ found in
+  the live picture, brightness / glare / movement / sharpness / size checks with live hints, automatic shot after two good
+  frames, camera stopped, straight to the R7.2.1 reader and the review; up to two automatic retries when the reading is
+  incomplete; manual capture, upload, MRZ text and manual entry kept. Everything stays in the browser.
+- **External passport-reader port:** `MiriPassportScanner.registerReader()` (docs/R7.3-PASSPORT-READER-PORT.md).
+- **Duplicate passengers:** the same passport number + issuing country only once per booking, checked on the page (typed,
+  scanned or saved traveller; booking button blocked with a clear message) and on the server (`server/booking/validate.js`,
+  `passengers[i].documentNumber = duplicate`). Other bookings are not affected.
+- **Translate protection:** brand name, passenger names, passport numbers and saved-traveller lines carry `translate="no"`.
+- Tests: `tests/test_r73_units.js`, `tests/live/test_r73_browser_live.js` (fake camera stream from a synthetic photo:
+  `tests/fixtures/passports/make_camera_stream.py`), additions to `test_accounts_open_live.js`; the R7.2 camera step accepts
+  the automatic shot. Commercial bookings and payments stay disabled in production.
+
 ## R7.2.1 — passport reading fixed for real phone photos (no real bookings, no real payments)
 Found by the owner on an iPhone with an Iraqi passport: all names in one field with a stray letter, issuing country empty.
 Cause: real MRZs are printed in **OCR-B**, whose '<' a general OCR model reads as K or L; the surname/given-name separator and the

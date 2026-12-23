@@ -6,7 +6,7 @@ const { AppError } = require('../errors');
 const { writeAudit } = require('../customers/audit');
 const NUM = { imageW: [1, 20000], imageH: [1, 20000], sharpness: [0, 1e7], contrast: [0, 255], brightness: [0, 255], glare: [0, 1], angle: [-360, 360], lineConf1: [0, 1], lineConf2: [0, 1],
   glyphs1: [0, 200], glyphs2: [0, 200], unreadable1: [0, 44], unreadable2: [0, 44], checksPassed: [0, 5], attempts: [0, 200], ms: [0, 600000], variant: [0, 10], fileKb: [0, 30000] };
-const ENUM = { device: ['iphone', 'ipad', 'android', 'mac', 'windows', 'linux', 'other'], browser: ['safari', 'chrome', 'firefox', 'edge', 'samsung', 'other'], source: ['camera', 'upload', 'pdf', 'text'],
+const ENUM = { device: ['iphone', 'ipad', 'android', 'mac', 'windows', 'linux', 'other'], browser: ['safari', 'chrome', 'firefox', 'edge', 'samsung', 'other'], source: ['camera', 'camera_auto', 'upload', 'pdf', 'text'],
   method: ['geometric', 'search', 'none'], outcome: ['read', 'partial', 'not_found', 'error'], located: ['yes', 'no'] };
 const CHECKS = ['documentNumber', 'birthDate', 'expiryDate', 'personalNumber', 'composite'];
 // exact list of the scanner's warning codes: an arbitrary capital-letter word (a name) can never pass as a "code"

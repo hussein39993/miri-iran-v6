@@ -71,6 +71,13 @@ function createBody(b, { cfg, quote, nowMs, profile }) {
   if (!Array.isArray(b.passengers) || b.passengers.length < 1 || b.passengers.length > cfg.maxPassengers) errs.passengers = 'between 1 and ' + cfg.maxPassengers;
   const dep = quote && quote.departureAt ? Date.parse(quote.departureAt) : NaN;
   const ps = Array.isArray(b.passengers) ? b.passengers.slice(0, cfg.maxPassengers).map((p, i) => passenger(p, i, { nowMs, departureMs: Number.isFinite(dep) ? dep : null, minMonths: cfg.passportMinMonths, international: !quote || quote.international !== false, profile }, errs)) : [];
+  // R7.3: the same passport (number + issuing country) may appear only once in one booking; other bookings are not affected
+  const docKey = p => (p && typeof p.documentNumber === 'string' ? p.documentNumber.toUpperCase().replace(/[^A-Z0-9]/g, '') : '');
+  const issuer = p => (p && p.profile && typeof p.profile === 'object' ? String(p.profile.documentCountry || '').toUpperCase() : '');
+  if (Array.isArray(b.passengers)) b.passengers.slice(0, cfg.maxPassengers).forEach((p, j, all) => {
+    const k = docKey(p); if (!k) return;
+    for (let i = 0; i < j; i++) if (docKey(all[i]) === k && (!issuer(all[i]) || !issuer(p) || issuer(all[i]) === issuer(p))) { errs['passengers[' + j + '].documentNumber'] = 'duplicate'; break; }
+  });
   if (quote && Number.isInteger(quote.passengerCount) && Array.isArray(b.passengers) && b.passengers.length !== quote.passengerCount) errs.passengers = 'this offer was priced for ' + quote.passengerCount + ' passenger(s)';
   if (Object.keys(errs).length) bad(errs);
   return { offerId: b.offerId, expectedFareToman: b.expectedFareToman, confirmedFareToman: b.confirmedFareToman, refundPolicy: b.refundPolicy, passengers: ps, notify };

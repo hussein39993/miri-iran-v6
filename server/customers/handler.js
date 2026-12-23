@@ -124,6 +124,8 @@ function createAccountsHandler(o = {}) {
       case '/api/auth/register': {
         needMethod(req, 'POST');
         const b = await body(req, ctx);
+        // R7.3: the form is checked before the test-stage list, so a mistyped field is reported on that field (no data is looked up for this)
+        require('./validate').register(b || {});
         gate(b.email, false);
         if (o.unifiedLogin && adminAuth && typeof b.email === 'string' &&
           b.email.normalize('NFKC').trim().toLowerCase() === String(adminAuth.user).toLowerCase())
@@ -131,9 +133,9 @@ function createAccountsHandler(o = {}) {
         return send(await wrap(() => service.register(res, c, b)));
       }
       case '/api/auth/verify-email': needMethod(req, 'POST'); return send(await wrap(async () => service.verifyEmail(res, c, await body(req, ctx))));
-      case '/api/auth/resend-verification': { needMethod(req, 'POST'); const b = await body(req, ctx); gate(b.email, false); return send(await wrap(async () => service.resendVerification(res, c, b))); }
+      case '/api/auth/resend-verification': { needMethod(req, 'POST'); const b = await body(req, ctx); require('./validate').email(b || {}); gate(b.email, false); return send(await wrap(async () => service.resendVerification(res, c, b))); }
       case '/api/auth/login': { needMethod(req, 'POST'); const b = await body(req, ctx); gate(b.email, true); return send(await wrap(async () => service.login(res, c, b))); }
-      case '/api/auth/forgot-password': { needMethod(req, 'POST'); const b = await body(req, ctx); gate(b.email, false); return send(await wrap(async () => service.forgotPassword(res, c, b))); }
+      case '/api/auth/forgot-password': { needMethod(req, 'POST'); const b = await body(req, ctx); require('./validate').email(b || {}); gate(b.email, false); return send(await wrap(async () => service.forgotPassword(res, c, b))); }
       case '/api/auth/reset-password': needMethod(req, 'POST'); return send(await wrap(async () => service.resetPassword(res, c, await body(req, ctx))));
       default: break;
     }

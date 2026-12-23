@@ -53,6 +53,12 @@ test('option C (test stage): real-mail sign-up, verification, password reset; st
     const pw1 = 'First-pass-' + crypto.randomBytes(6).toString('hex'), pw2 = 'Second-pass-' + crypto.randomBytes(6).toString('hex');
     assert.equal((await api('/api/auth/register', { fullName: 'Stranger', email: outsider, password: pw1, lang: 'ar' })).status, 403);
     assert.equal((await api('/api/auth/forgot-password', { email: outsider })).status, 403);
+    // R7.3: the refusal names its reason (code), and a mistyped form is reported on its fields before the test-list check
+    assert.equal((await api('/api/auth/register', { fullName: 'Stranger', email: outsider, password: pw1, lang: 'ar' })).body.error.code, 'ACCOUNTS_NOT_OPEN');
+    { const bad = await api('/api/auth/register', { fullName: 'S', email: 'not-an-email', phone: '12', password: 'short', lang: 'ar' }); assert.equal(bad.status, 400);
+      assert.deepEqual(Object.keys(bad.body.error.fields).sort(), ['email', 'fullName', 'password', 'phone']); assert.equal(bad.body.error.fields.password, 'too_short');
+      assert.ok(!/stack|at |sql|postgres/i.test(JSON.stringify(bad.body)), 'no server detail in the answer'); }
+    assert.equal((await api('/api/auth/forgot-password', { email: 'x@' })).body.error.code, 'VALIDATION');
     assert.equal((await api('/api/auth/unified-login', { identifier: outsider, password: pw1 })).status, 401);
     assert.equal((await deliver()).length, 0, 'no mail for unlisted addresses');
 

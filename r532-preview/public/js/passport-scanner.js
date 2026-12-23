@@ -65,6 +65,16 @@
     repWhat: ['يُرسل فقط ما يلي (لا صورة ولا أي حرف أو رقم من الجواز):', 'فقط موارد زیر فرستاده می‌شود (بدون تصویر و بدون هیچ حرف یا عدد گذرنامه):', 'Only this is sent (no image, no letter or number of the passport):'],
     repSend: ['أرسل التقرير', 'ارسال گزارش', 'Send the report'], repOk: ['شكراً، أُرسل التقرير.', 'سپاس، گزارش فرستاده شد.', 'Thank you, the report was sent.'],
     printedOk: ['يطابق المطبوع في الصفحة', 'با متن چاپی صفحه یکی است', 'matches the printed page'], splitSuggested: ['اقتُرح هذا التقسيم من النص المطبوع؛ أكّده أو غيّره.', 'این تقسیم از متن چاپی پیشنهاد شد؛ تأیید یا تغییر دهید.', 'This split was proposed from the printed text; confirm or change it.'],
+    // R7.3 auto capture: live guidance while the camera looks for the passport
+    h: { aim: ['ضع صفحة البيانات داخل الإطار مع السطرين السفليين (<<<)', 'صفحه مشخصات را با دو خط پایین (<<<) داخل کادر بگذارید', 'Put the data page in the frame, with the two bottom lines (<<<)'],
+      dark: ['الإضاءة ضعيفة: انتقل إلى مكان أكثر إضاءة', 'نور کم است: به جای روشن‌تر بروید', 'Too dark: move somewhere brighter'],
+      bright: ['ضوء قوي أو انعكاس: أمِل الجواز قليلاً', 'نور شدید یا بازتاب: گذرنامه را کمی کج کنید', 'Too bright or glare: tilt the passport a little'],
+      steady: ['ثبّت الهاتف…', 'گوشی را ثابت نگه دارید…', 'Hold the phone still…'], blurry: ['الصورة غير واضحة: ثبّت الهاتف أو أبعده قليلاً حتى تتضح', 'تصویر تار است: گوشی را ثابت نگه دارید یا کمی دور کنید', 'Not sharp: hold still or move back a little until it focuses'],
+      closer: ['قرّب الهاتف من الجواز', 'گوشی را به گذرنامه نزدیک‌تر کنید', 'Move the phone closer'], farther: ['أبعد الهاتف قليلاً: يجب أن تظهر الصفحة كاملة', 'گوشی را کمی دور کنید: کل صفحه باید دیده شود', 'Move back a little: the whole page must show'],
+      hold: ['ممتاز، لا تتحرك…', 'عالی، تکان نخورید…', 'Good, keep still…'], shot: ['تم الالتقاط تلقائياً. جارٍ القراءة…', 'خودکار گرفته شد. در حال خواندن…', 'Captured automatically. Reading…'],
+      again: ['لم تكتمل القراءة. نحاول مرة أخرى تلقائياً: ثبّت الهاتف والجواز مسطّح.', 'خواندن کامل نشد. دوباره خودکار تلاش می‌کنیم: گوشی ثابت و گذرنامه صاف.', 'The reading was incomplete. Trying again automatically: hold still, passport flat.'],
+      auto: ['الالتقاط التلقائي يعمل: لا حاجة لضغط زر', 'گرفتن خودکار فعال است: لازم نیست دکمه بزنید', 'Auto capture is on: no need to press a button'] },
+    reader: ['قراءة من جهاز سكانر الجوازات', 'خواندن از دستگاه گذرنامه‌خوان', 'Read from the passport scanner device'], readerBusy: ['جارٍ القراءة من الجهاز…', 'در حال خواندن از دستگاه…', 'Reading from the device…'],
     hwNote: ['قارئات الجوازات الاحترافية (USB / TWAIN / WIA) غير موصولة حالياً.', 'دستگاه‌های گذرنامه‌خوان حرفه‌ای (USB / TWAIN / WIA) فعلاً وصل نیستند.', 'Professional passport readers (USB / TWAIN / WIA) are not connected yet.']
   };
   const lang = () => { const l = (window.UI && UI.S && UI.S.lang) || document.documentElement.lang || 'ar'; return ['ar', 'fa', 'en'].includes(l) ? l : 'ar'; };
@@ -79,12 +89,43 @@
     camera: { available: () => !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.isSecureContext) },
     file: { available: () => true },
     keyboard: { available: () => true },
-    hardware: { available: () => false, status: 'NOT_CONNECTED' }   // future local bridge (see docs/R7.2-PASSPORT-READERS.md)
+    // R7.3 port for external passport readers (docs/R7.3-PASSPORT-READER-PORT.md): a local bridge registers itself with
+    // MiriPassportScanner.registerReader({ id, name, read: () => Promise<{ mrz: 'line1\nline2' } | { image: Blob|HTMLCanvasElement }> })
+    hardware: { readers: [], available() { return this.readers.length > 0; }, get status() { return this.readers.length ? 'CONNECTED' : 'NOT_CONNECTED'; } }
   };
+  function registerReader(r) {
+    if (!r || typeof r.read !== 'function' || !/^[a-z0-9._-]{2,40}$/i.test(String(r.id || ''))) throw new Error('registerReader: needs { id, name, read() }');
+    const list = adapters.hardware.readers; const i = list.findIndex(x => x.id === r.id); const item = Object.freeze({ id: String(r.id), name: String(r.name || r.id).slice(0, 60), read: r.read });
+    if (i >= 0) list[i] = item; else list.push(item); return () => { const j = list.indexOf(item); if (j >= 0) list.splice(j, 1); };
+  }
+  // frame quality for auto capture: brightness, sharpness (mean neighbour difference) and movement against the previous frame
+  function frameStats(c, prevThumb) {
+    const w = c.width, h = c.height, d = c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, w, h).data;
+    let sum = 0, n = 0, edge = 0, sat = 0;
+    for (let y = 2; y < h - 2; y += 3) { let prev = -1; for (let x = 0; x < w; x += 2) { const i = (y * w + x) * 4, g = (d[i] * 77 + d[i + 1] * 150 + d[i + 2] * 29) >> 8; sum += g; n++; if (g > 250) sat++; if (prev >= 0) edge += Math.abs(g - prev); prev = g; } }
+    const T = document.createElement('canvas'); T.width = 32; T.height = 24; const tc = T.getContext('2d', { willReadFrequently: true }); tc.drawImage(c, 0, 0, 32, 24);
+    const td = tc.getImageData(0, 0, 32, 24).data, thumb = new Uint8Array(768); for (let i = 0; i < 768; i++) thumb[i] = (td[i * 4] * 77 + td[i * 4 + 1] * 150 + td[i * 4 + 2] * 29) >> 8;
+    let motion = 0; if (prevThumb) { for (let i = 0; i < 768; i++) motion += Math.abs(thumb[i] - prevThumb[i]); motion /= 768; } else motion = 99;
+    return { bright: sum / n, sharp: edge / n, glare: sat / n, motion, thumb };
+  }
+  // the guidance for one frame: null when the frame is good enough to take
+  function frameHint(c, st) {
+    if (st.bright < 50) return 'dark';
+    if (st.glare > 0.12 || st.bright > 235) return 'bright';
+    if (st.motion > 10) return 'steady';
+    let L = null; try { L = window.MiriVision ? MiriVision.locate(c)[0] || null : null; } catch (_) { L = null; }
+    if (!L) return st.sharp < 3 ? 'blurry' : 'aim';
+    const q = L.quad, wpx = Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]), share = wpx / Math.max(c.width, c.height);
+    let pq = null; try { pq = MiriVision.pageQuad(L); } catch (_) { pq = null; }
+    const out = pq && pq.some(([x, y]) => x < -0.03 * c.width || y < -0.03 * c.height || x > 1.03 * c.width || y > 1.03 * c.height);
+    if (share < 0.38) return 'closer';
+    if (out || share > 0.97) return 'farther';
+    return null;
+  }
 
   // open({ index, type, current: {field: value}, trip: {departureDate, lastDate, international, expectedType}, onApply(fields, meta) })
   function open(opts) {
-    let stream = null, page = null, rot = 0, cropBox = null, busy = false, objectUrls = [], dead = false;
+    let stream = null, page = null, rot = 0, cropBox = null, busy = false, objectUrls = [], dead = false, autoTimer = 0, autoShot = false, autoTries = 0;
     const dlg = mk('div', null, 'scan-dlg', { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'scan-h', 'data-passport-scanner': String(opts.index) });
     const panel = mk('div', null, 'scan-panel card'), body = mk('div', null, 'scan-body'), status = mk('p', '', 'muted', { role: 'status', 'aria-live': 'polite', 'data-scan-status': '' });
     const h = mk('h2', tx('title') + ' · ' + tx('forPax') + ' ' + (opts.index + 1), null, { id: 'scan-h' }), x = btn('×', 'ghost2 scan-x', { 'aria-label': tx('close'), 'data-scan-close': '' });
@@ -92,7 +133,9 @@
     const lastFocus = document.activeElement; x.onclick = () => close();
     dlg.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); close(); } if (e.key === 'Tab') trap(e); });
     function trap(e) { const f = Array.from(panel.querySelectorAll('button,input,textarea,select,[tabindex]')).filter(n => !n.disabled && n.offsetParent !== null); if (!f.length) return; const a = f[0], z = f[f.length - 1]; if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } }
-    function stopCamera() { if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; } }
+    function stopCamera() { clearTimeout(autoTimer); if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; } }
+    // an automatic shot that could not be read fully: back to the camera on its own (3 times at most), then the normal choices
+    function retryAuto() { if (!autoShot || autoTries >= 2 || dead) return false; autoTries++; autoShot = false; camera(tx('again', 'h')); return true; }
     function wipe() { stopCamera(); if (page) { page.width = 0; page.height = 0; page = null; } for (const u of objectUrls) URL.revokeObjectURL(u); objectUrls = []; body.querySelectorAll('canvas').forEach(c => { c.width = 0; c.height = 0; }); body.querySelectorAll('input[type=file]').forEach(i => { i.value = ''; }); body.querySelectorAll('textarea').forEach(t => { t.value = ''; }); }
     function close() { if (dead) return; dead = true; wipe(); dlg.remove(); if (window.MiriPassportOCR) MiriPassportOCR.release(); if (lastFocus && lastFocus.focus) lastFocus.focus(); if (opts.onClose) opts.onClose(); }
     // R7.2.1 opt-in technical report: measurements only. The person sees the exact content before sending it.
@@ -122,25 +165,63 @@
       const phone = mk('input', null, null, { type: 'file', accept: 'image/*', capture: 'environment', hidden: '', 'data-scan-capture': '' });
       const bCam = btn(tx('camera'), 'cta', { 'data-scan-camera': '' }), bUp = btn(tx('upload'), 'ghost2', { 'data-scan-upload': '' }), bPh = btn(tx('phoneCam'), 'ghost2'), bTx = btn(tx('mrzText'), 'ghost2', { 'data-scan-text': '' }), bMan = btn(tx('manual'), 'ghost2', { 'data-scan-manual': '' });
       if (!adapters.camera.available()) bCam.hidden = true; if (!/Android|iPhone|iPad|Mobi/i.test(navigator.userAgent)) bPh.hidden = true;
-      bCam.onclick = camera; bUp.onclick = () => file.click(); bPh.onclick = () => phone.click(); bTx.onclick = textEntry; bMan.onclick = () => close();
+      bCam.onclick = () => camera(); bUp.onclick = () => file.click(); bPh.onclick = () => phone.click(); bTx.onclick = textEntry; bMan.onclick = () => close();
       file.onchange = phone.onchange = e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) fromFile(f); };
-      g.append(bCam, bPh, bUp, bTx, bMan, file, phone); body.replaceChildren(mk('p', tx('tip'), 'muted'), g, mk('p', tx('hwNote'), 'muted small', { 'data-scan-hardware': adapters.hardware.status }));
+      const readers = adapters.hardware.readers.map(r => { const b = btn(tx('reader') + ' · ' + r.name, 'ghost2', { 'data-scan-reader': r.id }); b.onclick = () => fromReader(r); return b; });
+      g.append(bCam, ...readers, bPh, bUp, bTx, bMan, file, phone); body.replaceChildren(mk('p', tx('tip'), 'muted'), g);
+      if (!readers.length) body.append(mk('p', tx('hwNote'), 'muted small', { 'data-scan-hardware': adapters.hardware.status }));
       (bCam.hidden ? bUp : bCam).focus();
     }
     // ---------- camera ----------
-    async function camera() {
-      say('');
+    async function camera(note) {
+      say(''); clearTimeout(autoTimer);
       if (!adapters.camera.available()) return start('CAMERA_UNAVAILABLE');
       try { stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 3840 }, height: { ideal: 2160 } } }); }
       catch (e) { return start(e && (e.name === 'NotAllowedError' || e.name === 'SecurityError') ? 'CAMERA_DENIED' : 'CAMERA_UNAVAILABLE'); }
       if (dead) return stopCamera();
       const v = mk('video', null, 'scan-video', { playsinline: '', muted: '', autoplay: '', 'data-scan-video': '' }); v.muted = true; v.srcObject = stream;
-      const frame = mk('div', null, 'scan-frame'); frame.append(v, mk('div', null, 'scan-guide', { 'aria-hidden': 'true' }), mk('div', '<<<<<<<<<<<<<<<<<<<<<<', 'scan-guide-mrz', { 'aria-hidden': 'true' }));
-      const cap = btn(tx('capture'), 'cta', { 'data-scan-shoot': '' }), cancel = btn(tx('cancel'));
+      const guide = mk('div', null, 'scan-guide', { 'aria-hidden': 'true', 'data-scan-guide': '' });
+      const frame = mk('div', null, 'scan-frame'); frame.append(v, guide, mk('div', '<<<<<<<<<<<<<<<<<<<<<<', 'scan-guide-mrz', { 'aria-hidden': 'true' }));
+      const hint = mk('p', note || tx('aim', 'h'), 'scan-hint', { role: 'status', 'aria-live': 'polite', 'data-scan-hint': note ? 'again' : 'aim' });
+      const cap = btn(tx('capture'), 'ghost2', { 'data-scan-shoot': '' }), cancel = btn(tx('cancel'));
       const eng = ready().catch(e => e);   // the reader loads while the person frames the passport
-      cancel.onclick = () => start(); cap.onclick = async () => { lastSource = 'camera'; if (!v.videoWidth) return; const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0); stopCamera(); v.srcObject = null;
-        cap.disabled = true; say(tx('decode', 's')); const e = await eng; if (e && e.code) { c.width = 0; return start(e.code); } preview(c); };
-      body.replaceChildren(mk('p', tx('tip'), 'muted'), frame, mk('div', null, 'row')); body.lastChild.append(cap, cancel); try { await v.play(); } catch (_) { /* autoplay blocked: the stream still shows */ } cap.focus();
+      let taken = false, prevThumb = null, good = 0, lastHint = '';
+      const probe = document.createElement('canvas');
+      const setHint = k => { if (k === lastHint) return; lastHint = k; hint.textContent = tx(k, 'h'); hint.setAttribute('data-scan-hint', k); guide.classList.toggle('ok', k === 'hold'); };
+      async function shoot(auto) {
+        if (taken || dead || !v.videoWidth) return; taken = true; clearTimeout(autoTimer);
+        lastSource = auto ? 'camera_auto' : 'camera'; autoShot = !!auto;
+        const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0); stopCamera(); v.srcObject = null; probe.width = 0;
+        cap.disabled = true; say(auto ? tx('shot', 'h') : tx('decode', 's')); const e = await eng; if (e && e.code) { c.width = 0; return start(e.code); }
+        preview(c);
+        if (auto) { const go = body.querySelector('[data-scan-read]'); if (go) go.click(); }   // straight to reading: the review still comes before anything is applied
+      }
+      async function tick() {
+        if (taken || dead || !stream) return;
+        if (!v.videoWidth || document.hidden || busy) { autoTimer = setTimeout(tick, 300); return; }
+        if (!window.MiriVision) { await eng; if (taken || dead) return; }
+        const k = Math.min(1, 960 / Math.max(v.videoWidth, v.videoHeight)); probe.width = Math.round(v.videoWidth * k); probe.height = Math.round(v.videoHeight * k);
+        probe.getContext('2d', { willReadFrequently: true }).drawImage(v, 0, 0, probe.width, probe.height);
+        const st = frameStats(probe, prevThumb); prevThumb = st.thumb;
+        const hk = frameHint(probe, st); good = hk ? 0 : good + 1;
+        setHint(hk || 'hold');
+        if (good >= 2) return shoot(true);   // two good frames in a row: sharp, steady, lit, MRZ found at a usable size
+        autoTimer = setTimeout(tick, 250);
+      }
+      cancel.onclick = () => { clearTimeout(autoTimer); start(); }; cap.onclick = () => shoot(false);
+      body.replaceChildren(mk('p', tx('auto', 'h'), 'muted small', { 'data-scan-auto': '' }), frame, hint, mk('div', null, 'row')); body.lastChild.append(cap, cancel);
+      try { await v.play(); } catch (_) { /* autoplay blocked: the stream still shows */ }
+      autoTimer = setTimeout(tick, 400);
+    }
+    // ---------- external passport reader (registered by a local bridge) ----------
+    async function fromReader(r) {
+      say(tx('readerBusy')); let out;
+      try { out = await r.read(); } catch (_) { return start('CAMERA_UNAVAILABLE'); }
+      if (dead) return;
+      if (out && typeof out.mrz === 'string') { try { await ready(); } catch (e) { return start(e.code); } const x = MiriPassportOCR.readText(out.mrz, { lookup }); lastOut = { ...x, method: 'none' }; lastSource = 'text';
+        if (!x.found) return start('MRZ_TEXT_INVALID'); if (x.result.checksPassed < 4) return start('TAMPERED'); return review(x.result, null); }
+      if (out && out.image) { lastSource = 'upload'; try { await ready(); const c = out.image instanceof HTMLCanvasElement ? out.image : await MiriPassportOCR.toCanvas(out.image, 4032); return preview(c); } catch (e) { return start(e.code || 'CORRUPTED_IMAGE'); } }
+      start('NO_MRZ');
     }
     // ---------- files ----------
     async function fromFile(f) { lastSource = /pdf/i.test(f.type) ? 'pdf' : 'upload';
@@ -176,7 +257,8 @@
         const out = await MiriPassportOCR.read(src, { lookup, onStage: (st, p) => { const t = tx(st, 's') !== st ? tx(st, 's') : tx(st, 's2'); if (t !== st) say(t); if (typeof p === 'number') bar.set(p); } });
         if (src !== view._src) src.width = 0; bar.set(1); lastOut = out;
         const qq = out.quality || {};
-        if (!out.found) { start(qq.flat ? 'NO_MRZ' : qq.sharpness < 15 ? 'BLURRY' : qq.shiny ? 'GLARE' : qq.dark ? 'DARK' : 'NO_MRZ'); const rb = reportBox('not_found'); if (rb) body.append(rb); return; }
+        if (!out.found) { if (retryAuto()) return; start(qq.flat ? 'NO_MRZ' : qq.sharpness < 15 ? 'BLURRY' : qq.shiny ? 'GLARE' : qq.dark ? 'DARK' : 'NO_MRZ'); const rb = reportBox('not_found'); if (rb) body.append(rb); return; }
+        if (out.result.checksPassed < 4 && retryAuto()) return;
         if (out.result.checksPassed < 4) {   // only part of the MRZ could be read: never presented as a reading; the person may still see it, with every field to check
           const reason = qq.shiny ? 'GLARE' : qq.blurry ? 'BLURRY' : qq.dark ? 'DARK' : 'PARTIAL'; start(reason);
           const more = btn(tx('partial'), 'ghost2', { 'data-scan-partial': '' }); more.onclick = () => review(out.result, out.visual, true); body.querySelector('.scan-choices').prepend(more);
@@ -212,7 +294,7 @@
       box.append(mk('h3', tx('reviewH')), mk('p', res.ok ? '✓ ' + tx('checkOk') : tx('checkBad'), res.ok ? 'ok' : 'err', { 'data-scan-checks': String(res.checksPassed) }), mk('p', tx('notProof'), 'muted small'));
       for (const n of Array.from(new Set(notes))) box.append(mk('p', '⚠ ' + tx(n, 'w'), 'warn', { 'data-scan-warning': n }));
       const grid = mk('div', null, 'fields scan-fields'), remaining = mk('p', '', 'warn', { 'data-scan-left': '', role: 'status' });
-      const input = (k, v) => { const i = mk('input', null, null, { type: /Date|Expiry/.test(k) ? 'date' : 'text', dir: 'ltr', lang: 'en', autocomplete: 'off', autocorrect: 'off', autocapitalize: /Date|Expiry/.test(k) ? 'off' : 'characters', spellcheck: 'false', inputmode: k === 'documentNumber' ? 'text' : undefined }); i.value = v; return i; };
+      const input = (k, v) => { const i = mk('input', null, null, { type: /Date|Expiry/.test(k) ? 'date' : 'text', dir: 'ltr', lang: 'en', translate: 'no', class: 'notranslate', autocomplete: 'off', autocorrect: 'off', autocapitalize: /Date|Expiry/.test(k) ? 'off' : 'characters', spellcheck: 'false', inputmode: k === 'documentNumber' ? 'text' : undefined }); i.value = v; return i; };
       for (const k of KEYS) {
         const d = mk('div', null, 'field' + (flagged.has(k) ? ' review' : ''), { 'data-scan-field': k }), id = 'sc-' + opts.index + '-' + k, lab = mk('label', tx(k, 'f')); lab.htmlFor = id;
         let el, get;
@@ -261,5 +343,5 @@
     start();
     return { close };
   }
-  window.MiriPassportScanner = Object.freeze({ open, adapters });
+  window.MiriPassportScanner = Object.freeze({ open, adapters, registerReader, _frameStats: frameStats, _frameHint: frameHint });
 })();
