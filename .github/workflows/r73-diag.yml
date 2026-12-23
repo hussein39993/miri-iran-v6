@@ -1,0 +1,32 @@
+# R7.3 diagnostics: runs ONLY the R7.3 browser test on a throw-away PostgreSQL 18 inside the job (no Neon, no secrets).
+name: R7.3 browser diagnostics
+on:
+  push:
+    branches: [ci/r73-diag]
+permissions:
+  contents: read
+jobs:
+  r73:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      pg:
+        image: postgres:18
+        env: { POSTGRES_PASSWORD: qa-only, POSTGRES_DB: miri_r72_qa }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: 22 }
+      - run: npm ci --no-audit --no-fund
+      - name: R7.3 browser test with a fake camera stream
+        run: |
+          set -euo pipefail
+          export CHROME_PATH="$(command -v google-chrome || command -v google-chrome-stable)"
+          sudo apt-get install -y -qq fonts-ocr-b ffmpeg >/dev/null 2>&1; pip install --quiet opencv-python-headless numpy
+          python3 tests/fixtures/passports/generate_photos.py "$RUNNER_TEMP/photos" 6 7202 >/dev/null
+          export AUTO_CAMERA_NUMBER=$(python3 tests/fixtures/passports/make_camera_stream.py "$RUNNER_TEMP/photos" "$RUNNER_TEMP/auto.y4m") AUTO_CAMERA_Y4M="$RUNNER_TEMP/auto.y4m"
+          nproc; "$CHROME_PATH" --version
+          CONFIRM_DISPOSABLE_LOCAL_DB=yes R72_QA_DATABASE_URL=postgres://postgres:qa-only@127.0.0.1:5432/miri_r72_qa node --test tests/live/test_r73_browser_live.js

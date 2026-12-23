@@ -150,7 +150,11 @@ test('R7.3 browser: account errors, passport auto capture, reader port, duplicat
       await cp.evaluate(() => { window.__tracks = 0; const g = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices); navigator.mediaDevices.getUserMedia = async c => { window.__tracks++; const st = await g(c); window.__stream = st; return st; }; window.__hints = []; new MutationObserver(() => { const h = document.querySelector('[data-scan-hint]'); if (h && window.__hints[window.__hints.length - 1] !== h.getAttribute('data-scan-hint')) window.__hints.push(h.getAttribute('data-scan-hint')); }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-scan-hint'] }); });
       await cp.locator('[data-passenger="0"] [data-scan-open]').click(); s = cp.locator('[data-passport-scanner="0"]'); const t0 = Date.now(); await s.locator('[data-scan-camera]').click();
       await s.locator('[data-scan-video]').waitFor({ timeout: 15000 }); await s.locator('[data-scan-auto]').waitFor(); await snap(cp, 'r73-phone-ar-auto-capture-live', true);
-      await s.locator('[data-scan-review]').waitFor({ timeout: 120000 }); const autoMs = Date.now() - t0;
+      try { await s.locator('[data-scan-review]').waitFor({ timeout: 120000 }); } catch (e) {   // diagnostics for a machine where the shot is not taken or not read
+        const d = await cp.evaluate(() => ({ hints: window.__hints, status: (document.querySelector('[data-scan-status]') || {}).textContent, video: !!document.querySelector('[data-scan-video]'),
+          w: (document.querySelector('[data-scan-video]') || {}).videoWidth, hidden: document.hidden, tracks: window.__tracks, choices: !!document.querySelector('.scan-choices') }));
+        console.log('# R7.3 auto capture DIAG ' + JSON.stringify(d)); throw e; }
+      const autoMs = Date.now() - t0;
       const hints = await cp.evaluate(() => window.__hints), live = await cp.evaluate(() => window.__stream && window.__stream.getTracks().some(t => t.readyState === 'live'));
       console.log('# R7.3 auto capture: review after ' + autoMs + ' ms; hints seen: ' + hints.join(' > '));
       assert.equal(live, false, 'the camera is stopped after the shot'); assert.equal(await cp.evaluate(() => window.__tracks), 1, 'one camera session, no repeated capture');
