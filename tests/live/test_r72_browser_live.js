@@ -80,7 +80,11 @@ test('R7.2 browser: passport scan, passengers, reprice, saved travellers, ticket
     // modify search keeps the criteria
     await pg.locator('[data-modify]').click(); const mod = pg.locator('[data-modify-search]');
     assert.equal(await mod.getByLabel('إلى', { exact: true }).inputValue(), 'NJF', 'modify search starts from the previous criteria');
-    await snap(pg, 'r72-phone-ar-modify-search'); await mod.locator('[data-flight-search]').click(); await pg.locator('[data-search-summary]').waitFor();
+    // R7.3: wait until the NEW results replace the old list (the old summary line is still on the page while the search runs; filtering
+    // it raced on fast machines: the new list then came without the filter and an unfiltered flight was picked)
+    const oldSummary = await pg.locator('[data-search-summary]').elementHandle();
+    await snap(pg, 'r72-phone-ar-modify-search'); await mod.locator('[data-flight-search]').click();
+    await pg.waitForFunction(el => !el.isConnected, oldSummary, { timeout: 30000 }); await pg.locator('[data-search-summary]').waitFor();
     await pg.locator('[data-filter-airline]').selectOption('IA'); assert.equal(await pg.locator('[data-flight-results] [data-offer]').count(), 1);
     await pg.locator('[data-flight-results] [data-pick]').first().click(); await pg.locator('[data-quote]').waitFor({ timeout: 20000 });
     assert.equal(await pg.locator('[data-price-type]').count(), 1); await pg.locator('[data-price-total]').waitFor(); await pg.locator('[data-price-iqd="none"]').waitFor();
