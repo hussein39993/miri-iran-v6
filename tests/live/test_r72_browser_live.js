@@ -80,7 +80,11 @@ test('R7.2 browser: passport scan, passengers, reprice, saved travellers, ticket
     // modify search keeps the criteria
     await pg.locator('[data-modify]').click(); const mod = pg.locator('[data-modify-search]');
     assert.equal(await mod.getByLabel('إلى', { exact: true }).inputValue(), 'NJF', 'modify search starts from the previous criteria');
-    await snap(pg, 'r72-phone-ar-modify-search'); await mod.locator('[data-flight-search]').click(); await pg.locator('[data-search-summary]').waitFor();
+    // R7.3: wait until the NEW results replace the old list (the old summary line is still on the page while the search runs; filtering
+    // it raced on fast machines: the new list then came without the filter and an unfiltered flight was picked)
+    const oldSummary = await pg.locator('[data-search-summary]').elementHandle();
+    await snap(pg, 'r72-phone-ar-modify-search'); await mod.locator('[data-flight-search]').click();
+    await pg.waitForFunction(el => !el.isConnected, oldSummary, { timeout: 30000 }); await pg.locator('[data-search-summary]').waitFor();
     await pg.locator('[data-filter-airline]').selectOption('IA'); assert.equal(await pg.locator('[data-flight-results] [data-offer]').count(), 1);
     await pg.locator('[data-flight-results] [data-pick]').first().click(); await pg.locator('[data-quote]').waitFor({ timeout: 20000 });
     assert.equal(await pg.locator('[data-price-type]').count(), 1); await pg.locator('[data-price-total]').waitFor(); await pg.locator('[data-price-iqd="none"]').waitFor();
@@ -130,11 +134,7 @@ test('R7.2 browser: passport scan, passengers, reprice, saved travellers, ticket
     await pickCountry(P2, 'بلد إصدار الجواز', 'ترك', 'TR'); assert.equal(await pickerValue(P2, 'nationality'), 'IQ', 'nationality and issuing country are independent');
     await P2.getByLabel('رقم الجواز', { exact: true }).fill('U12345678'); await P2.getByLabel('انتهاء الجواز', { exact: true }).fill('2033-09-15');
     await pg.locator('[data-add-type]').selectOption('ADULT'); await pg.locator('[data-add-pax]').click();
-    try { await pg.locator('[data-reprice-status]').filter({ hasText: 'لا توجد مقاعد كافية' }).waitFor({ timeout: 30000 }); } catch (e) {   // diagnostics only
-      const d = await pg.evaluate(() => ({ status: (document.querySelector('[data-reprice-status]') || {}).textContent, pax: document.querySelectorAll('[data-passenger]').length,
-        errs: Array.from(document.querySelectorAll('[data-quote] .err, [data-quote] [role=alert]')).map(x => x.textContent).filter(Boolean).slice(0, 6), add: (document.querySelector('[data-add-pax]') || {}).disabled,
-        types: Array.from(document.querySelectorAll('[data-passenger]')).map(x => x.getAttribute('data-pax-type')), quote: ((document.querySelector('[data-quote]') || {}).innerText || '').slice(0, 400), tz: Intl.DateTimeFormat().resolvedOptions().timeZone, now: new Date().toString() }));
-      console.log('# R7.2 seats step DIAG ' + JSON.stringify(d)); throw e; }
+    await pg.locator('[data-reprice-status]').filter({ hasText: 'لا توجد مقاعد كافية' }).waitFor({ timeout: 30000 });
     assert.ok(await pg.locator('[data-alternatives] [data-offer]').count() >= 1, 'alternatives offered'); assert.equal(await pg.locator('[data-passenger]').count(), 3, 'passenger list unchanged');
     assert.equal(await P2.getByLabel('رقم الجواز', { exact: true }).inputValue(), 'U12345678'); await snap(pg, 'r72-phone-ar-no-seats');
     await pg.locator('[data-reprice-undo]').click();
