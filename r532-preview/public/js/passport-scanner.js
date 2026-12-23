@@ -22,13 +22,18 @@
     needReview: ['تحقق من هذا الحقل', 'این مورد را بررسی کنید', 'Check this field'], current: ['المدخل حالياً', 'مقدار فعلی', 'Currently entered'], keepMine: ['أبقِ قيمتي', 'مقدار خودم بماند', 'Keep mine'], useScan: ['استخدم قيمة الجواز', 'مقدار گذرنامه', 'Use the passport value'],
     confirm: ['تأكدت أن هذه البيانات مطابقة للجواز.', 'تأیید می‌کنم این اطلاعات با گذرنامه مطابق است.', 'I confirm this data matches the passport.'], apply: ['استخدم البيانات لهذا المسافر', 'استفاده برای این مسافر', 'Use for this passenger'],
     mustConfirm: ['ضع علامة التأكيد أولاً.', 'ابتدا تأیید را علامت بزنید.', 'Tick the confirmation first.'],
-    f: { lastName: ['اسم العائلة', 'نام خانوادگی', 'Last name'], firstName: ['الاسم الأول', 'نام', 'First name'], documentNumber: ['رقم الجواز', 'شماره گذرنامه', 'Passport number'], nationality: ['الجنسية', 'ملیت', 'Nationality'],
+    f: { lastName: ['اسم العائلة (Surname)', 'نام خانوادگی (Surname)', 'Surname'], firstName: ['الأسماء الشخصية (Given names)', 'نام (Given names)', 'Given names'], documentNumber: ['رقم الجواز', 'شماره گذرنامه', 'Passport number'], nationality: ['الجنسية', 'ملیت', 'Nationality'],
       documentCountry: ['بلد إصدار الجواز', 'کشور صادرکننده', 'Issuing country'], birthDate: ['تاريخ الميلاد', 'تاریخ تولد', 'Date of birth'], gender: ['الجنس', 'جنسیت', 'Gender'], documentExpiry: ['انتهاء الجواز', 'انقضای گذرنامه', 'Passport expiry'] },
     g: { MALE: ['ذكر', 'مرد', 'Male'], FEMALE: ['أنثى', 'زن', 'Female'] },
     w: { NAME_MAY_BE_TRUNCATED: ['قد يكون الاسم مقطوعاً في السطرين (الاسم الطويل يُختصر في الجواز). أكمله كما هو مطبوع في الجواز.', 'ممکن است نام در دو خط کوتاه شده باشد. آن را مانند متن چاپی گذرنامه کامل کنید.', 'The name may be cut short in the MRZ (long names are truncated). Complete it as printed on the passport.'],
       PASSPORT_EXPIRED: ['الجواز منتهي الصلاحية.', 'گذرنامه منقضی شده است.', 'The passport has expired.'], EXPIRES_BEFORE_TRAVEL: ['ينتهي الجواز قبل موعد السفر.', 'گذرنامه پیش از تاریخ سفر منقضی می‌شود.', 'The passport expires before the travel date.'],
       EXPIRES_TOO_SOON: ['صلاحية الجواز أقل من 6 أشهر بعد السفر؛ قد ترفضه شركة الطيران أو بلد الوصول.', 'اعتبار گذرنامه کمتر از ۶ ماه پس از سفر است؛ ممکن است پذیرفته نشود.', 'Less than 6 months of validity after travel; the airline or destination may refuse it.'],
       TYPE_MISMATCH: ['العمر وقت السفر لا يطابق فئة هذا المسافر (بالغ / طفل / رضيع). غيّر عدد المسافرين أو تحقق من التاريخ.', 'سن در زمان سفر با گروه این مسافر (بزرگسال / کودک / نوزاد) جور نیست.', 'The age at travel does not match this passenger type (adult / child / infant). Change the passenger counts or check the date.'],
+      NAME_FILLER_SUSPECT: ['الاسم المقروء غير منطقي (حروف مكررة أو طويلة جداً). صحّحه كما هو مطبوع في الجواز.', 'نام خوانده‌شده منطقی نیست. مطابق متن چاپی اصلاح کنید.', 'The name read does not look real (repeated or very long letters). Correct it as printed.'],
+      NAME_SPLIT_UNCERTAIN: ['لم يُقرأ الفاصل بين اسم العائلة والأسماء الشخصية بوضوح. اختر أين ينتهي اسم العائلة.', 'جداکننده نام خانوادگی و نام به‌خوبی خوانده نشد. انتخاب کنید.', 'The separator between surname and given names was not clear. Choose where the surname ends.'],
+      NAME_CHARACTER_UNREADABLE: ['حرف في الاسم غير مقروء (?). صحّحه كما هو مطبوع.', 'یک حرف نام خوانا نیست (?). اصلاح کنید.', 'A letter of the name is unreadable (?). Correct it as printed.'],
+      CHARACTER_REPAIRED_BY_CHECK_DIGIT: ['صُحّح حرف غير واضح اعتماداً على رقم التحقق. قارنه بالجواز.', 'یک نویسه نامشخص با رقم کنترلی اصلاح شد. مقایسه کنید.', 'An unclear character was corrected using the check digit. Compare it with the passport.'],
+      ISSUER_UNKNOWN: ['لم يُقرأ بلد إصدار الجواز. اختره كما هو في الجواز.', 'کشور صادرکننده خوانده نشد. انتخاب کنید.', 'The issuing country could not be read. Choose it as on the passport.'],
       NATIONALITY_SPECIAL_CODE: ['رمز الجنسية في الجواز ليس بلداً (عديم الجنسية أو لاجئ أو منظمة). اختر الجنسية المناسبة يدوياً.', 'کد ملیت کشور نیست (بی‌تابعیت، پناهنده یا سازمان). ملیت را دستی انتخاب کنید.', 'The nationality code is not a country (stateless, refugee or an organisation). Choose it by hand.'],
       DOCUMENT_NUMBER_REPAIRED: ['صُحّح حرف أو رقم ملتبس في رقم الجواز (O/0، I/1…). قارنه بالجواز.', 'یک حرف یا رقم مبهم در شماره گذرنامه اصلاح شد (O/0، I/1…). با گذرنامه مقایسه کنید.', 'An ambiguous character in the passport number was corrected (O/0, I/1…). Compare it with the passport.'],
       VISUAL_MISMATCH: ['لم يُعثر على نفس القيمة في النص المطبوع بالصفحة. قارنها بالجواز.', 'همین مقدار در متن چاپی صفحه پیدا نشد. با گذرنامه مقایسه کنید.', 'The same value was not found in the printed text of the page. Compare it with the passport.'] },
@@ -46,17 +51,29 @@
       CAMERA_DENIED: ['لم يُسمح باستخدام الكاميرا. يمكنك رفع صورة بدلاً من ذلك، أو السماح بالكاميرا من إعدادات المتصفح.', 'اجازه دوربین داده نشد. می‌توانید تصویر بارگذاری کنید یا از تنظیمات مرورگر اجازه دهید.', 'Camera access was not allowed. Upload an image instead, or allow the camera in the browser settings.'],
       CAMERA_UNAVAILABLE: ['لا توجد كاميرا متاحة في هذا المتصفح أو الجهاز. ارفع صورة بدلاً من ذلك.', 'دوربینی در این مرورگر یا دستگاه در دسترس نیست. تصویر بارگذاری کنید.', 'No camera is available in this browser or device. Upload an image instead.'],
       MRZ_TEXT_INVALID: ['النص ليس سطري جواز (سطران، 44 حرفاً لكل سطر).', 'متن، دو خط گذرنامه نیست (دو خط ۴۴ نویسه‌ای).', 'This is not passport MRZ text (two lines of 44 characters).'],
+      PARTIAL: ['قُرئ جزء من السطرين فقط ولم تتطابق أرقام التحقق. أعد التصوير: الجواز مسطّح، الصفحة كاملة، بدون ظل أو انعكاس.', 'فقط بخشی از دو خط خوانده شد. دوباره عکس بگیرید: گذرنامه صاف، کل صفحه، بدون سایه یا بازتاب.', 'Only part of the two lines could be read and the check digits do not agree. Retake: passport flat, whole page, no shadow or glare.'],
       TAMPERED: ['أرقام التحقق لا تتطابق. لا يمكن الاعتماد على هذه القراءة؛ أعد التصوير أو أدخل البيانات يدوياً.', 'رقم‌های کنترلی مطابق نیست. دوباره عکس بگیرید یا دستی وارد کنید.', 'The check digits do not agree. This reading cannot be trusted; retake or enter by hand.'] },
     pasteH: ['ألصق أو اكتب السطرين السفليين للجواز، أو امسحهما بقارئ MRZ متصل كلوحة مفاتيح.', 'دو خط پایین گذرنامه را بچسبانید، بنویسید یا با دستگاه MRZ بخوانید.', 'Paste or type the two bottom lines, or scan them with an MRZ reader that types like a keyboard.'], useText: ['قراءة النص', 'خواندن متن', 'Read the text'],
+    s2: { locate: ['البحث عن السطرين السفليين في الصورة…', 'یافتن دو خط پایین در تصویر…', 'Finding the two bottom lines…'], done: ['اكتملت القراءة', 'خواندن تمام شد', 'Reading finished'] },
+    found: ['✓ تم اكتشاف حدود الجواز والسطرين السفليين', '✓ لبه‌های گذرنامه و دو خط پایین پیدا شد', '✓ Passport edges and the two bottom lines found'], notFound: ['لم تُكتشف حدود الجواز تلقائياً؛ يمكنك القص يدوياً أو المتابعة.', 'لبه‌ها خودکار پیدا نشد؛ می‌توانید دستی برش دهید یا ادامه دهید.', 'Edges not found automatically; crop by hand or continue.'],
+    ack: ['راجعتُ هذا الحقل وهو مطابق للجواز', 'این مورد را بررسی کردم و مطابق است', 'I checked this field against the passport'], left: ['حقول بانتظار المراجعة', 'مورد در انتظار بررسی', 'field(s) still to check'],
+    required: ['هذا الحقل مطلوب', 'این مورد لازم است', 'This field is required'], noGiven: ['لا يوجد اسم شخصي في الجواز', 'نام کوچک در گذرنامه نیست', 'The passport has no given name'],
+    splitH: ['لم نتأكد أين ينتهي اسم العائلة. اضغط على آخر كلمة من اسم العائلة كما هو مطبوع في الجواز:', 'مطمئن نیستیم نام خانوادگی کجا تمام می‌شود. روی آخرین کلمه نام خانوادگی بزنید:', 'We could not tell where the surname ends. Tap the LAST word of the surname, as printed on the passport:'],
+    sameAsNat: ['بلد الإصدار هو نفسه بلد الجنسية', 'کشور صادرکننده همان کشور ملیت است', 'Issued by the same country as the nationality'],
+    partial: ['عرض ما قُرئ (يجب مراجعة كل الحقول)', 'نمایش آنچه خوانده شد (بررسی همه موارد لازم است)', 'Show what was read (every field must be checked)'],
+    rep: ['إرسال تقرير فني لتحسين القراءة', 'ارسال گزارش فنی برای بهبود خواندن', 'Send a technical report to improve reading'],
+    repWhat: ['يُرسل فقط ما يلي (لا صورة ولا أي حرف أو رقم من الجواز):', 'فقط موارد زیر فرستاده می‌شود (بدون تصویر و بدون هیچ حرف یا عدد گذرنامه):', 'Only this is sent (no image, no letter or number of the passport):'],
+    repSend: ['أرسل التقرير', 'ارسال گزارش', 'Send the report'], repOk: ['شكراً، أُرسل التقرير.', 'سپاس، گزارش فرستاده شد.', 'Thank you, the report was sent.'],
+    printedOk: ['يطابق المطبوع في الصفحة', 'با متن چاپی صفحه یکی است', 'matches the printed page'], splitSuggested: ['اقتُرح هذا التقسيم من النص المطبوع؛ أكّده أو غيّره.', 'این تقسیم از متن چاپی پیشنهاد شد؛ تأیید یا تغییر دهید.', 'This split was proposed from the printed text; confirm or change it.'],
     hwNote: ['قارئات الجوازات الاحترافية (USB / TWAIN / WIA) غير موصولة حالياً.', 'دستگاه‌های گذرنامه‌خوان حرفه‌ای (USB / TWAIN / WIA) فعلاً وصل نیستند.', 'Professional passport readers (USB / TWAIN / WIA) are not connected yet.']
   };
   const lang = () => { const l = (window.UI && UI.S && UI.S.lang) || document.documentElement.lang || 'ar'; return ['ar', 'fa', 'en'].includes(l) ? l : 'ar'; };
   const LI = () => ({ ar: 0, fa: 1, en: 2 })[lang()], tx = (k, sub) => { const v = sub ? (T[sub] || {})[k] : T[k]; return v ? v[LI()] : k; };
-  const mk = (tag, text, cls, attrs) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; for (const [k, v] of Object.entries(attrs || {})) e.setAttribute(k, v); return e; };
+  const mk = (tag, text, cls, attrs) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; for (const [k, v] of Object.entries(attrs || {})) if (v !== undefined && v !== null) e.setAttribute(k, v); return e; };
   const btn = (text, cls, attr) => mk('button', text, cls || 'ghost2', Object.assign({ type: 'button' }, attr || {}));
   const scripts = {};
   const loadScript = src => scripts[src] || (scripts[src] = new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { delete scripts[src]; no(Object.assign(new Error('OCR_ENGINE_LOAD_FAILED'), { code: 'OCR_ENGINE_LOAD_FAILED' })); }; document.head.append(s); }));
-  const ready = () => Promise.all([loadScript('/js/mrz.js'), window.MiriCountries ? MiriCountries.load() : null]).then(() => loadScript('/js/passport-ocr.js'));
+  const ready = () => Promise.all([loadScript('/js/mrz.js'), loadScript('/js/passport-vision.js'), window.MiriCountries ? MiriCountries.load() : null]).then(() => loadScript('/js/passport-ocr.js'));
   const lookup = code => window.MiriCountries ? MiriCountries.fromIcao(code) : null;
   const adapters = {
     camera: { available: () => !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.isSecureContext) },
@@ -78,7 +95,27 @@
     function stopCamera() { if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; } }
     function wipe() { stopCamera(); if (page) { page.width = 0; page.height = 0; page = null; } for (const u of objectUrls) URL.revokeObjectURL(u); objectUrls = []; body.querySelectorAll('canvas').forEach(c => { c.width = 0; c.height = 0; }); body.querySelectorAll('input[type=file]').forEach(i => { i.value = ''; }); body.querySelectorAll('textarea').forEach(t => { t.value = ''; }); }
     function close() { if (dead) return; dead = true; wipe(); dlg.remove(); if (window.MiriPassportOCR) MiriPassportOCR.release(); if (lastFocus && lastFocus.focus) lastFocus.focus(); if (opts.onClose) opts.onClose(); }
+    // R7.2.1 opt-in technical report: measurements only. The person sees the exact content before sending it.
+    let lastOut = null, lastSource = 'upload';
+    const KNOWN_CODES = new Set(['NOT_A_PASSPORT_MRZ', 'NAME_SPLIT_UNCERTAIN', 'NO_GIVEN_NAMES', 'NAME_CHARACTER_UNREADABLE', 'NAME_MAY_BE_TRUNCATED', 'DIGITS_IN_NAME_REPAIRED', 'COMPOSITE_CHECK_FAILED', 'DOCUMENT_NUMBER_REPAIRED', 'DOCUMENT_NUMBER_AMBIGUOUS', 'PASSPORT_EXPIRED', 'SEX_NOT_SPECIFIED', 'NATIONALITY_UNKNOWN', 'ISSUER_UNKNOWN', 'NATIONALITY_SPECIAL_CODE', 'ISSUER_SPECIAL_CODE', 'COUNTRY_CODE_REPAIRED', 'LINE_ALIGNMENT_REPAIRED', 'LINE1_ALIGNMENT_REPAIRED', 'CHARACTER_REPAIRED_BY_CHECK_DIGIT', 'NAME_FILLER_SUSPECT']);
+    function reportBox(outcome) {
+      if (!lastOut || !window.Api || !Api.token || !Api.token.get()) return null;
+      const o = lastOut, r = o.result || {}, d = r.diag || {}, q = o.quality || {}, ua = navigator.userAgent;
+      const payload = { outcome, source: lastSource, method: o.method || 'none', located: o.located || r.located ? 'yes' : 'no',
+        device: /iPhone/.test(ua) ? 'iphone' : /iPad/.test(ua) ? 'ipad' : /Android/.test(ua) ? 'android' : /Mac/.test(ua) ? 'mac' : /Windows/.test(ua) ? 'windows' : /Linux/.test(ua) ? 'linux' : 'other',
+        browser: /SamsungBrowser/.test(ua) ? 'samsung' : /Edg\//.test(ua) ? 'edge' : /Firefox|FxiOS/.test(ua) ? 'firefox' : /Chrome|CriOS/.test(ua) ? 'chrome' : /Safari/.test(ua) ? 'safari' : 'other' };
+      const num = (k, v) => { if (typeof v === 'number' && Number.isFinite(v)) payload[k] = v; };
+      if (o.size) { num('imageW', o.size[0]); num('imageH', o.size[1]); } num('sharpness', q.sharpness); num('contrast', q.contrast); num('brightness', q.brightness); num('glare', q.glare);
+      num('angle', d.angle); num('glyphs1', d.glyphs1); num('glyphs2', d.glyphs2); num('unreadable1', d.unreadable1); num('unreadable2', d.unreadable2);
+      if (r.lineConfidence) { num('lineConf1', r.lineConfidence[0]); num('lineConf2', r.lineConfidence[1]); } num('checksPassed', r.checksPassed); num('attempts', o.attempts); num('ms', o.ms); num('variant', r.variant);
+      if (r.checks) payload.checks = r.checks; if (r.warnings) payload.warnings = r.warnings.filter(w => KNOWN_CODES.has(w)).slice(0, 20);
+      const det = mk('details', null, 'scan-report', { 'data-scan-report': '' }), sum = mk('summary', tx('rep')), pre = mk('pre', JSON.stringify(payload, null, 1), 'mono small', { dir: 'ltr' }), send = btn(tx('repSend'), 'ghost2 small', { 'data-scan-report-send': '' }), msg = mk('small', '', 'muted', { role: 'status' });
+      send.onclick = async () => { send.disabled = true; const x = await Api.post('/api/bookings/scan-report', payload); msg.textContent = x.ok ? tx('repOk') : (x.error && x.error.message) || '?'; if (!x.ok) send.disabled = false; };
+      det.append(sum, mk('p', tx('repWhat'), 'muted small'), pre, send, msg); return det;
+    }
     const say = (t, err) => { status.textContent = t || ''; status.className = err ? 'err' : 'muted'; };
+    function progressBar() { const el = mk('div', null, 'scan-progress', { 'data-scan-progress': '' }), pr = mk('progress', null, null, { max: '100', value: '0', 'aria-label': tx('read') }), pc = mk('span', '0%', 'muted small');
+      el.append(pr, pc); return { el, set: v => { const x = Math.max(0, Math.min(100, Math.round(v * 100))); if (x >= Number(pr.value)) { pr.value = x; pc.textContent = x + '%'; } } }; }
     // ---------- start: choose a way in ----------
     function start(msg) {
       wipe(); say(msg ? tx(msg, 'fail') : '', !!msg); const g = mk('div', null, 'scan-choices'), file = mk('input', null, null, { type: 'file', accept: 'image/jpeg,image/png,image/webp,image/heic,image/heif,application/pdf', hidden: '', 'data-scan-file': '' });
@@ -94,27 +131,32 @@
     async function camera() {
       say('');
       if (!adapters.camera.available()) return start('CAMERA_UNAVAILABLE');
-      try { stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } } }); }
+      try { stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 3840 }, height: { ideal: 2160 } } }); }
       catch (e) { return start(e && (e.name === 'NotAllowedError' || e.name === 'SecurityError') ? 'CAMERA_DENIED' : 'CAMERA_UNAVAILABLE'); }
       if (dead) return stopCamera();
       const v = mk('video', null, 'scan-video', { playsinline: '', muted: '', autoplay: '', 'data-scan-video': '' }); v.muted = true; v.srcObject = stream;
       const frame = mk('div', null, 'scan-frame'); frame.append(v, mk('div', null, 'scan-guide', { 'aria-hidden': 'true' }), mk('div', '<<<<<<<<<<<<<<<<<<<<<<', 'scan-guide-mrz', { 'aria-hidden': 'true' }));
       const cap = btn(tx('capture'), 'cta', { 'data-scan-shoot': '' }), cancel = btn(tx('cancel'));
       const eng = ready().catch(e => e);   // the reader loads while the person frames the passport
-      cancel.onclick = () => start(); cap.onclick = async () => { if (!v.videoWidth) return; const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0); stopCamera(); v.srcObject = null;
+      cancel.onclick = () => start(); cap.onclick = async () => { lastSource = 'camera'; if (!v.videoWidth) return; const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0); stopCamera(); v.srcObject = null;
         cap.disabled = true; say(tx('decode', 's')); const e = await eng; if (e && e.code) { c.width = 0; return start(e.code); } preview(c); };
       body.replaceChildren(mk('p', tx('tip'), 'muted'), frame, mk('div', null, 'row')); body.lastChild.append(cap, cancel); try { await v.play(); } catch (_) { /* autoplay blocked: the stream still shows */ } cap.focus();
     }
     // ---------- files ----------
-    async function fromFile(f) {
-      say(tx('decode', 's'));
-      try { await ready(); const c = await MiriPassportOCR.toCanvas(f); preview(c); } catch (e) { start(e.code || 'CORRUPTED_IMAGE'); }
+    async function fromFile(f) { lastSource = /pdf/i.test(f.type) ? 'pdf' : 'upload';
+      say(tx('decode', 's'));   // full resolution (4032): the MRZ needs every pixel
+      try { await ready(); const c = await MiriPassportOCR.toCanvas(f, 4032); preview(c); } catch (e) { start(e.code || 'CORRUPTED_IMAGE'); }
     }
     // ---------- preview: rotate / crop / read ----------
     function preview(c) {
       if (page && page !== c) { page.width = 0; } page = c; rot = 0; cropBox = null; say('');
       const view = mk('canvas', null, 'scan-preview', { 'data-scan-preview': '', 'aria-label': tx('crop') }), ctx = view.getContext('2d');
       const draw = () => { const r = MiriPassportOCR.rotated(page, rot), k = Math.min(1, 900 / Math.max(r.width, r.height)); view.width = Math.round(r.width * k); view.height = Math.round(r.height * k); ctx.drawImage(r, 0, 0, view.width, view.height); view._k = k; view._src = r;
+        if (!cropBox && window.MiriVision) {   // automatic: passport edges (green) and the MRZ (red) found in this orientation
+          if (view._loc === undefined || view._rot !== rot) { view._rot = rot; try { const L = MiriVision.locate(r); view._loc = L[0] || null; } catch (_) { view._loc = null; } found.textContent = view._loc ? tx('found') : tx('notFound'); found.className = view._loc ? 'ok small' : 'muted small'; }
+          if (view._loc) { const path = (q, col) => { ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.beginPath(); q.forEach(([x, y], i) => i ? ctx.lineTo(x * k, y * k) : ctx.moveTo(x * k, y * k)); ctx.closePath(); ctx.stroke(); };
+            path(MiriVision.pageQuad(view._loc), '#2bb673'); path(view._loc.quad, '#e74c3c'); }
+        }
         if (cropBox) { ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(0, 0, view.width, view.height); ctx.drawImage(r, cropBox.x / k, cropBox.y / k, cropBox.w / k, cropBox.h / k, cropBox.x, cropBox.y, cropBox.w, cropBox.h); ctx.strokeStyle = '#2bb673'; ctx.lineWidth = 2; ctx.strokeRect(cropBox.x, cropBox.y, cropBox.w, cropBox.h); } };
       let drag = null;
       view.onpointerdown = e => { const b = view.getBoundingClientRect(), sx = view.width / b.width; drag = { x: (e.clientX - b.left) * sx, y: (e.clientY - b.top) * sx, sx, b }; view.setPointerCapture(e.pointerId); };
@@ -123,18 +165,23 @@
       const l = btn(tx('rotL'), 'ghost2', { 'data-scan-rotl': '' }), r = btn(tx('rotR'), 'ghost2', { 'data-scan-rotr': '' }), u = btn(tx('uncrop')), go = btn(tx('read'), 'cta', { 'data-scan-read': '' }), again = btn(tx('retake'), 'ghost2', { 'data-scan-retake': '' });
       l.onclick = () => { rot = (rot + 270) % 360; cropBox = null; draw(); }; r.onclick = () => { rot = (rot + 90) % 360; cropBox = null; draw(); }; u.onclick = () => { cropBox = null; draw(); };
       again.onclick = () => start(); go.onclick = () => run(view);
-      const row = mk('div', null, 'row'); row.append(go, l, r, u, again); body.replaceChildren(mk('p', tx('crop'), 'muted small'), view, row); draw(); go.focus();
+      const found = mk('p', '', 'muted small', { 'data-scan-located': '' }), row = mk('div', null, 'row'); row.append(go, l, r, u, again); body.replaceChildren(found, view, mk('p', tx('crop'), 'muted small'), row); draw(); go.focus();
     }
     async function run(view) {
       if (busy) return; busy = true; let src = view._src;
       if (cropBox) { const k = view._k; src = MiriPassportOCR.crop(view._src, cropBox.x / k, cropBox.y / k, cropBox.w / k, cropBox.h / k); }
       body.querySelectorAll('button').forEach(b => { b.disabled = true; });
       try {
-        await ready(); const out = await MiriPassportOCR.read(src, { lookup, onStage: s => say(tx(s, 's')) });
-        if (src !== view._src) src.width = 0;
+        await ready(); const bar = progressBar(); body.append(bar.el);
+        const out = await MiriPassportOCR.read(src, { lookup, onStage: (st, p) => { const t = tx(st, 's') !== st ? tx(st, 's') : tx(st, 's2'); if (t !== st) say(t); if (typeof p === 'number') bar.set(p); } });
+        if (src !== view._src) src.width = 0; bar.set(1); lastOut = out;
         const qq = out.quality || {};
-        if (!out.found) return start(qq.flat ? 'NO_MRZ' : qq.sharpness < 15 ? 'BLURRY' : qq.shiny ? 'GLARE' : qq.dark ? 'DARK' : 'NO_MRZ');
-        if (out.result.checksPassed < 4) return start(out.quality.shiny ? 'GLARE' : out.quality.blurry ? 'BLURRY' : 'TAMPERED');
+        if (!out.found) { start(qq.flat ? 'NO_MRZ' : qq.sharpness < 15 ? 'BLURRY' : qq.shiny ? 'GLARE' : qq.dark ? 'DARK' : 'NO_MRZ'); const rb = reportBox('not_found'); if (rb) body.append(rb); return; }
+        if (out.result.checksPassed < 4) {   // only part of the MRZ could be read: never presented as a reading; the person may still see it, with every field to check
+          const reason = qq.shiny ? 'GLARE' : qq.blurry ? 'BLURRY' : qq.dark ? 'DARK' : 'PARTIAL'; start(reason);
+          const more = btn(tx('partial'), 'ghost2', { 'data-scan-partial': '' }); more.onclick = () => review(out.result, out.visual, true); body.querySelector('.scan-choices').prepend(more);
+          const rb = reportBox('partial'); if (rb) body.append(rb); return;
+        }
         review(out.result, out.visual);
       } catch (e) { start(e.code || 'OCR_ENGINE_LOAD_FAILED'); } finally { busy = false; }
     }
@@ -142,46 +189,74 @@
     function textEntry() {
       say(''); const ta = mk('textarea', null, 'mono', { rows: '3', dir: 'ltr', spellcheck: 'false', autocapitalize: 'characters', autocomplete: 'off', 'data-scan-mrz': '', 'aria-label': tx('mrzText') });
       const go = btn(tx('useText'), 'cta', { 'data-scan-mrz-read': '' }), back = btn(tx('cancel'));
-      back.onclick = () => start(); go.onclick = async () => { try { await ready(); } catch (e) { return start(e.code); } const r = MiriPassportOCR.readText(ta.value, { lookup }); ta.value = '';
+      back.onclick = () => start(); go.onclick = async () => { try { await ready(); } catch (e) { return start(e.code); } const r = MiriPassportOCR.readText(ta.value, { lookup }); ta.value = ''; lastOut = { ...r, method: 'none' }; lastSource = 'text';
         if (!r.found) { say(tx('MRZ_TEXT_INVALID', 'fail'), true); return; } if (r.result.checksPassed < 4) { say(tx('TAMPERED', 'fail'), true); return; } review(r.result, null); };
       const row = mk('div', null, 'row'); row.append(go, back); body.replaceChildren(mk('p', tx('pasteH'), 'muted'), ta, row); ta.focus();
     }
-    // ---------- review: nothing is applied before the person confirms ----------
-    function review(res, visual) {
+    // ---------- review: nothing is applied before the person checks every uncertain field and confirms ----------
+    function review(res, visual, partial) {
       wipe();   // the image is not needed any more: only the extracted fields remain, on screen
       const f = res.fields, cur = opts.current || {}, flagged = new Set(res.review || []), notes = [];
       for (const w of res.warnings) if (T.w[w]) notes.push(w);
-      if (visual) { if (visual.documentNumber === 'not_found') flagged.add('documentNumber'); if (visual.lastName === 'not_found') flagged.add('lastName'); if (visual.documentNumber === 'not_found' || visual.lastName === 'not_found') notes.push('VISUAL_MISMATCH'); }
+      // printed page vs MRZ: names have no check digit, so a name that is not found printed must be checked; the number and dates
+      // are protected by their check digits and are flagged only when those failed
+      if (visual) { for (const k of ['lastName', 'firstName']) if (visual[k] === 'not_found') { flagged.add(k); notes.push('VISUAL_MISMATCH'); }
+        if (visual.documentNumber === 'not_found' && (!res.checks || !res.checks.documentNumber || (res.warnings || []).some(w => /REPAIRED/.test(w)))) { flagged.add('documentNumber'); notes.push('VISUAL_MISMATCH'); } }
       for (const c of (window.MiriMRZ.tripChecks(f, opts.trip) || [])) { notes.push(c.code); flagged.add(c.field); }
       if (!f.nationality) flagged.add('nationality'); if (!f.documentCountry) flagged.add('documentCountry');
-      if (/[^A-Z ]/.test(f.firstName + f.lastName) || !f.firstName) { flagged.add('firstName'); }
-      const vals = { lastName: f.lastName, firstName: f.firstName, documentNumber: f.documentNumber, nationality: f.nationality || '', documentCountry: f.documentCountry || '', birthDate: f.birthDate || '', gender: f.gender || '', documentExpiry: f.documentExpiry || '' };
-      const box = mk('div', null, 'scan-review', { 'data-scan-review': '' }), ctl = {};
+      if (/[^A-Z ]/.test((f.firstName || '') + (f.lastName || ''))) { flagged.add('firstName'); flagged.add('lastName'); }
+      const KEYS = ['lastName', 'firstName', 'documentNumber', 'nationality', 'documentCountry', 'birthDate', 'gender', 'documentExpiry'];
+      if (partial) for (const k of KEYS) flagged.add(k);
+      const vals = { lastName: f.lastName || '', firstName: f.firstName || '', documentNumber: f.documentNumber || '', nationality: f.nationality || '', documentCountry: f.documentCountry || '', birthDate: f.birthDate || '', gender: f.gender || '', documentExpiry: f.documentExpiry || '' };
+      const box = mk('div', null, 'scan-review', { 'data-scan-review': '' }), ctl = {}, ack = {};
       box.append(mk('h3', tx('reviewH')), mk('p', res.ok ? '✓ ' + tx('checkOk') : tx('checkBad'), res.ok ? 'ok' : 'err', { 'data-scan-checks': String(res.checksPassed) }), mk('p', tx('notProof'), 'muted small'));
       for (const n of Array.from(new Set(notes))) box.append(mk('p', '⚠ ' + tx(n, 'w'), 'warn', { 'data-scan-warning': n }));
-      const grid = mk('div', null, 'fields');
-      for (const k of Object.keys(vals)) {
+      const grid = mk('div', null, 'fields scan-fields'), remaining = mk('p', '', 'warn', { 'data-scan-left': '', role: 'status' });
+      const input = (k, v) => { const i = mk('input', null, null, { type: /Date|Expiry/.test(k) ? 'date' : 'text', dir: 'ltr', lang: 'en', autocomplete: 'off', autocorrect: 'off', autocapitalize: /Date|Expiry/.test(k) ? 'off' : 'characters', spellcheck: 'false', inputmode: k === 'documentNumber' ? 'text' : undefined }); i.value = v; return i; };
+      for (const k of KEYS) {
         const d = mk('div', null, 'field' + (flagged.has(k) ? ' review' : ''), { 'data-scan-field': k }), id = 'sc-' + opts.index + '-' + k, lab = mk('label', tx(k, 'f')); lab.htmlFor = id;
-        let input;
-        if (k === 'gender') { input = mk('select'); for (const g of ['', 'MALE', 'FEMALE']) { const o = mk('option', g ? tx(g, 'g') : '—'); o.value = g; if (g === vals[k]) o.selected = true; input.append(o); } }
-        else if (k === 'nationality' || k === 'documentCountry') { const p = MiriCountries.picker({ name: 'scan-' + k, value: vals[k], how: 'mrz' }); input = p.input; ctl[k] = { get: p.value }; d.append(lab, p.el); }
-        else { input = mk('input', null, null, { type: /Date|Expiry/.test(k) ? 'date' : 'text', dir: 'ltr', autocomplete: 'off' }); input.value = vals[k]; if (k !== 'birthDate' && k !== 'documentExpiry') input.setAttribute('autocapitalize', 'characters'); }
-        input.id = id; if (!ctl[k]) { ctl[k] = { get: () => input.value.trim().toUpperCase() }; d.append(lab, input); if (k === 'birthDate' || k === 'documentExpiry') ctl[k] = { get: () => input.value }; if (k === 'gender') ctl[k] = { get: () => input.value }; }
-        if (flagged.has(k)) d.append(mk('small', tx('needReview'), 'warn'));
-        // a value the person already typed is never overwritten silently: they choose
-        if (cur[k] && vals[k] && String(cur[k]).toUpperCase() !== String(vals[k]).toUpperCase()) {
-          const rr = mk('div', null, 'row scan-conflict', { 'data-scan-conflict': k }), nm = 'cf-' + opts.index + '-' + k, a = mk('input', null, null, { type: 'radio', name: nm, value: 'mine' }), b = mk('input', null, null, { type: 'radio', name: nm, value: 'scan' }); b.checked = true;
-          const la = mk('label'), lb = mk('label'); la.append(a, ' ' + tx('keepMine') + ': ' + cur[k]); lb.append(b, ' ' + tx('useScan')); rr.append(mk('small', tx('current') + ': ' + cur[k], 'muted'), la, lb); d.append(rr);
-          const g0 = ctl[k].get; ctl[k].get = () => a.checked ? cur[k] : g0();
+        let el, get;
+        if (k === 'gender') { el = mk('select'); for (const g of ['', 'MALE', 'FEMALE']) { const o = mk('option', g ? tx(g, 'g') : '—'); o.value = g; if (g === vals[k]) o.selected = true; el.append(o); } get = () => el.value; d.append(lab, el); }
+        else if (k === 'nationality' || k === 'documentCountry') { const pk = MiriCountries.picker({ name: 'scan-' + k, value: vals[k], how: 'mrz', onChange: () => touch(k) }); el = pk.input; get = pk.value; ctl['_' + k] = pk; d.append(lab, pk.el); }
+        else { el = input(k, vals[k]); get = /Date|Expiry/.test(k) ? () => el.value : () => el.value.trim().toUpperCase().replace(/\s+/g, ' '); d.append(lab, el); }
+        el.id = id; ctl[k] = { get, el, d };
+        if (visual && visual[k] === 'match') d.append(mk('small', '✓ ' + tx('printedOk'), 'ok', { 'data-printed-match': k }));
+        if (flagged.has(k)) {   // an uncertain field must be confirmed (tick) or corrected (editing counts as checked)
+          const cb = mk('input', null, null, { type: 'checkbox', 'data-scan-ack': k }), cl = mk('label', null, 'row small ack'); cl.append(cb, mk('span', ' ' + tx('ack'))); d.append(mk('small', '⚠ ' + tx('needReview'), 'warn'), cl);
+          ack[k] = cb; cb.onchange = update; el.addEventListener('input', () => touch(k)); el.addEventListener('change', () => touch(k));
+        } else { el.addEventListener('input', update); el.addEventListener('change', update); }
+        if (cur[k] && vals[k] && String(cur[k]).toUpperCase() !== String(vals[k]).toUpperCase()) {   // a value the person already typed is never replaced silently
+          const rr = mk('div', null, 'row scan-conflict', { 'data-scan-conflict': k }), nm = 'cf-' + opts.index + '-' + k, a1 = mk('input', null, null, { type: 'radio', name: nm, value: 'mine' }), b1 = mk('input', null, null, { type: 'radio', name: nm, value: 'scan' }); b1.checked = true;
+          const la = mk('label'), lb = mk('label'); la.append(a1, ' ' + tx('keepMine') + ': ' + cur[k]); lb.append(b1, ' ' + tx('useScan')); rr.append(la, lb); d.append(rr);
+          const g0 = ctl[k].get; ctl[k].get = () => a1.checked ? cur[k] : g0();
         }
         grid.append(d);
       }
-      const acc = mk('input', null, null, { type: 'checkbox', 'data-scan-confirm': '' }), accL = mk('label', null, 'row'); accL.append(acc, mk('span', ' ' + tx('confirm')));
+      function touch(k) { if (ack[k]) ack[k].checked = true; update(); }
+      // the separator was not read: tap the last word of the surname (nothing is guessed)
+      if (f.nameTokens && f.nameTokens.length) {
+        const sp = mk('div', null, 'note name-split', { 'data-name-split': '' }); sp.append(mk('p', tx('splitH')));
+        const row = mk('div', null, 'row'); f.nameTokens.forEach((t, i) => { const bt = btn(t, 'ghost2 small', { 'data-name-token': String(i), dir: 'ltr' });
+          bt.onclick = () => { ctl.lastName.el.value = f.nameTokens.slice(0, i + 1).join(' '); ctl.firstName.el.value = f.nameTokens.slice(i + 1).join(' '); row.querySelectorAll('button').forEach((x, j) => x.classList.toggle('on', j <= i)); touch('lastName'); touch('firstName'); }; row.append(bt); });
+        sp.append(row); grid.prepend(sp);
+        if (visual && Number.isInteger(visual.suggestedSplit)) {   // the printed page shows the surname alone: proposed, still to be confirmed
+          const i = visual.suggestedSplit; ctl.lastName.el.value = f.nameTokens.slice(0, i + 1).join(' '); ctl.firstName.el.value = f.nameTokens.slice(i + 1).join(' ');
+          row.querySelectorAll('button').forEach((x, j) => x.classList.toggle('on', j <= i)); sp.append(mk('p', tx('splitSuggested'), 'muted small', { 'data-split-suggested': String(i) })); }
+      }
+      // the issuing country could not be read but the nationality was: one tap, the person decides (never copied silently)
+      if (!vals.documentCountry && vals.nationality) { const same = btn(tx('sameAsNat'), 'ghost2 small', { 'data-same-issuer': '' }); same.onclick = () => { ctl._documentCountry.set(ctl.nationality.get(), 'user'); touch('documentCountry'); }; ctl.documentCountry.d.append(same); }
+      const REQUIRED = ['lastName', 'documentNumber', 'nationality', 'documentCountry', 'birthDate', 'gender', 'documentExpiry'];
+      const noGiven = mk('input', null, null, { type: 'checkbox', 'data-no-given': '' }), ngl = mk('label', null, 'row small'); ngl.append(noGiven, mk('span', ' ' + tx('noGiven'))); ctl.firstName.d.append(ngl); noGiven.onchange = update;
+      const acc = mk('input', null, null, { type: 'checkbox', 'data-scan-confirm': '' }), accL = mk('label', null, 'row'); accL.append(acc, mk('span', ' ' + tx('confirm'))); acc.onchange = update;
       const ap = btn(tx('apply'), 'cta', { 'data-scan-apply': '' }), again = btn(tx('retake'), 'ghost2'), man = btn(tx('manual'));
+      function pending() { const p = Object.keys(ack).filter(k => !ack[k].checked); for (const k of REQUIRED) if (!ctl[k].get() && !p.includes(k)) p.push(k); if (!ctl.firstName.get() && !noGiven.checked && !p.includes('firstName')) p.push('firstName'); return p; }
+      function update() { const p = pending(); for (const k of KEYS) ctl[k].d.classList.toggle('missing', p.includes(k)); remaining.textContent = p.length ? '⚠ ' + p.length + ' ' + tx('left') : ''; ap.setAttribute('aria-disabled', String(p.length > 0 || !acc.checked)); }   // stays pressable: a press explains what is missing
       again.onclick = () => start(); man.onclick = () => close();
-      ap.onclick = () => { if (!acc.checked) { say(tx('mustConfirm'), true); acc.focus(); return; } const out = {}; for (const k of Object.keys(ctl)) { const v = ctl[k].get(); if (v) out[k] = v; }
+      ap.onclick = () => { const p = pending(); if (p.length) { say(p.length + ' ' + tx('left'), true); ctl[p[0]].el.focus(); return; } if (!acc.checked) { say(tx('mustConfirm'), true); acc.focus(); return; }
+        const out = {}; for (const k of KEYS) { const v = ctl[k].get(); if (v) out[k] = v; }
         const meta = { source: 'mrz', checksPassed: res.checksPassed, reviewed: Array.from(flagged), warnings: notes }; close(); opts.onApply(out, meta); };
-      const row = mk('div', null, 'row'); row.append(ap, again, man); box.append(grid, accL, row); body.replaceChildren(box); say(''); (box.querySelector('.review input') || acc).focus();
+      const row = mk('div', null, 'row'); row.append(ap, again, man); box.append(grid, remaining, accL, row); const rb = reportBox('read'); if (rb) box.append(rb); body.replaceChildren(box); say(''); update();
+      (box.querySelector('.review input') || acc).focus();
     }
     start();
     return { close };

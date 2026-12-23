@@ -15,7 +15,7 @@
   const letters = s => s.replace(/[0-9]/g, c => TO_ALPHA[c] || c);
   // OCR text -> candidate MRZ lines (upper case, only A-Z 0-9 <, common glyph confusions for '<' repaired)
   function clean(line) {
-    return String(line).toUpperCase().replace(/[«‹]/g, '<<').replace(/[\s]/g, '').replace(/[|]/g, 'I').replace(/[^A-Z0-9<]/g, '<');
+    return String(line).toUpperCase().replace(/[«‹]/g, '<<').replace(/[\s]/g, '').replace(/[|]/g, 'I').replace(/[^A-Z0-9<?]/g, '<');
   }
   // find the two TD3 lines in free OCR text: line 2 has digits at fixed places; line 1 starts with P
   function findTD3(text, raw) {
@@ -49,9 +49,13 @@
     for (let m = 1; m < (1 << p.length); m++) { const a = field.split(''); p.forEach((ix, k) => { if (m & (1 << k)) a[ix] = PAIRS[a[ix]]; }); const v = a.join(''); if (checkDigit(v) === cd) hits.push(v); }
     return hits.length === 1 ? { value: hits[0], ok: true, repaired: true } : { value: field, ok: false, repaired: false, ambiguous: hits.length > 1, hits };
   }
+  // SURNAME<<GIVEN<NAMES. The separator is found on the RAW field: "SMITH<<<<<<" (no given name) still has it, right before the fillers.
   function names(field) {
-    const f = field.replace(/<+$/, ''), parts = f.split('<<'), surname = (parts[0] || '').replace(/</g, ' ').trim(), given = parts.slice(1).join(' ').replace(/</g, ' ').replace(/\s+/g, ' ').trim();
-    return { surname, givenNames: given, possiblyTruncated: !field.endsWith('<') && field.length === 39, spaceOnly: !f.includes('<<') };
+    const f = field.replace(/<+$/, ''), sep = field.indexOf('<<'), parts = f.split('<<'), surname = (parts[0] || '').replace(/</g, ' ').trim(), given = parts.slice(1).join(' ').replace(/</g, ' ').replace(/\s+/g, ' ').trim();
+    // the only '<<' is where the fillers start: either a passport without given names, or OCR lost the real separator. With one word
+    // that is surely a surname alone; with several words we cannot know where the surname ends, so the person decides.
+    const onlyFiller = sep >= 0 && sep >= f.length, tokens = f.split(/<+/).filter(Boolean);
+    return { surname, givenNames: given, possiblyTruncated: !field.endsWith('<') && field.length === 39, spaceOnly: (sep < 0 && f.length > 0) || (onlyFiller && tokens.length > 1), tokens };
   }
   // parse two TD3 lines. lookup(code) -> { a2, special } (country table); now = reference date
   function parseTD3(l1, l2, opts) {
@@ -87,7 +91,13 @@
     if (!sex) { review.add('gender'); warn.push('SEX_NOT_SPECIFIED'); }
     if (!nat || !nat.a2) { review.add('nationality'); warn.push(nat && nat.special ? 'NATIONALITY_SPECIAL_CODE' : 'NATIONALITY_UNKNOWN'); }
     if (!iss || !iss.a2) { review.add('documentCountry'); warn.push(iss && iss.special ? 'ISSUER_SPECIAL_CODE' : 'ISSUER_UNKNOWN'); }
-    if (!nm.surname) review.add('lastName'); if (!nm.givenNames) { review.add('firstName'); warn.push('NO_GIVEN_NAMES'); }
+    // R7.2.1 no separator found (OCR lost it): never put every name in one field. Both stay empty for the person, who gets the words
+    // of the name to choose where the surname ends (fields.nameTokens).
+    let split = null; if (nm.spaceOnly && nm.tokens.length > 1) { split = nm.tokens; nm.surname = ''; nm.givenNames = ''; review.add('lastName'); review.add('firstName'); warn.push('NAME_SPLIT_UNCERTAIN'); }
+    if (!split && !nm.surname) review.add('lastName'); if (!split && !nm.givenNames) { review.add('firstName'); warn.push('NO_GIVEN_NAMES'); }
+    if (/\?/.test(l1.slice(5, 44))) { review.add('lastName'); review.add('firstName'); warn.push('NAME_CHARACTER_UNREADABLE'); }
+    // filler read as letters (LLL, KKK ...) or a "word" longer than any real name: the name cannot be trusted
+    if (/([KLCE])\1\1/.test(l1.slice(5, 44).replace(/</g, ' ')) || (nm.surname + ' ' + nm.givenNames).split(' ').some(t => t.length > 24)) { review.add('lastName'); review.add('firstName'); warn.push('NAME_FILLER_SUSPECT'); }
     if (nm.possiblyTruncated) { review.add('firstName'); review.add('lastName'); warn.push('NAME_MAY_BE_TRUNCATED'); }
     if (/[0-9]/.test(l1.slice(5, 44))) warn.push('DIGITS_IN_NAME_REPAIRED');
     if (!checks.composite) warn.push('COMPOSITE_CHECK_FAILED');
@@ -96,7 +106,7 @@
     const passed = Object.values(checks).filter(Boolean).length;
     return { ok: passed >= 4 && checks.documentNumber && checks.birthDate && checks.expiryDate, format: 'TD3', checksPassed: passed, checks,
       fields: { lastName: nm.surname, firstName: nm.givenNames, documentNumber: doc.value.replace(/<+$/, ''), nationalityCode: nat && nat.code || natCode, nationality: nat && nat.a2 || null,
-        issuerCode: iss && iss.code || issuerCode, documentCountry: iss && iss.a2 || null, birthDate, documentExpiry: expiryDate, gender: sex },
+        issuerCode: iss && iss.code || issuerCode, documentCountry: iss && iss.a2 || null, birthDate, documentExpiry: expiryDate, gender: sex, ...(split ? { nameTokens: split } : {}) },
       review: Array.from(review), warnings: warn };
   }
   // OCR may drop or duplicate one character: when a raw line is not 44 long, try every single deletion / insertion of '<'
@@ -136,9 +146,17 @@
   }
   // printed (visual) text vs MRZ: the document number and surname should appear in the printed page too
   function visualCrossCheck(visualText, f) {
-    const v = String(visualText || '').toUpperCase().replace(/[^A-Z0-9]/g, ''), res = {};
-    if (f.documentNumber) res.documentNumber = v.includes(f.documentNumber) ? 'match' : 'not_found';
-    if (f.lastName) res.lastName = v.includes(f.lastName.replace(/[^A-Z]/g, '')) ? 'match' : 'not_found';
+    const up = String(visualText || '').toUpperCase(), v = up.replace(/[^A-Z0-9]/g, ''), lines = up.split(/\n+/).map(l => l.replace(/[^A-Z ]/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean), res = {};
+    const has = s => v.includes(String(s || '').replace(/[^A-Z0-9]/g, ''));
+    if (f.documentNumber) res.documentNumber = has(f.documentNumber) ? 'match' : 'not_found';
+    if (f.lastName) res.lastName = has(f.lastName) ? 'match' : 'not_found';
+    if (f.firstName) res.firstName = has(f.firstName) ? 'match' : 'not_found';
+    const MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'], dateSeen = iso => { if (!iso) return null; const [y, m, d] = iso.split('-');
+      return [d + MON[+m - 1] + y, d + m + y, d + '/' + m + '/' + y, d + '.' + m + '.' + y, (+d) + MON[+m - 1] + y].some(x => v.includes(x.replace(/[^A-Z0-9]/g, ''))) ? 'match' : 'not_found'; };
+    if (f.birthDate) res.birthDate = dateSeen(f.birthDate); if (f.documentExpiry) res.documentExpiry = dateSeen(f.documentExpiry);
+    // the separator was not read: the printed page usually shows the surname alone on its own line
+    if (f.nameTokens && f.nameTokens.length > 1) { const hits = []; for (let k = 0; k < f.nameTokens.length; k++) { const sur = f.nameTokens.slice(0, k + 1).join(' '); if (lines.includes(sur)) hits.push(k); }
+      if (hits.length === 1) res.suggestedSplit = hits[0]; }
     return res;
   }
   // test helper (synthetic passports only): build a valid TD3 MRZ

@@ -5,7 +5,7 @@
 // between passengers, add / remove passenger with server reprice, seats running out, saved travellers, flight-change recipient,
 // price details from the server, booking, tickets (6 options, per passenger, preview, QR check, e-mail refusal), hotel rooms with
 // children, privacy (no image or MRZ leaves the page, nothing in browser storage) and phone / tablet / desktop layouts.
-//   R72_QA_DATABASE_URL=postgres://...@127.0.0.1:5434/miri_r72_qa PASSPORT_FIXTURES=/tmp/passports CONFIRM_DISPOSABLE_LOCAL_DB=yes CHROME_PATH=... node --test tests/live/test_r72_browser_live.js
+//   R72_QA_DATABASE_URL=postgres://...@127.0.0.1:5434/miri_r72_qa PASSPORT_FIXTURES=/tmp/passports [PASSPORT_PHOTOS=/tmp/photos] CONFIRM_DISPOSABLE_LOCAL_DB=yes CHROME_PATH=... node --test tests/live/test_r72_browser_live.js
 const { test } = require('node:test'), assert = require('node:assert/strict');
 const crypto = require('node:crypto'), http = require('node:http'), path = require('node:path'), fs = require('node:fs');
 const { createDb } = require('../../server/db/pool'), { runMigrations } = require('../../server/db/migrate');
@@ -91,9 +91,16 @@ test('R7.2 browser: passport scan, passengers, reprice, saved travellers, ticket
     await dlg.locator('[data-scan-file]').setInputFiles(path.join(FX, 'iq-standard.jpg')); await dlg.locator('[data-scan-preview]').waitFor({ timeout: 20000 });
     await dlg.locator('[data-scan-read]').click(); await dlg.locator('[data-scan-review]').waitFor({ timeout: 90000 });
     const readMs = Date.now() - t0; assert.equal(await dlg.locator('[data-scan-checks]').getAttribute('data-scan-checks'), '5');
-    assert.equal(await dlg.locator('[data-scan-field="documentNumber"] input').inputValue(), 'A12345678');
+    assert.equal(await dlg.locator('[data-scan-field="documentNumber"] input:not([type=checkbox])').inputValue(), 'A12345678');
     await snap(pg, 'r72-phone-ar-scan-review', true);
-    await dlg.locator('[data-scan-apply]').click(); await dlg.locator('.err').filter({ hasText: 'علامة التأكيد' }).waitFor();   // nothing is applied before confirming
+    // R7.2.1 nothing is applied while an uncertain field is unchecked or the confirmation is not ticked
+    await dlg.locator('[data-scan-confirm]').check();
+    // the button stays pressable while not ready (aria-disabled): a press explains what is missing, like a person's tap
+    for (const a of await dlg.locator('[data-scan-ack]').all()) { await dlg.locator('[data-scan-apply]').click({ force: true }); await dlg.locator('[data-scan-status].err').waitFor(); assert.equal(await dlg.count(), 1, 'still open while fields are unchecked'); await a.check(); }
+    await dlg.locator('[data-scan-confirm]').uncheck(); await dlg.locator('[data-scan-apply]').click({ force: true }); await dlg.locator('.err').filter({ hasText: 'علامة التأكيد' }).waitFor();
+    for (const k of ['lastName', 'firstName', 'documentNumber']) assert.equal(await dlg.locator('[data-scan-field="' + k + '"] input:not([type=checkbox])').getAttribute('spellcheck'), 'false', 'no spell check on ' + k);
+    assert.equal(await dlg.locator('[data-scan-field="lastName"] input:not([type=checkbox])').getAttribute('dir'), 'ltr');
+    const cols = await dlg.locator('.scan-fields').evaluate(e => getComputedStyle(e).gridTemplateColumns.split(' ').length); assert.equal(cols, 1, 'one column on the phone');
     await dlg.locator('[data-scan-confirm]').check(); await dlg.locator('[data-scan-apply]').click(); await dlg.waitFor({ state: 'detached' });
     assert.equal(await P0.getByLabel('الاسم الأول (كما في الجواز)', { exact: true }).inputValue(), 'MOHAMMED ALI');
     assert.equal(await P0.getByLabel('اسم العائلة', { exact: true }).inputValue(), 'AL HASHIMI'); assert.equal(await P0.getByLabel('رقم الجواز', { exact: true }).inputValue(), 'A12345678');
@@ -109,7 +116,7 @@ test('R7.2 browser: passport scan, passengers, reprice, saved travellers, ticket
     const P1 = pg.locator('[data-passenger="1"]'), [c1, c2] = MRZ.buildTD3({ issuer: 'IRN', surname: 'HOSSEINI', given: 'ALI', number: 'K11223344', nationality: 'IRN', birth: '2018-09-10', sex: 'M', expiry: '2028-05-05' });
     await P1.locator('[data-scan-open]').click(); const dlg1 = pg.locator('[data-passport-scanner="1"]');
     await dlg1.locator('[data-scan-text]').click(); await dlg1.locator('[data-scan-mrz]').fill(c1 + '\n' + c2); await dlg1.locator('[data-scan-mrz-read]').click();
-    await dlg1.locator('[data-scan-review]').waitFor({ timeout: 30000 }); await dlg1.locator('[data-scan-confirm]').check(); await dlg1.locator('[data-scan-apply]').click(); await dlg1.waitFor({ state: 'detached' });
+    await dlg1.locator('[data-scan-review]').waitFor({ timeout: 30000 }); for (const a of await dlg1.locator('[data-scan-ack]').all()) await a.check(); await dlg1.locator('[data-scan-confirm]').check(); await dlg1.locator('[data-scan-apply]').click(); await dlg1.waitFor({ state: 'detached' });
     assert.equal(await P1.getByLabel('رقم الجواز', { exact: true }).inputValue(), 'K11223344'); assert.equal(await pickerValue(P1, 'nationality'), 'IR');
     assert.equal(await P1.getByLabel('الرقم الوطني الإيراني (10 أرقام)', { exact: true }).isVisible(), true, 'Iranian passengers also give the national ID');
     await P1.getByLabel('الرقم الوطني الإيراني (10 أرقام)', { exact: true }).fill('0012345008');
@@ -206,16 +213,38 @@ test('R7.2 browser: passport scan, passengers, reprice, saved travellers, ticket
     assert.ok(flagOk, 'local flag image renders'); await nat.press('ArrowDown'); await nat.press('Enter'); assert.equal(await pickerValue(D0, 'nationality'), 'IR', 'keyboard choice');
     await snap(dp, 'r72-desktop-en-country-picker');
     const openScan = async () => { await D0.locator('[data-scan-open]').click(); return dp.locator('[data-passport-scanner="0"]'); };
-    for (const [file, msg] of [['corrupted.jpg', 'damaged'], ['renamed-text.png', 'Unsupported file'], ['too-small.png', 'too small'], ['not-a-passport.jpg', 'were not found'], ['tampered-check-digit.jpg', 'check digits do not agree']]) {
+    for (const [file, msg] of [['corrupted.jpg', 'damaged'], ['renamed-text.png', 'Unsupported file'], ['too-small.png', 'too small'], ['not-a-passport.jpg', 'were not found']]) {
       const s = await openScan(); await s.locator('[data-scan-file]').setInputFiles(path.join(FX, file));
       const pv = s.locator('[data-scan-preview]'); if (await pv.waitFor({ timeout: 8000 }).then(() => true, () => false)) await s.locator('[data-scan-read]').click();
       await s.locator('[data-scan-status]').filter({ hasText: msg }).waitFor({ timeout: 90000 }); await s.locator('[data-scan-manual]').waitFor();
       await s.locator('[data-scan-close]').click(); await s.waitFor({ state: 'detached' });
     }
+    // a wrong check digit (tampered birth date): the reading opens for review, that date stays EMPTY and must be entered by hand
+    { const s = await openScan(); await s.locator('[data-scan-file]').setInputFiles(path.join(FX, 'tampered-check-digit.jpg')); await s.locator('[data-scan-preview]').waitFor({ timeout: 20000 }); await s.locator('[data-scan-read]').click();
+      await s.locator('[data-scan-review], [data-scan-partial]').first().waitFor({ timeout: 90000 });   // 4 checks: review; fewer: "partial", then review on request
+      if (await s.locator('[data-scan-partial]').count()) { await s.locator('[data-scan-status]').filter({ hasText: 'check digits do not agree' }).waitFor(); await s.locator('[data-scan-partial]').click(); await s.locator('[data-scan-review]').waitFor(); }
+      assert.notEqual(await s.locator('[data-scan-checks]').getAttribute('data-scan-checks'), '5', 'a crisp wrong digit is never "repaired"');
+      assert.equal(await s.locator('[data-scan-field="birthDate"] input:not([type=checkbox])').inputValue(), '', 'a date whose check digit fails is never filled'); assert.ok(await s.locator('[data-scan-field="birthDate"].review').count() === 1);
+      await s.locator('[data-scan-close]').click(); await s.waitFor({ state: 'detached' }); }
     { const s = await openScan(); await s.locator('[data-scan-file]').setInputFiles(path.join(FX, 'tr-scan.pdf')); await s.locator('[data-scan-preview]').waitFor({ timeout: 20000 }); await s.locator('[data-scan-read]').click();
-      await s.locator('[data-scan-review]').waitFor({ timeout: 90000 }); assert.equal(await s.locator('[data-scan-field="lastName"] input').inputValue(), 'YILMAZ');
+      await s.locator('[data-scan-review]').waitFor({ timeout: 90000 }); assert.equal(await s.locator('[data-scan-field="lastName"] input:not([type=checkbox])').inputValue(), 'YILMAZ');
       await snap(dp, 'r72-desktop-en-scan-review-pdf', true); await s.locator('[data-scan-close]').click(); await s.waitFor({ state: 'detached' }); }
     assert.equal(await D0.getByLabel('Passport number', { exact: true }).inputValue(), '', 'closing without confirming applies nothing');
+    // R7.2.1 a lost separator (the iPhone case): no field gets every name; the person taps where the surname ends
+    { const s = await openScan(); const [m1, m2] = MRZ.buildTD3({ issuer: 'IRQ', surname: 'AL HASHIMI', given: 'ADI', number: 'B12345678', nationality: 'IRQ', birth: '1999-03-08', sex: 'M', expiry: '2033-03-11' });
+      await s.locator('[data-scan-text]').click(); await s.locator('[data-scan-mrz]').fill(m1.replace('<<', '<') + '\n' + m2); await s.locator('[data-scan-mrz-read]').click(); await s.locator('[data-name-split]').waitFor({ timeout: 30000 });
+      assert.equal(await s.locator('[data-scan-field="lastName"] input:not([type=checkbox])').inputValue(), ''); assert.equal(await s.locator('[data-scan-field="firstName"] input:not([type=checkbox])').inputValue(), '');
+      await s.locator('[data-name-token="1"]').click(); assert.equal(await s.locator('[data-scan-field="lastName"] input:not([type=checkbox])').inputValue(), 'AL HASHIMI'); assert.equal(await s.locator('[data-scan-field="firstName"] input:not([type=checkbox])').inputValue(), 'ADI');
+      await snap(dp, 'r721-desktop-en-name-split', true); await s.locator('[data-scan-close]').click(); await s.waitFor({ state: 'detached' }); }
+    // R7.2.1 a realistic synthetic phone photo (OCR-B MRZ, table, perspective): the whole window, progress bar, page outline
+    const PH = process.env.PASSPORT_PHOTOS; if (PH && fs.existsSync(path.join(PH, 'photos.json'))) {
+      const pm = JSON.parse(fs.readFileSync(path.join(PH, 'photos.json'), 'utf8')).find(x => /irq-tilt|irq-clean/.test(x.file) && x.fields.firstName);
+      const s = await openScan(); await s.locator('[data-scan-file]').setInputFiles(path.join(PH, pm.file)); await s.locator('[data-scan-preview]').waitFor({ timeout: 30000 });
+      await s.locator('[data-scan-located]').filter({ hasText: /found/i }).waitFor({ timeout: 20000 }); await snap(dp, 'r721-desktop-en-photo-located', true);
+      await s.locator('[data-scan-read]').click(); await s.locator('[data-scan-progress]').waitFor(); await s.locator('[data-scan-review]').waitFor({ timeout: 90000 });
+      assert.equal(await s.locator('[data-scan-field="lastName"] input:not([type=checkbox])').inputValue(), pm.fields.lastName); assert.equal(await s.locator('[data-scan-field="firstName"] input:not([type=checkbox])').inputValue(), pm.fields.firstName);
+      assert.equal(await s.locator('[data-scan-field="documentNumber"] input:not([type=checkbox])').inputValue(), pm.fields.documentNumber); await snap(dp, 'r721-desktop-en-photo-review', true);
+      await s.locator('[data-scan-close]').click(); await s.waitFor({ state: 'detached' }); }
     { const s = await openScan(); await s.locator('[data-scan-camera]').click(); await s.locator('[data-scan-status]').filter({ hasText: /camera/i }).waitFor({ timeout: 15000 }); await s.locator('[data-scan-upload]').waitFor(); await s.locator('[data-scan-close]').click(); }
     await dp.setViewportSize({ width: 768, height: 1024 }); await snap(dp, 'r72-tablet-en-quote'); assert.ok(await overflow(dp) <= 1, 'tablet');
     // storage holds no passport data
@@ -231,7 +260,7 @@ test('R7.2 browser: passport scan, passengers, reprice, saved travellers, ticket
       await cp.locator('[data-passenger="0"] [data-scan-open]').click(); const s = cp.locator('[data-passport-scanner="0"]'); await s.locator('[data-scan-camera]').click(); await s.locator('[data-scan-video]').waitFor({ timeout: 15000 });
       await cp.waitForFunction(() => { const v = document.querySelector('[data-scan-video]'); return v && v.videoWidth > 0; }, null, { timeout: 15000 }); await snap(cp, 'r72-phone-fa-camera', true);
       await s.locator('[data-scan-shoot]').click(); assert.equal(await cp.locator('[data-scan-video]').count(), 0, 'camera stopped after capture');
-      await s.locator('[data-scan-read]').click(); await s.locator('[data-scan-review]').waitFor({ timeout: 90000 }); assert.equal(await s.locator('[data-scan-field="documentNumber"] input').inputValue(), 'U12345678');
+      await s.locator('[data-scan-read]').click(); await s.locator('[data-scan-review]').waitFor({ timeout: 90000 }); assert.equal(await s.locator('[data-scan-field="documentNumber"] input:not([type=checkbox])').inputValue(), 'U12345678');
       await snap(cp, 'r72-phone-fa-camera-review', true); await s.locator('[data-scan-close]').click();
     }
 

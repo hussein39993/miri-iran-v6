@@ -116,6 +116,9 @@ jobs:
           export PASSPORT_FIXTURES="$RUNNER_TEMP/passports"
           (python3 -c 'import PIL' 2>/dev/null || pip install --quiet pillow) && python3 tests/fixtures/passports/generate.py "$PASSPORT_FIXTURES" >/dev/null
           if command -v ffmpeg >/dev/null; then ffmpeg -loglevel error -y -loop 1 -i "$PASSPORT_FIXTURES/tr-standard.jpg" -vf "scale=1280:900,format=yuv420p" -t 2 -r 10 "$PASSPORT_FIXTURES/camera.y4m" || true; fi
+          # R7.2.1: a few realistic SYNTHETIC phone photos (OCR-B MRZ, table, perspective); optional: skipped if a package is missing
+          (sudo apt-get install -y -qq fonts-ocr-b >/dev/null 2>&1 && pip install --quiet opencv-python-headless numpy && python3 tests/fixtures/passports/generate_photos.py "$RUNNER_TEMP/photos" 6 7202 >/dev/null && echo "PASSPORT_PHOTOS=$RUNNER_TEMP/photos" > "$RUNNER_TEMP/photos.env") || echo "realistic photos not generated (optional)"
+          if [ -f "$RUNNER_TEMP/photos.env" ]; then export PASSPORT_PHOTOS="$RUNNER_TEMP/photos"; fi
           run r72-browser   'R72_QA_DATABASE_URL="$TARGET_URL" node --test tests/live/test_r72_browser_live.js'
           echo "---- summary ----"; cat "$RUNNER_TEMP/summary.txt"
           exit $fail

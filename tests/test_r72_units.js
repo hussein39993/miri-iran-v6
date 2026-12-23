@@ -166,3 +166,26 @@ test('saved passenger: only known fields, real countries, no image field', () =>
   for (const bad of [{ photo: 'x' }, { nationality: 'XX' }, { birthDate: day(5) }, { gender: 'X' }, { documentNumber: '12' }, { nationalId: '123' }])
     assert.throws(() => clean({ firstName: 'OMAR', lastName: 'HASSAN', birthDate: '1987-03-03', gender: 'MALE', nationality: 'IQ', ...bad }, Date.now()), /invalid/i, JSON.stringify(bad));
 });
+
+// ---------- R7.2.1 ----------
+const { clean: cleanReport } = require('../server/booking/scan-report');
+test('R7.2.1 names: a lost separator never merges surname and given names; no given name is still recognised', () => {
+  const [l1, l2] = MRZ.buildTD3(P({ surname: 'AL ZUBAIDI', given: 'ADI', number: 'B12345678' }));
+  const ok = MRZ.parseTD3(l1, l2, { lookup }); assert.equal(ok.fields.lastName, 'AL ZUBAIDI'); assert.equal(ok.fields.firstName, 'ADI');
+  const lost = MRZ.parseTD3(l1.replace('<<', '<'), l2, { lookup });   // OCR read '<<' as one '<' (the iPhone case)
+  assert.equal(lost.fields.lastName, ''); assert.equal(lost.fields.firstName, ''); assert.deepEqual(lost.fields.nameTokens, ['AL', 'ZUBAIDI', 'ADI']);
+  assert.ok(lost.warnings.includes('NAME_SPLIT_UNCERTAIN') && lost.review.includes('lastName') && lost.review.includes('firstName'));
+  const none = MRZ.parseTD3(...MRZ.buildTD3(P({ surname: 'SMITH', given: '' })), { lookup }); assert.equal(none.fields.lastName, 'SMITH'); assert.equal(none.fields.firstName, '');
+  const twoWords = MRZ.parseTD3(...MRZ.buildTD3(P({ surname: 'AL JUBOURI', given: '' })), { lookup }); assert.deepEqual(twoWords.fields.nameTokens, ['AL', 'JUBOURI'], 'cannot know: the person chooses');
+  const unread = MRZ.parseTD3(l1.replace('ZUBAIDI', 'ZUB?IDI'), l2, { lookup }); assert.ok(unread.warnings.includes('NAME_CHARACTER_UNREADABLE') && unread.review.includes('lastName'));
+});
+test('R7.2.1 nationality and issuing state are read separately (a Turkish passport of an Iraqi)', () => {
+  const r = MRZ.parseTD3(...MRZ.buildTD3(P({ issuer: 'TUR', nationality: 'IRQ', number: 'U12345678' })), { lookup }); assert.equal(r.fields.nationality, 'IQ'); assert.equal(r.fields.documentCountry, 'TR');
+});
+test('R7.2.1 scan report: only measurements and codes, nothing from the passport', () => {
+  const r = cleanReport({ outcome: 'partial', device: 'iphone', browser: 'safari', source: 'camera', imageW: 4032, imageH: 3024, glare: 0.01, checks: { birthDate: true, documentNumber: false }, warnings: ['NAME_SPLIT_UNCERTAIN'] });
+  assert.equal(r.device, 'iphone'); assert.deepEqual(r.checks, { birthDate: true, documentNumber: false });
+  for (const bad of [{ name: 'ALI' }, { warnings: ['ali zubaidi'] }, { warnings: ['A12345678'] }, { warnings: ['ZUBAIDI'] }, { imageW: '4032' }, { checks: { lastName: 'X' } }, { device: 'nokia' }, { mrz: 'P<IRQ' }])
+    assert.throws(() => cleanReport({ outcome: 'read', ...bad }), /Invalid report/, JSON.stringify(bad));
+  assert.throws(() => cleanReport({ device: 'iphone' }), /Invalid report/, 'outcome required');
+});

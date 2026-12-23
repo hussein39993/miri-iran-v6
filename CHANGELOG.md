@@ -1,5 +1,25 @@
 # Changelog
 
+## R7.2.1 — passport reading fixed for real phone photos (no real bookings, no real payments)
+Found by the owner on an iPhone with an Iraqi passport: all names in one field with a stray letter, issuing country empty.
+Cause: real MRZs are printed in **OCR-B**, whose '<' a general OCR model reads as K or L; the surname/given-name separator and the
+line alignment were lost. R7.2's tests used a different font, which hid it.
+- **Geometric MRZ reading** (`js/passport-vision.js`): the two MRZ lines are found anywhere in the photo (black-hat + gradient +
+  line closing + components, at 0°/90°/±18° and two scales), straightened by a homography (tilt + keystone), lighting normalised
+  (shadows), split into lines; every character is placed on its fixed position (1-44) by its glyph centre (quadratic fit), so a
+  dropped or doubled character no longer shifts the line. An OCR-B chevron shape test decides '<' against K/L/E/C/I.
+- Several image treatments vote per position; an unreadable cell is read again alone; failing check digits are repaired only when
+  exactly one combination of the OCR alternatives makes them agree; an unknown country code only when exactly one real code results.
+- **Names are never merged**: when the separator cannot be read, both name fields stay empty and the person taps where the surname
+  ends (a split seen on the printed page is proposed, still to be confirmed). Implausible names (LLL, very long words) are flagged.
+- Printed page found from the MRZ geometry (auto crop) and compared with the MRZ: number, surname, given names, dates.
+- Full-resolution photos (4032 px) and camera (up to 3840 px); HEIC through `<img>` where Safari allows.
+- **Phone review**: one column, English fields left-to-right, no spell check / autocorrect, each uncertain field must be ticked or
+  corrected before "use the data", required fields enforced, progress bar, passport outline drawn on the preview.
+- Optional **technical scan report** (button, content shown first): measurements and codes only, no image, no letter or number from
+  the passport; strict server whitelist (`POST /api/bookings/scan-report`, audit row).
+- Accuracy tool `tools/ocr-accuracy.js` + realistic photo generator `tests/fixtures/passports/generate_photos.py` (SYNTHETIC only).
+
 ## R7.2 — passport reading, passengers, price details, hotel rooms, tickets (no real bookings, no real payments, public sign-up closed)
 - **One country list** (`r532-preview/public/data/countries.json`, built by `tools/build-countries.js`): ISO 3166-1, 249 countries + Kosovo,
   alpha-2/alpha-3, names AR/FA/EN, ICAO MRZ codes (D, GBD…, RKS; XXA/XXB/XXC/UN… need a person). Server uses the same file (`server/geo/countries.js`).

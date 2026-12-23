@@ -81,6 +81,10 @@ function createBookingHandler(o = {}) {
       need(req, 'POST'); const b = await body(req, ctx);
       return send(200, sm[2] ? await wrap(() => saved.remove(cid, sm[1], c)) : { passenger: await wrap(() => saved.update(cid, sm[1], b, c)) });
     }
+    if (p === '/api/bookings/scan-report') {   // R7.2.1 opt-in technical scan report: measurements only, never passport content
+      need(req, 'POST'); await wrap(() => limiter.hit(res, 'scan-report', cid, 10, 3600)); const b = await body(req, ctx);
+      return send(201, await wrap(() => require('./scan-report').saveReport(accounts.db, cid, b, c)));
+    }
     if (p === '/api/bookings/reprice') { need(req, 'POST'); const b = V.repriceBody(await body(req, ctx)); return send(200, await wrap(() => svc.reprice(cid, b))); }   // R7.2 add/remove a passenger: price only
     if (p === '/api/bookings/quote') { need(req, 'POST'); const b = V.quoteBody(await body(req, ctx)); return send(200, await wrap(() => svc.quote(cid, b))); }
     if (p === '/api/bookings') {

@@ -1,0 +1,1182 @@
+{
+ "at": "2026-12-23T00:32:37.566Z",
+ "images": 58,
+ "found": 58,
+ "avgMs": 2356,
+ "stats": {
+  "lastName": {
+   "exact": 55,
+   "flagged": 3,
+   "silent": 0,
+   "missing": 0
+  },
+  "firstName": {
+   "exact": 53,
+   "flagged": 5,
+   "silent": 0,
+   "missing": 0
+  },
+  "documentNumber": {
+   "exact": 54,
+   "flagged": 4,
+   "silent": 0,
+   "missing": 0
+  },
+  "nationality": {
+   "exact": 58,
+   "flagged": 0,
+   "silent": 0,
+   "missing": 0
+  },
+  "documentCountry": {
+   "exact": 56,
+   "flagged": 2,
+   "silent": 0,
+   "missing": 0
+  },
+  "birthDate": {
+   "exact": 58,
+   "flagged": 0,
+   "silent": 0,
+   "missing": 0
+  },
+  "documentExpiry": {
+   "exact": 58,
+   "flagged": 0,
+   "silent": 0,
+   "missing": 0
+  },
+  "gender": {
+   "exact": 58,
+   "flagged": 0,
+   "silent": 0,
+   "missing": 0
+  }
+ },
+ "byCondition": {
+  "clean": {
+   "n": 3,
+   "found": 3,
+   "exact": 24,
+   "silent": 0
+  },
+  "tilt": {
+   "n": 10,
+   "found": 10,
+   "exact": 80,
+   "silent": 0
+  },
+  "tilt15": {
+   "n": 3,
+   "found": 3,
+   "exact": 24,
+   "silent": 0
+  },
+  "keystone": {
+   "n": 7,
+   "found": 7,
+   "exact": 53,
+   "silent": 0
+  },
+  "small-in-frame": {
+   "n": 3,
+   "found": 3,
+   "exact": 23,
+   "silent": 0
+  },
+  "shadow": {
+   "n": 7,
+   "found": 7,
+   "exact": 53,
+   "silent": 0
+  },
+  "low-light": {
+   "n": 7,
+   "found": 7,
+   "exact": 55,
+   "silent": 0
+  },
+  "glare-edge": {
+   "n": 3,
+   "found": 3,
+   "exact": 22,
+   "silent": 0
+  },
+  "soft-focus": {
+   "n": 3,
+   "found": 3,
+   "exact": 24,
+   "silent": 0
+  },
+  "motion": {
+   "n": 3,
+   "found": 3,
+   "exact": 21,
+   "silent": 0
+  },
+  "upside-down": {
+   "n": 3,
+   "found": 3,
+   "exact": 24,
+   "silent": 0
+  },
+  "portrait-page-90": {
+   "n": 3,
+   "found": 3,
+   "exact": 24,
+   "silent": 0
+  },
+  "half-res": {
+   "n": 3,
+   "found": 3,
+   "exact": 23,
+   "silent": 0
+  }
+ },
+ "rows": [
+  {
+   "file": "00-irq-clean.jpg",
+   "condition": "clean",
+   "ms": 2297,
+   "attempts": 2,
+   "checks": 5,
+   "error": null,
+   "fields": {
+    "lastName": "ok",
+    "firstName": "ok",
+    "documentNumber": "ok",
+    "nationality": "ok",
+    "documentCountry": "ok",
+    "birthDate": "ok",
+    "documentExpiry": "ok",
+    "gender": "ok"
+   }
+  },
+  {
+   "file": "01-irq-clean.jpg",
+   "condition": "clean",
+   "ms": 1885,
+   "attempts": 2,
+   "checks": 5,
+   "error": null,
+   "fields": {
+    "lastName": "ok",
+    "firstName": "ok",
+    "documentNumber": "ok",
+    "nationality": "ok",
+    "documentCountry": "ok",
+    "birthDate": "ok",
+    "documentExpiry": "ok",
+    "gender": "ok"
+   }
+  },
+  {
+   "file": "02-irq-clean.jpg",
+   "condition": "clean",
+   "ms": 1653,
+   "attempts": 2,
+   "checks": 5,
+   "error": null,
+   "fields": {
+    "lastName": "ok",
+    "firstName": "ok",
+    "documentNumber": "ok",
+    "nationality": "ok",
+    "documentCountry": "ok",
+    "birthDate": "ok",
+    "documentExpiry": "ok",
+    "gender": "ok"
+   }
+  },
+  {
+   "file": "03-irq_old-tilt.jpg",
+   "condition": "tilt",
+   "ms": 1520,
+   "attempts": 2,
+   "checks": 5,
+   "error": null,
+   "fields": {
+    "lastName": "ok",
+    "firstName": "ok",
+    "documentNumber": "ok",
+    "nationality": "ok",
+    "documentCountry": "ok",
+    "birthDate": "ok",
+    "documentExpiry": "ok",
+    "gender": "ok"
+   }
+  },
+  {
+   "file": "04-irn-tilt.jpg",
+   "condition": "tilt",
+   "ms": 1463,
+   "attempts": 2,
+   "checks": 5,
+   "error": null,
+   "fields": {
+    "lastName": "ok",
+    "firstName": "ok",
+    "documentNumber": "ok",
+    "nationality": "ok",
+    "documentCountry": "ok",
+    "birthDate": "ok",
+    "documentExpiry": "ok",
+    "gender": "ok"
+   }
+  },
+  {
+   "file": "05-irn-tilt.jpg",
+   "condition": "tilt",
+   "ms": 1429,
+   "attempts": 2,
+   "checks": 5,
+   "error": null,
+   "fields": {
+    "lastName": "ok",
+    "firstName": "ok",
+    "documentNumber": "ok",
+    "nationality": "ok",
+    "documentCountry": "ok",
+    "birthDate": "ok",
+    "documentExpiry": "ok",
+    "gender": "ok"
+   }
+  },
+  {
+   "file": "06-irn_old-tilt.jpg",
+   "condition": "tilt",
+   "ms": 1261,
+   "attempts": 2,
+   "checks": 5,
+   "error": null,
+   "fields": {
+    "lastName": "ok",
+    "firstName": "ok",
+    "documentNumber": "ok",
+    "nationality": "ok",
+    "documentCountry": "ok",
+    "birthDate": "ok",
+    "documentExpiry": "ok",
+    "gender": "ok"
+   }
+  },
+  {
+   "file": "07-tur-tilt.jpg",
+   "condition": "tilt",
+   "ms": 1259,
+   "attempts": 2,
+   "checks": 5,
+   "error": null,
+   "fields": {
+    "lastName": "ok",
+    "firstName": "ok",
+    "documentNumber": "ok",
+    "nationality": "ok",
+    "documentCountry": "ok",
+    "birthDate": "ok",
+    "documentExpiry": "ok",
+    "gender": "ok"
+   }
+  },
+  {
+   "file": "08-d-tilt.jpg",
+   "condition": "tilt",
+   "ms": 1377,
+   "attempts": 2,
+   "checks": 5,
+   "error": null,
+   "fields": {
+    "lastName": "ok",
+    "firstName": "ok",
+    "documentNumber": "ok",
+    "nationality": "ok",
+    "documentCountry": "ok",
+    "birthDate": "ok",
+    "documentExpiry": "ok",
+    "gender": "ok"
+   }
+  },
+  {
+   "file": "09-gbr-tilt.jpg",
+   "condition": "tilt",
+   "ms": 1445,
+   "attempts": 2,
+   "checks": 5,
+   "error": null,
+   "fields": {
+    "lastName": "ok",
+    "firstName": "ok",
+    "documentNumber": "ok",
+    "nationality": "ok",
+    "documentCountry": "ok",
+    "birthDate": "ok",
+    "documentExpiry": "ok",
+    "gender": "ok"
+   }
+  },
+  {
+   "file": "10-irq-tilt.jpg",
+   "condition": "tilt",
+   "ms": 1537,
+   "attempts": 3,
+   "checks": 5,
+   "error": null,
+   "fields": {
+    "lastName": "ok",
+    "firstName": "ok",
+    "documentNumber": "ok",
+    "nationality": "ok",
+    "documentCountry": "ok",
+    "birthDate": "ok",
+    "documentExpiry": "ok",
+    "gender": "ok"
+   }
+  },
+  {
+   "file": "11-irq-tilt.jpg",
+   "condition": "tilt",
+   "ms": 1371,
+   "attempts": 2,
+   "checks": 5,
+   "error": null,
+   "fields": {
+    "lastName": "ok",
+    "firstName": "ok",
+    "documentNumber": "ok",
+    "nationality": "ok",
+    "documentCountry": "ok",
+    "birthDate": "ok",
+    "documentExpiry": "ok",
+    "gender": "ok"
+   }
+  },
+  {
+   "file": "12-irq-tilt.jpg",
+   "condition": "tilt",
+   "ms": 1695,
+   "attempts": 2,
+   "checks": 5,
+   "error": null,
+   "fields": {
+    "lastName": "ok",
+    "firstName": "ok",
+    "documentNumber": "ok",
+    "nationality": "ok",
+    "documentCountry": "ok",
+    "birthDate": "ok",
+    "documentExpiry": "ok",
+    "gender": "ok"
+   }
+  },
+  {
+   "file": "13-irq_old-tilt15.jpg",
+   "condition": "tilt15",
+   "ms": 1816,
+   "attempts": 3,
+   "checks": 5,
+   "error": null,
+   "fields": {
+    "lastName": "ok",
+    "firstName": "ok",
+    "documentNumber": "ok",
+    "nationality": "ok",
+    "documentCountry": "ok",
+    "birthDate": "ok",
+    "documentExpiry": "ok",
+    "gender": "ok"
+   }
+  },
+  {
+   "file": "14-irn-tilt15.jpg",
+   "condition": "tilt15",
+   "ms": 1529,
+   "attempts": 2,
+   "checks": 5,
+   "error": null,
+   "fields": {
+    "lastName": "ok",
+    "firstName": "ok",
+    "documentNumber": "ok",
+    "nationality": "ok",
+    "documentCountry": "ok",
+    "birthDate": "ok",
+    "documentExpiry": "ok",
+    "gender": "ok"
+   }
+  },
+  {
+   "file": "15-irn-tilt15.jpg",
+   "condition": "tilt15",
+   "ms": 1788,
+   "attempts": 2,
+   "checks": 5,
+   "error": null,
+   "fields": {
+    "lastName": "ok",
+    "firstName": "ok",
+    "documentNumber": "ok",
+    "nationality": "ok",
+    "documentCountry": "ok",
+    "birthDate": "ok",
+    "documentExpiry": "ok",
+    "gender": "ok"
+   }
+  },
+  {
+   "file": "16-irn_old-keystone.jpg",
+   "condition": "keystone",
+   "ms": 2318,
+   "attempts": 4,
+   "checks": 4,
+   "error": null,
+   "fields": {
+    "lastName": "ok",
+    "firstName": "ok",
+    "documentNumber": "ok",
+    "nationality": "ok",
+    "documentCountry": "ok",
+    "birthDate": "ok",
+    "documentExpiry": "ok",
+    "gender": "ok"
+   }
+  },
+  {
+   "file": "17-tur-keystone.jpg",
+   "condition": "keystone",
+   "ms": 2280,
+   "attempts": 4,
+   "checks": 4,
+   "error": null,
+   "fields": {
+    "lastName": "ok",
+    "firstName": "ok",
+    "documentNumber": "ok",
+    "nationality": "ok",
+    "documentCountry": "ok",
+    "birthDate": "ok",
+    "documentExpiry": "ok",
+    "gender": "ok"
+   }
+  },
+  {
+   "file": "18-d-keystone.jpg",
+   "condition": "keystone",
+   "ms": 1742,
+   "attempts": 2,
+   "checks": 5,
+   "error": null,
+   "fields": {
+    "lastName": "ok",
+    "firstName": "ok",
+    "documentNumber": "flagged:WCZIMFMZ2",
+    "nationality": "ok",
+    "documentCountry": "ok",
+    "birthDate": "ok",
+    "documentExpiry": "ok",
+    "gender": "ok"
+   }
+  },
+  {
+   "file": "19-gbr-keystone.jpg",
+   "condition": "keystone",
+   "ms": 2206,
+   "attempts": 3,
+   "checks": 5,
+   "error": null,
+   "fields": {
+    "lastName": "ok",
+    "firstName": "ok",
+    "documentNumber": "ok",
+    "nationality": "ok",
+    "documentCountry": "ok",
+    "birthDate": "ok",
+    "documentExpiry": "ok",
+    "gender": "ok"
+   }
+  },
+  {
+   "file": "20-irq-keystone.jpg",
+   "condition": "keystone",
+   "ms": 1606,
+   "attempts": 2,
+   "checks": 5,
+   "error": null,
+   "fields": {
+    "lastName": "ok",
+    "firstName": "ok",
+    "documentNumber": "ok",
+    "nationality": "ok",
+    "documentCountry": "ok",
+    "birthDate": "ok",
+    "documentExpiry": "ok",
+    "gender": "ok"
+   }
+  },
+  {
+   "file": "21-irq-keystone.jpg",
+   "condition": "keystone",
+   "ms": 1750,
+   "attempts": 2,
+   "checks": 5,
+   "error": null,
+   "fields": {
+    "lastName": "ok",
+    "firstName": "flagged:MUST",
+    "documentNumber": "ok",
+    "nationality": "ok",
+    "documentCountry": "ok",
+    "birthDate": "ok",
+    "documentExpiry": "ok",
+    "gender": "ok"
+   }
+  },
+  {
+   "file": "22-irq-keystone.jpg",
+   "condition": "keystone",
+   "ms": 1214,
+   "attempts": 2,
+   "checks": 5,
+   "error": null,
+   "fields": {
+    "lastName": "flagged:",
+    "firstName": "ok",
+    "documentNumber": "ok",
+    "nationality": "ok",
+    "documentCountry": "ok",
+    "birthDate": "ok",
+    "documentExpiry": "ok",
+    "gender": "ok"
+   }
+  },
+  {
+   "file": "23-irq_old-small-in-frame.jpg",
+   "condition": "small-in-frame",
+   "ms": 1618,
+   "attempts": 2,
+   "checks": 5,
+   "error": null,
+   "fields": {
+    "lastName": "ok",
+    "firstName": "flagged:",
+    "documentNumber": "ok",
+    "nationality": "ok",
+    "documentCountry": "ok",
+    "birthDate": "ok",
+    "documentExpiry": "ok",
+    "gender": "ok"
+   }
+  },
+  {
+   "file": "24-irn-small-in-frame.jpg",
+   "condition": "small-in-frame",
+   "ms": 1923,
+   "attempts": 3,
+   "checks": 5,
+   "error": null,
+   "fields": {
+    "lastName": "ok",
+    "firstName": "ok",
+    "documentNumber": "ok",
+    "nationality": "ok",
+    "documentCountry": "ok",
+    "birthDate": "ok",
+    "documentExpiry": "ok",
+    "gender": "ok"
+   }
+  },
+  {
+   "file": "25-irn-small-in-frame.jpg",
+   "condition": "small-in-frame",
+   "ms": 4013,
+   "attempts": 2,
+   "checks": 5,
+   "error": null,
+   "fields": {
+    "lastName": "ok",
+    "firstName": "ok",
+    "documentNumber": "ok",
+    "nationality": "ok",
+    "documentCountry": "ok",
+    "birthDate": "ok",
+    "documentExpiry": "ok",
+    "gender": "ok"
+   }
+  },
+  {
+   "file": "26-irn_old-shadow.jpg",
+   "condition": "shadow",
+   "ms": 1284,
+   "attempts": 2,
+   "checks": 5,
+   "error": null,
+   "fields": {
+    "lastName": "ok",
+    "firstName": "ok",
+    "documentNumber": "ok",
+    "nationality": "ok",
+    "documentCountry": "ok",
+    "birthDate": "ok",
+    "documentExpiry": "ok",
+    "gender": "ok"
+   }
+  },
+  {
+   "file": "27-tur-shadow.jpg",
+   "condition": "shadow",
+   "ms": 1484,
+   "attempts": 2,
+   "checks": 5,
+   "error": null,
+   "fields": {
+    "lastName": "ok",
+    "firstName": "ok",
+    "documentNumber": "ok",
+    "nationality": "ok",
+    "documentCountry": "ok",
+    "birthDate": "ok",
+    "documentExpiry": "ok",
+    "gender": "ok"
+   }
+  },
+  {
+   "file": "28-d-shadow.jpg",
+   "condition": "shadow",
+   "ms": 30891,
+   "attempts": 25,
+   "checks": 3,
+   "error": null,
+   "fields": {
+    "lastName": "ok",
+    "firstName": "ok",
+    "documentNumber": "flagged:TR4NLG1GG",
+    "nationality": "ok",
+    "documentCountry": "ok",
+    "birthDate": "ok",
+    "documentExpiry": "ok",
+    "gender": "ok"
+   }
+  },
+  {
+   "file": "29-gbr-shadow.jpg",
+   "condition": "shadow",
+   "ms": 1660,
+   "attempts": 2,
+   "checks": 5,
+   "error": null,
+   "fields": {
+    "lastName": "ok",
+    "firstName": "ok",
+    "documentNumber": "ok",
+    "nationality": "ok",
+    "documentCountry": "ok",
+    "birthDate": "ok",
+    "documentExpiry": "ok",
+    "gender": "ok"
+   }
+  },
+  {
+   "file": "30-irq-shadow.jpg",
+   "condition": "shadow",
+   "ms": 1811,
+   "attempts": 2,
+   "checks": 5,
+   "error": null,
+   "fields": {
+    "lastName": "ok",
+    "firstName": "ok",
+    "documentNumber": "ok",
+    "nationality": "ok",
+    "documentCountry": "flagged:null",
+    "birthDate": "ok",
+    "documentExpiry": "ok",
+    "gender": "ok"
+   }
+  },
+  {
+   "file": "31-irq-shadow.jpg",
+   "condition": "shadow",
+   "ms": 1454,
+   "attempts": 2,
+   "checks": 5,
+   "error": null,
+   "fields": {
+    "lastName": "ok",
+    "firstName": "ok",
+    "documentNumber": "ok",
+    "nationality": "ok",
+    "documentCountry": "flagged:null",
+    "birthDate": "ok",
+    "documentExpiry": "ok",
+    "gender": "ok"
+   }
+  },
+  {
+   "file": "32-irq-shadow.jpg",
+   "condition": "shadow",
+   "ms": 1259,
+   "attempts": 2,
+   "checks": 5,
+   "error": null,
+   "fields": {
+    "lastName": "ok",
+    "firstName": "ok",
+    "documentNumber": "ok",
+    "nationality": "ok",
+    "documentCountry": "ok",
+    "birthDate": "ok",
+    "documentExpiry": "ok",
+    "gender": "ok"
+   }
+  },
+  {
+   "file": "33-irq_old-low-light.jpg",
+   "condition": "low-light",
+   "ms": 2072,
+   "attempts": 2,
+   "checks": 5,
+   "error": null,
+   "fields": {
+    "lastName": "ok",
+    "firstName": "ok",
+    "documentNumber": "ok",
+    "nationality": "ok",
+    "documentCountry": "ok",
+    "birthDate": "ok",
+    "documentExpiry": "ok",
+    "gender": "ok"
+   }
+  },
+  {
+   "file": "34-irn-low-light.jpg",
+   "condition": "low-light",
+   "ms": 1775,
+   "attempts": 2,
+   "checks": 5,
+   "error": null,
+   "fields": {
+    "lastName": "ok",
+    "firstName": "ok",
+    "documentNumber": "ok",
+    "nationality": "ok",
+    "documentCountry": "ok",
+    "birthDate": "ok",
+    "documentExpiry": "ok",
+    "gender": "ok"
+   }
+  },
+  {
+   "file": "35-irn-low-light.jpg",
+   "condition": "low-light",
+   "ms": 1909,
+   "attempts": 2,
+   "checks": 5,
+   "error": null,
+   "fields": {
+    "lastName": "ok",
+    "firstName": "ok",
+    "documentNumber": "ok",
+    "nationality": "ok",
+    "documentCountry": "ok",
+    "birthDate": "ok",
+    "documentExpiry": "ok",
+    "gender": "ok"
+   }
+  },
+  {
+   "file": "36-irn_old-low-light.jpg",
+   "condition": "low-light",
+   "ms": 1391,
+   "attempts": 2,
+   "checks": 5,
+   "error": null,
+   "fields": {
+    "lastName": "ok",
+    "firstName": "ok",
+    "documentNumber": "ok",
+    "nationality": "ok",
+    "documentCountry": "ok",
+    "birthDate": "ok",
+    "documentExpiry": "ok",
+    "gender": "ok"
+   }
+  },
+  {
+   "file": "37-tur-low-light.jpg",
+   "condition": "low-light",
+   "ms": 1835,
+   "attempts": 3,
+   "checks": 5,
+   "error": null,
+   "fields": {
+    "lastName": "ok",
+    "firstName": "ok",
+    "documentNumber": "ok",
+    "nationality": "ok",
+    "documentCountry": "ok",
+    "birthDate": "ok",
+    "documentExpiry": "ok",
+    "gender": "ok"
+   }
+  },
+  {
+   "file": "38-d-low-light.jpg",
+   "condition": "low-light",
+   "ms": 3384,
+   "attempts": 5,
+   "checks": 5,
+   "error": null,
+   "fields": {
+    "lastName": "ok",
+    "firstName": "ok",
+    "documentNumber": "flagged:N4CJQ44W1",
+    "nationality": "ok",
+    "documentCountry": "ok",
+    "birthDate": "ok",
+    "documentExpiry": "ok",
+    "gender": "ok"
+   }
+  },
+  {
+   "file": "39-gbr-low-light.jpg",
+   "condition": "low-light",
+   "ms": 1804,
+   "attempts": 2,
+   "checks": 5,
+   "error": null,
+   "fields": {
+    "lastName": "ok",
+    "firstName": "ok",
+    "documentNumber": "ok",
+    "nationality": "ok",
+    "documentCountry": "ok",
+    "birthDate": "ok",
+    "documentExpiry": "ok",
+    "gender": "ok"
+   }
+  },
+  {
+   "file": "40-irq-glare-edge.jpg",
+   "condition": "glare-edge",
+   "ms": 1593,
+   "attempts": 2,
+   "checks": 5,
+   "error": null,
+   "fields": {
+    "lastName": "ok",
+    "firstName": "ok",
+    "documentNumber": "ok",
+    "nationality": "ok",
+    "documentCountry": "ok",
+    "birthDate": "ok",
+    "documentExpiry": "ok",
+    "gender": "ok"
+   }
+  },
+  {
+   "file": "41-irq-glare-edge.jpg",
+   "condition": "glare-edge",
+   "ms": 1464,
+   "attempts": 2,
+   "checks": 5,
+   "error": null,
+   "fields": {
+    "lastName": "flagged:",
+    "firstName": "flagged:",
+    "documentNumber": "ok",
+    "nationality": "ok",
+    "documentCountry": "ok",
+    "birthDate": "ok",
+    "documentExpiry": "ok",
+    "gender": "ok"
+   }
+  },
+  {
+   "file": "42-irq-glare-edge.jpg",
+   "condition": "glare-edge",
+   "ms": 1516,
+   "attempts": 2,
+   "checks": 5,
+   "error": null,
+   "fields": {
+    "lastName": "ok",
+    "firstName": "ok",
+    "documentNumber": "ok",
+    "nationality": "ok",
+    "documentCountry": "ok",
+    "birthDate": "ok",
+    "documentExpiry": "ok",
+    "gender": "ok"
+   }
+  },
+  {
+   "file": "43-irq_old-soft-focus.jpg",
+   "condition": "soft-focus",
+   "ms": 1680,
+   "attempts": 2,
+   "checks": 5,
+   "error": null,
+   "fields": {
+    "lastName": "ok",
+    "firstName": "ok",
+    "documentNumber": "ok",
+    "nationality": "ok",
+    "documentCountry": "ok",
+    "birthDate": "ok",
+    "documentExpiry": "ok",
+    "gender": "ok"
+   }
+  },
+  {
+   "file": "44-irn-soft-focus.jpg",
+   "condition": "soft-focus",
+   "ms": 1477,
+   "attempts": 2,
+   "checks": 5,
+   "error": null,
+   "fields": {
+    "lastName": "ok",
+    "firstName": "ok",
+    "documentNumber": "ok",
+    "nationality": "ok",
+    "documentCountry": "ok",
+    "birthDate": "ok",
+    "documentExpiry": "ok",
+    "gender": "ok"
+   }
+  },
+  {
+   "file": "45-irn-soft-focus.jpg",
+   "condition": "soft-focus",
+   "ms": 1910,
+   "attempts": 4,
+   "checks": 5,
+   "error": null,
+   "fields": {
+    "lastName": "ok",
+    "firstName": "ok",
+    "documentNumber": "ok",
+    "nationality": "ok",
+    "documentCountry": "ok",
+    "birthDate": "ok",
+    "documentExpiry": "ok",
+    "gender": "ok"
+   }
+  },
+  {
+   "file": "46-irn_old-motion.jpg",
+   "condition": "motion",
+   "ms": 1178,
+   "attempts": 2,
+   "checks": 5,
+   "error": null,
+   "fields": {
+    "lastName": "ok",
+    "firstName": "ok",
+    "documentNumber": "ok",
+    "nationality": "ok",
+    "documentCountry": "ok",
+    "birthDate": "ok",
+    "documentExpiry": "ok",
+    "gender": "ok"
+   }
+  },
+  {
+   "file": "47-tur-motion.jpg",
+   "condition": "motion",
+   "ms": 2119,
+   "attempts": 3,
+   "checks": 5,
+   "error": null,
+   "fields": {
+    "lastName": "ok",
+    "firstName": "ok",
+    "documentNumber": "ok",
+    "nationality": "ok",
+    "documentCountry": "ok",
+    "birthDate": "ok",
+    "documentExpiry": "ok",
+    "gender": "ok"
+   }
+  },
+  {
+   "file": "48-d-motion.jpg",
+   "condition": "motion",
+   "ms": 3556,
+   "attempts": 5,
+   "checks": 4,
+   "error": null,
+   "fields": {
+    "lastName": "flagged:",
+    "firstName": "flagged:",
+    "documentNumber": "flagged:Z45MOTXWR",
+    "nationality": "ok",
+    "documentCountry": "ok",
+    "birthDate": "ok",
+    "documentExpiry": "ok",
+    "gender": "ok"
+   }
+  },
+  {
+   "file": "49-gbr-upside-down.jpg",
+   "condition": "upside-down",
+   "ms": 2398,
+   "attempts": 3,
+   "checks": 5,
+   "error": null,
+   "fields": {
+    "lastName": "ok",
+    "firstName": "ok",
+    "documentNumber": "ok",
+    "nationality": "ok",
+    "documentCountry": "ok",
+    "birthDate": "ok",
+    "documentExpiry": "ok",
+    "gender": "ok"
+   }
+  },
+  {
+   "file": "50-irq-upside-down.jpg",
+   "condition": "upside-down",
+   "ms": 2025,
+   "attempts": 3,
+   "checks": 5,
+   "error": null,
+   "fields": {
+    "lastName": "ok",
+    "firstName": "ok",
+    "documentNumber": "ok",
+    "nationality": "ok",
+    "documentCountry": "ok",
+    "birthDate": "ok",
+    "documentExpiry": "ok",
+    "gender": "ok"
+   }
+  },
+  {
+   "file": "51-irq-upside-down.jpg",
+   "condition": "upside-down",
+   "ms": 1612,
+   "attempts": 3,
+   "checks": 5,
+   "error": null,
+   "fields": {
+    "lastName": "ok",
+    "firstName": "ok",
+    "documentNumber": "ok",
+    "nationality": "ok",
+    "documentCountry": "ok",
+    "birthDate": "ok",
+    "documentExpiry": "ok",
+    "gender": "ok"
+   }
+  },
+  {
+   "file": "52-irq-portrait-page-90.jpg",
+   "condition": "portrait-page-90",
+   "ms": 2438,
+   "attempts": 3,
+   "checks": 5,
+   "error": null,
+   "fields": {
+    "lastName": "ok",
+    "firstName": "ok",
+    "documentNumber": "ok",
+    "nationality": "ok",
+    "documentCountry": "ok",
+    "birthDate": "ok",
+    "documentExpiry": "ok",
+    "gender": "ok"
+   }
+  },
+  {
+   "file": "53-irq_old-portrait-page-90.jpg",
+   "condition": "portrait-page-90",
+   "ms": 3612,
+   "attempts": 5,
+   "checks": 4,
+   "error": null,
+   "fields": {
+    "lastName": "ok",
+    "firstName": "ok",
+    "documentNumber": "ok",
+    "nationality": "ok",
+    "documentCountry": "ok",
+    "birthDate": "ok",
+    "documentExpiry": "ok",
+    "gender": "ok"
+   }
+  },
+  {
+   "file": "54-irn-portrait-page-90.jpg",
+   "condition": "portrait-page-90",
+   "ms": 2884,
+   "attempts": 3,
+   "checks": 5,
+   "error": null,
+   "fields": {
+    "lastName": "ok",
+    "firstName": "ok",
+    "documentNumber": "ok",
+    "nationality": "ok",
+    "documentCountry": "ok",
+    "birthDate": "ok",
+    "documentExpiry": "ok",
+    "gender": "ok"
+   }
+  },
+  {
+   "file": "55-irn-half-res.jpg",
+   "condition": "half-res",
+   "ms": 1344,
+   "attempts": 2,
+   "checks": 5,
+   "error": null,
+   "fields": {
+    "lastName": "ok",
+    "firstName": "ok",
+    "documentNumber": "ok",
+    "nationality": "ok",
+    "documentCountry": "ok",
+    "birthDate": "ok",
+    "documentExpiry": "ok",
+    "gender": "ok"
+   }
+  },
+  {
+   "file": "56-irn_old-half-res.jpg",
+   "condition": "half-res",
+   "ms": 2491,
+   "attempts": 4,
+   "checks": 5,
+   "error": null,
+   "fields": {
+    "lastName": "ok",
+    "firstName": "ok",
+    "documentNumber": "ok",
+    "nationality": "ok",
+    "documentCountry": "ok",
+    "birthDate": "ok",
+    "documentExpiry": "ok",
+    "gender": "ok"
+   }
+  },
+  {
+   "file": "57-tur-half-res.jpg",
+   "condition": "half-res",
+   "ms": 1316,
+   "attempts": 2,
+   "checks": 5,
+   "error": null,
+   "fields": {
+    "lastName": "ok",
+    "firstName": "flagged:ZAHR",
+    "documentNumber": "ok",
+    "nationality": "ok",
+    "documentCountry": "ok",
+    "birthDate": "ok",
+    "documentExpiry": "ok",
+    "gender": "ok"
+   }
+  }
+ ]
+}

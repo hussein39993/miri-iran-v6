@@ -287,9 +287,10 @@
   }
   // ---------- one passenger ----------
   function paxForm(type, trip, saved) {
-    const first = input('text', { autocomplete: 'off', maxlength: '60', autocapitalize: 'characters', dir: 'ltr' }), last = input('text', { autocomplete: 'off', maxlength: '60', autocapitalize: 'characters', dir: 'ltr' }), birth = input('date', { max: day(0) });
+    const NOFIX = { autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', autocapitalize: 'characters', dir: 'ltr', lang: 'en' };   // R7.2.1 names and numbers exactly as on the passport
+    const first = input('text', { ...NOFIX, maxlength: '60' }), last = input('text', { ...NOFIX, maxlength: '60' }), birth = input('date', { max: day(0) });
     const gender = select([['MALE', tx('male')], ['FEMALE', tx('female')]], 'MALE'), nid = input('text', { inputmode: 'numeric', maxlength: '10', dir: 'ltr' });
-    const doc = input('text', { maxlength: '20', autocapitalize: 'characters', dir: 'ltr', autocomplete: 'off' }), exp = input('date', { min: day(1) }), phone = input('tel', { inputmode: 'tel', maxlength: '16', placeholder: '+964…', dir: 'ltr' });
+    const doc = input('text', { ...NOFIX, maxlength: '20' }), exp = input('date', { min: day(1) }), phone = input('tel', { inputmode: 'tel', maxlength: '16', placeholder: '+964…', dir: 'ltr' });
     const hasCP = !!window.MiriCountries, natP = hasCP ? MiriCountries.picker({ name: 'nationality', onChange: (v, how) => { if (how !== 'suggest') suggestIssuer(); sync(); } }) : null;
     const dcP = hasCP ? MiriCountries.picker({ name: 'documentCountry', onChange: (v, how) => { dcHint.textContent = how === 'suggest' ? tx('suggested') : ''; } }) : null;
     const natFallback = input('text', { maxlength: '2', placeholder: 'IQ' }), dcFallback = input('text', { maxlength: '2', placeholder: 'IQ' }), dcHint = mk('small', '', 'muted', { 'data-dc-hint': '' });
